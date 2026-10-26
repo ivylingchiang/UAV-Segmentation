@@ -1,0 +1,40 @@
+{
+ "fog": {
+  "beta": 0.5,
+  "airlight": [
+   0.62,
+   0.66,
+   0.72
+  ],
+  "gain": [
+   0.7,
+   1.0,
+   1.1
+  ],
+  "sky_top": [
+   0.3,
+   0.27,
+   0.36
+  ],
+  "sky_horizon": [
+   0.82,
+   0.62,
+   0.55
+  ],
+  "sky_alpha": 0.8,
+  "saturation": 1.6,
+  "rays_p": 0.5,
+  "rays_strength": 0.1
+ },
+ "dust": {
+  "beta": 3.0,
+  "airlight": [
+   0.8,
+   0.73,
+   0.68
+  ],
+  "near": 0.1,
+  "blur": 0.6,
+  "saturation": 2.4
+ }
+}

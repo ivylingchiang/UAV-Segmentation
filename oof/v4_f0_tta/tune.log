@@ -1,0 +1,18 @@
+2026-10-26 04:34:27 | OOF (3200 images): raw 0.6725 -> filtered (approx.) 0.6802
+2026-10-26 04:34:27 |    0 sky/bg       {'area': 0, 'prob': 0.0, 'presence': 0.0}
+2026-10-26 04:34:27 |    1 tree-A       {'area': 0, 'prob': 0.0, 'presence': 0.0}
+2026-10-26 04:34:27 |    2 road         {'area': 50, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |    3 ground-misc  {'area': 25, 'prob': 0.0, 'presence': 0.0}
+2026-10-26 04:34:27 |    4 house-A      {'area': 100, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |    5 tree-B       {'area': 200, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:34:27 |    6 hedge        {'area': 0, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:34:27 |    7 conifer      {'area': 200, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |    8 driveway     {'area': 100, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |    9 house-B      {'area': 200, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:34:27 |   10 house-C      {'area': 100, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:34:27 |   11 tree-C       {'area': 100, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |   12 fence        {'area': 100, 'prob': 0.4, 'presence': 0.0}
+2026-10-26 04:34:27 |   13 car          {'area': 50, 'prob': 0.0, 'presence': 0.0}
+2026-10-26 04:34:27 |   14 tree-D       {'area': 100, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:34:27 |   15 roof-D       {'area': 50, 'prob': 0.5, 'presence': 0.0}
+2026-10-26 04:36:17 | fold 0 exact: raw 0.6449 -> filtered 0.6548 (fp/img 0.15, fn/img 1.95)

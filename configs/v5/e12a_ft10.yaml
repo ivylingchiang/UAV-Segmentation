@@ -1,0 +1,9 @@
+# E12a-ft10: E12a (UNet + ConvNeXt-Tiny, fold 0) fine-tuned 10 more epochs on clean images (F0 recipe of v4).
+_base_: e12a_unet_convnext_tiny.yaml
+exp_name: e12a_ft10
+train:
+  init_from: assets/e12a_fold{fold}_best.pt
+  epochs: 10
+  lr: 1.0e-4
+  warmup_epochs: 0.5
+  time_budget_hours: 0.85
