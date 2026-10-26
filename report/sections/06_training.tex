@@ -1,0 +1,123 @@
+\section{Training Process and Hyperparameters}
+\label{sec:training}
+
+\guide{Graded 5\%: ``Describe the batch size, number of epochs, validation split'' and ``Discuss any techniques used to prevent overfitting''. Explain why LOWO and Adverse-Val are needed (to mimic unseen test weather), and use the curves to discuss overfitting.}
+
+\subsection{Validation Protocol}
+Because consecutive frames remain correlated up to a gap of about 50 images (\cref{fig:adjacency}),
+a random split would place near-duplicates of validation images in the training set and inflate the validation score.
+We therefore partition the 4000 training images into 80 non-overlapping groups of 50 consecutive file names,
+whose boundaries align with the weather blocks (20 groups per condition),
+and perform grouped 5-fold cross-validation stratified by weather:
+the 20 groups of each condition are shuffled with a fixed seed (42) and dealt round-robin to the folds.
+Each fold thus holds out 800 images, exactly 200 per condition, and no group is shared between training and validation.
+Unit tests verify that the five validation sets are disjoint, cover all 4000 images, and satisfy these constraints.
+Unless stated otherwise, results are reported on fold 0 (3200 training / 800 validation images).
+
+Since this split only measures performance on seen weather, we add the validation sets in \cref{tab:val}.
+Adverse-Val is the only local proxy for the unseen test weather; it is computed after training rather than every epoch.
+All validation scores use the official metric (\cref{eq:metric}), implemented once and shared by training, analysis, and submission code;
+a self-check that submits the ground truth through the full encode--decode pipeline scores exactly 1.0.
+
+\begin{table}[t]
+  \centering
+  \caption{Validation sets.}
+  \label{tab:val}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Name & Definition and purpose \\
+    \midrule
+    Val         & Grouped 5-fold CV (groups of 50 frames), 200 images per weather in each fold; model selection. \\
+    Adverse-Val & The same 800 images with synthetic fog and dust (\cref{sec:weather-synth}) at severity 1--5, with a fixed seed per image and fixed synthesis parameters for all models; main metric: mean of fog and dust at severity 3. Proxy for the Fog/Dust test images; optimistic for models trained with the same synthesizer. \\
+    Adverse-Alt & Uniform contrast reduction with color cast, not used in training; intended to detect overfitting to the synthesizer. \\
+    Sparse-Val  & Val images with at most 5 ground-truth classes (40 images in fold 0); sensitivity to presence errors. Reported for reference only, as two seeds differ by 0.036. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Hyperparameters}
+\Cref{tab:hparams} lists the training hyperparameters.
+The baseline uses a batch of 8 random $512\times512$ crops,
+which covers about 55\% of the frame per sample and leaves memory for a full-resolution model.
+With 3200 training images and incomplete batches dropped, an epoch consists of 400 iterations,
+so 40 epochs amount to 16{,}000 iterations.
+The model is validated on the full-resolution validation images after every epoch.
+After E01, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
+the training seed (42) and the fold assignment (split seed 42) are controlled separately, so that seed variance can be measured on identical validation images.
+All runs were trained on a single NVIDIA Tesla T4 (16~GB).
+Decoding PNG files on the four available CPU cores initially limited the GPU throughput;
+caching the decoded images as a uint8 memory map allowed two experiments to run concurrently on the two GPUs of a session at the per-epoch speed of a single run, doubling the experiment throughput.
+
+\begin{table*}[t]
+  \centering
+  \caption{Training hyperparameters of the baseline, the round-2 model, and the three members of the final ensemble (all fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run).}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & E01 (baseline) & E08a & E08-40ep & E10-ft10 & E12a-ft10 \\
+    \midrule
+    Model              & U-Net ResNet-34 & U-Net EffNet-B4 & U-Net EffNet-B4 & SegFormer-B2 & U-Net ConvNeXt-T \\
+    Loss               & CE & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz \\
+    Epochs (iterations) & 40 (16k) & 30 (12k) & 40 (16k) & 30 + 10 (12k + 4k) & 30 + 10 (12k + 4k) \\
+    Base LR            & $3\times10^{-4}$ & $3\times10^{-4}$ & $3\times10^{-4}$ & $3\times10^{-4}$ / $10^{-4}$ (enc.\ $0.2\times$) & $3\times10^{-4}$ / $10^{-4}$ \\
+    Time / epoch$^\ast$ & 128 s & 280--319 s & $\approx$290 s & 253--258 s & 253--258 s \\
+    Train time         & 85.6 min & $\approx$2.4 h & $\approx$3.2 h & $\approx$2.1 h + 0.7 h & $\approx$2.1 h + 0.7 h \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\raggedright\scriptsize $^\ast$Except for E01, with a second experiment running on the other GPU of the same session.
+\end{table*}
+
+\paragraph{Fine-tuning stage}
+Fine-tuning runs (F0, E21, E27, E42 in round 4; E10-ft10 and E12a-ft10 in round 5) continue from the checkpoint of the respective model and fold, including its EMA weights, for 10 epochs (4000 iterations)
+with a base learning rate of $10^{-4}$, a linear warmup of half an epoch, and cosine decay; loss, batch size, crop size, and augmentation are unchanged.
+The initialization is checked to come from the same fold and split seed, so that the fold-0 validation images remain unseen.
+
+\paragraph{Compute budget}
+Kaggle provides a weekly GPU quota, and a session that exceeds it is terminated, possibly before its outputs are saved.
+Round-5 runs therefore used an optional time budget: after the first epoch, the number of epochs is reduced if the measured epoch time would exceed the budget, and the cosine schedule is rebuilt for the new length at the current step.
+In all reported runs the budget was not reached, so all models completed their nominal number of epochs.
+
+\subsection{Overfitting Prevention}
+\begin{itemize}
+  \item \textbf{Transfer learning.} The encoder is initialized with ImageNet weights, so only a small fraction of the parameters (the 3.15M-parameter decoder) is learned from scratch on 3200 images.
+  \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) prevent memorization of fixed views; the 512-pixel crops expose different parts of each frame in every epoch.
+  \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping; the EfficientNet-B4 encoder additionally uses stochastic depth (up to 0.2).
+  \item \textbf{Weight averaging and model selection.} Validation uses the EMA weights, and the checkpoint with the highest official validation score is retained, which acts as early stopping.
+  \item \textbf{Leakage-free validation.} Grouped splitting ensures that the validation score is not inflated by near-duplicate frames, and model selection relies on cross-validation rather than the public leaderboard.
+\end{itemize}
+
+\subsection{Training Curves}
+\Cref{fig:curves} shows the training curves of the baseline E01; the curves of all ablations are compared in \cref{fig:ablation-curves}.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \centering\figorph{fig_loss_curve.png}
+    \caption{Train / val loss.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \centering\figorph{fig_score_curve.png}
+    \caption{Val score (total and per weather).}
+  \end{subfigure}
+  \caption{Training curves of the baseline E01 on fold 0. The red dot marks the selected epoch (38).}
+  \label{fig:curves}
+\end{figure}
+
+\paragraph{Convergence}
+Training and validation loss decrease rapidly during the first six epochs.
+The validation score rises fastest in the first three epochs (0.395 to 0.462), then gains only 0.004--0.009 per five epochs after epoch 15,
+and is nearly flat after epoch 30 (0.551 to 0.554); the best checkpoint is reached at epoch 38 (0.5542).
+The training loss in epoch 1 exceeds the validation loss because it averages over the whole epoch, including the initial iterations,
+whereas the validation loss is measured with the EMA weights at the end of the epoch.
+The ranking of the weather conditions is stable throughout training: Fallen is easiest (0.5765) and Snow hardest (0.5356).
+
+\paragraph{Overfitting}
+The validation loss reaches its minimum (0.4124) at epoch 27 and then rises slightly to 0.417, while the training loss keeps falling to 0.214;
+the widening gap indicates mild overfitting in the second half of training.
+Nevertheless, the official score continues to increase until epoch 38,
+because cross-entropy and the per-image IoU measure different properties: the loss penalizes over-confident errors on individual pixels, whereas the score depends on region overlap and class presence.
+We therefore select checkpoints by the official score rather than by validation loss.
+E08a behaves similarly but with a lower validation loss (0.383 vs.\ 0.416) and a score that is still rising at its last epoch (\cref{fig:ablation-curves}).

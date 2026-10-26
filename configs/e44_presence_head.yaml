@@ -1,0 +1,8 @@
+# E44: E06 + presence head (16-way BCE on classes present in the crop)
+_base_: e06_unet_r34_30ep.yaml
+exp_name: e44_presence_head
+model:
+  presence_head: true
+loss:
+  ce: 1.0
+  presence_bce: 0.2

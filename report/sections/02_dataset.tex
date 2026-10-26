@@ -1,0 +1,285 @@
+\section{Dataset Exploration}
+\label{sec:dataset}
+
+\guide{Graded 5\%: ``Describe the dataset structure (train/test split, number of images per class)'' and ``Provide data visualization (class distribution, example images)''. Minimum: structure table, per-class statistics, class-distribution plot, example images. Bonus: train vs.\ test distribution shift. All figures and numbers are produced by \code{src/eda/dataset_eda.py}.}
+
+\subsection{Dataset Structure}
+\Cref{tab:dataset} summarizes the splits.
+All images and masks are $800\times600$ PNG files (RGB images, 8-bit single-channel masks).
+An integrity check over all 9000 files confirmed that every image has a mask of identical size,
+that the label set is exactly $\{0,\dots,15\}$ with no void or ignore label,
+and that the official run-length encoder reproduces every mask losslessly after a decode round trip.
+
+The file names carry no weather annotation, but visual inspection and per-image color statistics show that both splits are ordered in contiguous blocks.
+The training set contains four blocks of 1000 images:
+Normal (0--999), Rain (1000--1999), Snow (2000--2999), and Fallen leaves (3000--3999).
+In the test set, images 4000--4799 cover the four seen conditions,
+whereas 4800--4899 (Fog) and 4900--4999 (Dust) are conditions that never occur in training;
+the block boundaries coincide with abrupt changes in contrast and color cast (\cref{sec:shift}).
+The appearance and weather types are consistent with the AirSim \emph{Neighborhood} environment~\cite{shah2017airsim}.
+We use this block structure only for analysis, validation design, and augmentation calibration;
+inference never conditions on the file name (\cref{app:disclosure}).
+
+\begin{table}[t]
+  \centering
+  \caption{Dataset structure. Weather blocks are inferred by our analysis; Kaggle does not provide them.}
+  \label{tab:dataset}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrl}
+    \toprule
+    Split & File names & \#Images & Weather \\
+    \midrule
+    Train & 0--3999      & 4000 & Normal, Rain, Snow, Fallen \\
+    Test  & 4000--4799   &  800 & Normal, Rain, Snow, Fallen \\
+          & 4800--4899   &  100 & Fog (unseen) \\
+          & 4900--4999   &  100 & Dust (unseen) \\
+    \midrule
+    \multicolumn{4}{@{}p{0.95\linewidth}}{Training weather blocks hold 1000 images each. Test images are scored on a Public ($\sim$80\%) and a Private ($\sim$20\%) leaderboard.} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Class Taxonomy and Statistics}
+Kaggle provides class IDs only.
+We assigned the names in \cref{tab:classes} by comparing masks with the corresponding images (\cref{fig:class-gallery});
+the names are our own.
+The taxonomy is not object-centric: labels appear to be assigned per 3D asset,
+so trees are split into five classes by species (\cls{tree-A}--\cls{tree-D}, \cls{conifer})
+and houses into four classes by building style (\cls{house-A}--\cls{house-C}, \cls{roof-D}).
+Class~3 (\cls{ground-misc}) merges grass, sidewalks, poles, and power lines.
+A model therefore has to discriminate fine-grained appearance (foliage texture, facade material)
+within the same semantic category, a likely source of confusion; \cref{sec:error} shows that confusions across categories are in fact more frequent.
+
+\begin{table}[t]
+  \centering
+  \caption{Per-class statistics on the 4000 training masks. Names are assigned by visual inspection.
+  Pixel: share of all training pixels. Freq.: share of images containing the class.
+  $<$50: share of 8-connected components smaller than 50 pixels.}
+  \label{tab:classes}
+  \footnotesize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{clrrr}
+    \toprule
+    ID & Name (category) & Pixel\% & Freq.\% & $<$50 px\% \\
+    \midrule
+     0 & \cls{sky/bg} (sky, unlabeled background) & 32.98 & 100.0 & 97.5 \\
+     1 & \cls{tree-A} (broadleaf tree)            & 23.88 & 100.0 & 97.7 \\
+     2 & \cls{road} (asphalt)                     & 13.21 &  84.2 & 94.9 \\
+     3 & \cls{ground-misc} (grass, poles, wires)  &  8.78 &  99.5 & 97.7 \\
+     4 & \cls{house-A} (house)                    &  4.77 &  86.9 & 93.1 \\
+     5 & \cls{tree-B} (broadleaf tree)            &  4.61 &  82.6 & 92.9 \\
+     6 & \cls{hedge} (hedge, shrub)               &  3.22 &  89.7 & 88.9 \\
+     7 & \cls{conifer} (tree)                     &  2.00 &  60.3 & 92.6 \\
+     8 & \cls{driveway} (paved area)              &  1.60 &  80.3 & 92.4 \\
+     9 & \cls{house-B} (house, mostly walls)      &  1.06 &  63.8 & 88.7 \\
+    10 & \cls{house-C} (house)                    &  1.03 &  51.0 & 92.4 \\
+    11 & \cls{tree-C} (street tree)               &  0.82 &  49.2 & 87.8 \\
+    12 & \cls{fence} (wooden fence)               &  0.59 &  72.0 & 87.0 \\
+    13 & \cls{car} (parked car)                   &  0.53 &  77.1 & 76.9 \\
+    14 & \cls{tree-D} (dense-foliage tree)        &  0.48 &  35.8 & 93.5 \\
+    15 & \cls{roof-D} (house roof)                &  0.45 &  45.2 & 87.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.9\textwidth]{fig_class_distribution.png}
+  \caption{Class distribution of the training set. Left: share of all pixels (log scale). Right: share of images in which the class occurs.
+  Pixel share and occurrence frequency are only weakly related; \eg \cls{car} covers 0.53\% of the pixels but appears in 77\% of the images.}
+  \label{fig:class-dist}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_class_gallery.png}
+  \caption{One example per class (left: image; right: class pixels highlighted in red). The five tree classes and four house classes differ only in species or building style.}
+  \label{fig:class-gallery}
+\end{figure}
+
+\paragraph{Imbalance}
+Class IDs are sorted by pixel share (\cref{tab:classes,fig:class-dist}).
+The three largest classes (\cls{sky/bg}, \cls{tree-A}, \cls{road}) account for 70.1\% of all pixels,
+while the eight smallest classes each cover less than 2\%.
+Pixel share, however, does not reflect the weight of a class under \cref{eq:metric}:
+every class enters the per-image average with the same weight $1/16$,
+so \cls{car} (0.53\% of pixels, present in 77.1\% of images) and \cls{fence} (0.59\%, 72.0\%)
+influence the score as much as \cls{sky/bg}.
+This motivates loss functions that are not driven mainly by the large classes (\cref{sec:loss}).
+
+\paragraph{Class presence}
+An image contains between 2 and 16 classes (mean 11.78, median 13; \cref{fig:classes-per-image}).
+The distribution is bimodal: most images contain 12--16 classes,
+but about 300 images, mostly views pointed at the sky or a tree canopy, contain only three.
+On average 4.22 classes, \ie 26\% of all (image, class) pairs, are absent.
+Each absent class yields an IoU of exactly $1$ if it is never predicted and $0$ otherwise,
+so suppressing spurious predictions of absent classes is as important as segmenting the present ones (\cref{sec:metric-analysis}).
+
+\begin{figure}[t]
+  \centering
+  \figorph[0.85\linewidth]{fig_classes_per_image.png}
+  \caption{Number of classes per training image.}
+  \label{fig:classes-per-image}
+\end{figure}
+
+\paragraph{Spatial prior}
+The per-pixel class frequency (\cref{fig:spatial-prior}) shows a pronounced vertical layout:
+\cls{sky/bg} concentrates in the upper part of the frame,
+\cls{road}, \cls{driveway}, and \cls{ground-misc} in the lower part,
+and houses and hedges in a horizontal band in between.
+Although the UAV camera exhibits some roll, the horizon remains approximately horizontal in most frames.
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_spatial_prior.png}
+  \caption{Per-pixel occurrence probability of each class over the 4000 training masks (brighter is more frequent).}
+  \label{fig:spatial-prior}
+\end{figure}
+
+\subsection{Example Images and Fine-scale Structure}
+\Cref{fig:samples} shows one training example per weather condition.
+Rain produces wet road surfaces with reflections, Snow covers the ground, roofs, and trees and lowers saturation,
+and Fallen adds falling leaves in the air.
+The class composition is nearly identical across the four conditions (\eg \cls{sky/bg} covers about 33\% in each),
+so the weather mainly alters appearance rather than scene content.
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_sample_grid.png}
+  \caption{Training examples for each weather condition (rows: Normal, Rain, Snow, Fallen). Columns: image, color-coded mask, overlay.}
+  \label{fig:samples}
+\end{figure}
+
+The masks contain a large number of tiny regions.
+The median 8-connected component area is about 2 pixels for every class,
+and 77--98\% of the components of each class are smaller than 50 pixels (\cref{tab:classes}).
+A typical training image contains about 2800 components, of which roughly 2200 cover at most 4 pixels.
+As shown in \cref{fig:mask-zoom}, these fragments are not annotation noise:
+the renderer applies no anti-aliasing, foliage is rasterized as pixel-level jagged patterns,
+and the masks are pixel-aligned with the image.
+Power lines appear as dashed lines one pixel wide, and gaps in the foliage produce many small \cls{sky/bg} fragments.
+Boundary pixels (pixels whose right or lower neighbor has a different label) make up 8.53\% of an image on average (80th percentile 11.28\%, maximum 27.47\%).
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.95\textwidth]{fig_mask_zoom.png}
+  \caption{$160\times120$ crops with the highest boundary density, one per weather condition (top: image; bottom: mask). Foliage, power lines, and sky gaps form regions of 1--4 pixels that are pixel-aligned with the image.}
+  \label{fig:mask-zoom}
+\end{figure*}
+
+\subsection{Temporal Correlation Between Frames}
+Images are sampled consecutively along flight trajectories.
+\Cref{fig:adjacency} plots the pixel-wise agreement between mask $i$ and mask $i+\Delta$ within the same weather block.
+Agreement is 0.468 at $\Delta=1$ and decreases monotonically to the level of random pairs (0.286) at $\Delta\approx50$.
+In contrast, masks with the same offset in different weather blocks ($i$ and $i+1000k$) agree on only 0.26--0.30 of their pixels,
+so the four conditions are \emph{not} paired renderings of the same viewpoints.
+Two consequences follow:
+a random train/validation split would leak near-duplicate frames and overestimate accuracy, which we prevent with grouped splitting (\cref{sec:training});
+and clean-to-adverse consistency training cannot use naturally paired images and has to rely on synthetic weather.
+
+\begin{figure}[t]
+  \centering
+  \figorph[0.85\linewidth]{fig_adjacency_agreement.png}
+  \caption{Pixel-wise agreement between mask $i$ and mask $i+\Delta$ (300 random starting points per weather block). The dashed line marks the agreement of random pairs.}
+  \label{fig:adjacency}
+\end{figure}
+
+\subsection{Train--Test Distribution Shift}
+\label{sec:shift}
+\Cref{tab:color-stats} and \cref{fig:shift} compare color statistics computed on $160\times120$ thumbnails,
+where contrast denotes the standard deviation of the RGB values and color cast the mean difference between the blue and red channels.
+The seen-weather part of the test set (4000--4799) matches the training distribution closely,
+so the domain shift is confined to the last 200 test images.
+For Fog and Dust, the mean brightness is unchanged (0.425 and 0.458 versus 0.42--0.56 in training),
+but contrast drops to 0.186 and 0.141, compared with 0.30--0.32 for all training conditions,
+and saturation falls to 0.266 and 0.232.
+Fog is the only block with a positive blue--red difference ($+0.061$), \ie a bluish-purple haze often accompanied by volumetric light shafts rather than a neutral white fog;
+Dust is a dense reddish-brown haze that almost completely occludes distant structures.
+Since no training image has a contrast below about 0.2, Fog and Dust are out-of-distribution for a model trained on the original data.
+These measurements define the calibration targets for the weather synthesis in \cref{sec:preprocessing}.
+
+\begin{table}[t]
+  \centering
+  \caption{Median color statistics per block ($160\times120$ thumbnails, values in $[0,1]$).}
+  \label{tab:color-stats}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Block & Bright. & Contrast & Sat. & B$-$R \\
+    \midrule
+    Train Normal       & 0.452 & 0.316 & 0.355 & $-0.083$ \\
+    Train Rain         & 0.423 & 0.322 & 0.386 & $-0.099$ \\
+    Train Snow         & 0.556 & 0.301 & 0.284 & $-0.120$ \\
+    Train Fallen       & 0.421 & 0.319 & 0.350 & $-0.043$ \\
+    Test seen          & 0.440 & 0.322 & 0.359 & $-0.094$ \\
+    Test Fog           & 0.425 & \textbf{0.186} & 0.266 & $\mathbf{+0.061}$ \\
+    Test Dust          & 0.458 & \textbf{0.141} & 0.232 & $-0.099$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}{\textwidth}
+    \centering\figorph[0.9\textwidth]{fig_test_samples.png}
+    \caption{Test images. Top: seen weather. Bottom: unseen Fog (4810, 4850) and Dust (4910, 4960).}
+  \end{subfigure}\\[4pt]
+  \begin{subfigure}{\textwidth}
+    \centering\figorph[0.9\textwidth]{fig_color_stats.png}
+    \caption{Distribution of brightness, contrast, saturation, and blue--red difference per block.}
+  \end{subfigure}
+  \caption{Distribution shift between training and test images. Fog and Dust preserve brightness but roughly halve the contrast.}
+  \label{fig:shift}
+\end{figure*}
+
+\subsection{Metric Sensitivity Analysis}
+\label{sec:metric-analysis}
+To understand how \cref{eq:metric} behaves on this data, we scored synthetic predictions on a held-out set
+(images 800--999 of each weather block, 800 images in total; images 0--799 serve to estimate priors).
+\Cref{tab:metric-exp} reports the results.
+
+\begin{table}[t]
+  \centering
+  \caption{Scores (\cref{eq:metric}) of synthetic predictions on 800 held-out training images. Rows below the rule perturb the ground truth (GT).}
+  \label{tab:metric-exp}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}Xr@{}}
+    \toprule
+    Prediction & Score \\
+    \midrule
+    All pixels \cls{sky/bg}                                     & 0.269 \\
+    Per-pixel majority class (image-independent prior)          & 0.292 \\
+    Same prior, restricted to classes present in GT             & 0.302 \\
+    \midrule
+    GT with the smallest present class removed                  & 0.937 \\
+    GT + one absent class as a 50-pixel blob                    & 0.946 \\
+    GT + one absent class as a \emph{single} pixel              & 0.946 \\
+    GT, $3\times3$ mode filter                                  & 0.871 \\
+    GT, $5\times5$ mode filter                                  & 0.832 \\
+    GT, down-/up-sampled via $400\times300$ (nearest)           & 0.832 \\
+    GT, down-/up-sampled via $600\times450$ (nearest)           & 0.791 \\
+    GT, down-/up-sampled via $200\times150$ (nearest)           & 0.738 \\
+    GT, every region eroded by 2 pixels                         & 0.571 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three observations guide the design of our pipeline.
+\begin{enumerate}
+  \item \textbf{Presence errors are binary.}
+  A single spurious pixel of an absent class costs exactly as much as a 50-pixel blob (0.946 in both cases, about $1/16$ per image),
+  and an image-independent prior already obtains 0.27--0.30 almost entirely from absent classes.
+  Post-processing should therefore decide class presence at the image level.
+  \item \textbf{Fine structure limits the score ceiling.}
+  A $3\times3$ mode filter, which only removes the smallest fragments, already caps the score at 0.871,
+  and a uniform 2-pixel boundary shift at 0.571.
+  Predictions should therefore preserve detail at the native resolution, and output smoothing lowers the attainable score.
+  \item \textbf{Down-sampling is costly, and non-integer factors are worse.}
+  Sampling through $600\times450$ (factor 0.75) scores lower than through $400\times300$ (factor 0.5),
+  because non-integer nearest-neighbor resampling shifts boundaries by about one pixel.
+  These ceilings are pessimistic, since a real model up-samples logits bilinearly rather than labels,
+  but they motivate training and inference at $800\times600$ and architectures with high-resolution outputs.
+\end{enumerate}

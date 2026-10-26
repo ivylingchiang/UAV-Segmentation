@@ -1,0 +1,178 @@
+\section{Model Architecture}
+\label{sec:model}
+
+\guide{Graded 10\%: ``Explain which deep learning model you chose and why'' and ``Describe the architecture details (number of layers, activation functions, optimizers)''. Suggested flow: candidate comparison, reasons tied to data properties (fine structures, global context, robustness to corruption), architecture figure, detail table, distillation framework.}
+
+\subsection{Candidate Models}
+\Cref{tab:candidates} lists the architectures considered and their status.
+The selection follows the data analysis: the output should preserve pixel-level detail (\cref{sec:metric-analysis}),
+and the confusions between houses and background suggest that context also matters (\cref{sec:error}).
+All evaluated models were trained with identical data, augmentation, schedule (30 epochs), and optimizer settings, except for a reduced encoder learning rate for SegFormer (\cref{sec:loss}).
+
+\begin{table}[t]
+  \centering
+  \caption{Candidate architectures (encoders pretrained on ImageNet-1k, UPerNet on ImageNet-22k). Scores: fold 0, official metric, 30 epochs, no post-processing, with cross-entropy (CE) or CE + Lov\'asz loss (\cref{eq:seg-loss}). Out.: output stride of the decoder.}
+  \label{tab:candidates}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{@{}llcrcc@{}}
+    \toprule
+    Model & Encoder (pretraining) & Out. & Params & CE & +Lov\'asz \\
+    \midrule
+    U-Net~\cite{ronneberger2015unet}        & ResNet-34         & 1 & 24.4M & 0.5437 & 0.6020 \\
+    U-Net                                   & EfficientNet-B4~\cite{tan2019efficientnet} & 1 & 20.2M & 0.5634 & 0.6321 \\
+    U-Net                                   & ConvNeXt-Tiny~\cite{liu2022convnext} & 1 & 31.9M & -- & \best{0.6572} \\
+    SegFormer~\cite{xie2021segformer}       & MiT-B2            & 4 & 24.7M & -- & 0.6422 \\
+    \midrule
+    U-Net                                   & RegNetY-040       & 1 & --    & \multicolumn{2}{c}{cancelled} \\
+    DeepLabV3+~\cite{chen2018deeplabv3plus} & ResNet-101        & 4 & --    & \multicolumn{2}{c}{not run} \\
+    UPerNet~\cite{xiao2018upernet}          & ConvNeXt-B       & 4 & --    & \multicolumn{2}{c}{not run} \\
+    Mask2Former~\cite{cheng2022mask2former} & Swin-B                    & 4 & --    & \multicolumn{2}{c}{not run} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Baseline: U-Net with ResNet-34}
+\label{sec:baseline-model}
+Our baseline is a U-Net~\cite{ronneberger2015unet} with a ResNet-34 encoder~\cite{he2016resnet} pretrained on ImageNet-1k~\cite{deng2009imagenet},
+implemented with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (\cref{tab:unet-detail}).
+It reproduces the public baseline of the competition and serves as the reference for all later comparisons.
+The choice is also motivated by the data.
+The ceiling analysis in \cref{tab:metric-exp} indicates that the score is sensitive to pixel-accurate boundaries,
+so we chose a decoder that recovers full resolution.
+U-Net achieves this by fusing encoder features at strides $2$, $4$, $8$, and $16$ through skip connections,
+which reintroduce the high-frequency detail lost in the bottleneck,
+and its final decoder block produces logits at the input resolution.
+Architectures whose decoders predict at stride 4 decide labels on a $200\times150$ grid; when labels are up-sampled with nearest-neighbor interpolation, the ceiling in \cref{tab:metric-exp} is 0.738.
+This bound is pessimistic for models that up-sample logits bilinearly, and the stride-4 SegFormer evaluated later scores within the range of the full-resolution models (\cref{sec:other-arch}).
+
+\begin{table}[t]
+  \centering
+  \caption{Architecture of the U-Net ResNet-34 baseline. Feature sizes are given for an $800\times608$ input.}
+  \label{tab:unet-detail}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Item & Value \\
+    \midrule
+    Encoder        & ResNet-34: $7\times7$ stem conv (stride 2) + max pooling, then 4 stages of $[3, 4, 6, 3]$ basic residual blocks (two $3\times3$ convs each); 33 conv layers in total \\
+    Encoder features & 64, 64, 128, 256, 512 channels at strides 2, 4, 8, 16, 32 ($400\times304$ to $25\times19$) \\
+    Decoder        & 5 blocks with 256, 128, 64, 32, 16 channels; each: $2\times$ nearest up-sampling, concatenation with the skip feature, two $3\times3$ conv--BN--ReLU \\
+    Head           & $3\times3$ conv, 16 output channels, logits at full resolution ($800\times608$, cropped to $800\times600$) \\
+    Activation     & ReLU (encoder and decoder); softmax only inside the loss \\
+    Normalization  & Batch normalization after every hidden convolution \\
+    Params         & 24.44M (encoder 21.28M, decoder 3.15M, head 0.002M) \\
+    Optimizer      & AdamW (\cref{sec:loss}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{U-Net with EfficientNet-B4}
+\label{sec:arch}
+E08a keeps the U-Net decoder of the baseline and replaces the encoder with EfficientNet-B4~\cite{tan2019efficientnet},
+trained with the loss of \cref{eq:seg-loss}.
+It was the main model of rounds 2--4 and, trained for 40 epochs (E08-40ep), is one of the three members of the final ensemble (\cref{sec:final-model}).
+\Cref{fig:arch} and \cref{tab:arch-detail} describe it.
+We chose this design for three reasons.
+\begin{itemize}
+  \item \textbf{Full-resolution decoding is preserved.} EfficientNet-B4 provides features at strides 2--32 like ResNet-34, so the U-Net decoder still fuses a stride-2 skip connection and predicts at the input resolution (\cref{tab:metric-exp}).
+  \item \textbf{Higher capacity with fewer parameters.} Compound scaling of depth (1.8$\times$), width (1.4$\times$), and resolution, together with squeeze-and-excitation channel attention~\cite{hu2018senet}, gives a higher-capacity encoder with fewer parameters than ResNet-34 (17.5M vs.\ 21.3M). In our experiments it improves the dataset-level mIoU by 0.060 and the IoU of 14 of 16 classes (\cref{sec:experiments}).
+  \item \textbf{Complementarity with the loss.} The encoder mainly improves segmentation quality, whereas the Lov\'asz term mainly improves presence decisions; the combination scores 0.6321, more than the sum of the individual gains (\cref{tab:main}).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_architecture.png}
+  \caption{Architecture of the U-Net with EfficientNet-B4 encoder (E08a).}
+  \label{fig:arch}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Architecture details of the U-Net with EfficientNet-B4 (E08a, E08-40ep). Feature sizes are given for an $800\times608$ input.}
+  \label{tab:arch-detail}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Item & Value \\
+    \midrule
+    Encoder         & EfficientNet-B4: $3\times3$ stem conv (stride 2, 48 channels), then 32 MBConv blocks in 7 stages with $[2, 4, 4, 6, 6, 8, 2]$ blocks; each block: $1\times1$ expansion (ratio 6, except stage 1), depthwise $3\times3$ or $5\times5$ conv, squeeze-and-excitation (ratio 0.25), $1\times1$ projection, residual connection. The final $1\times1$ head conv and classifier are removed \\
+    Encoder features & 48, 32, 56, 160, 448 channels at strides 2, 4, 8, 16, 32 ($400\times304$ to $25\times19$) \\
+    Decoder         & as the baseline (\cref{tab:unet-detail}): 5 blocks with 256, 128, 64, 32, 16 channels, $2\times$ nearest up-sampling, skip concatenation, two $3\times3$ conv--BN--ReLU \\
+    Head            & $3\times3$ conv, 16 channels, full-resolution logits \\
+    Activation      & SiLU (Swish) in the encoder, sigmoid gating in SE; ReLU in the decoder \\
+    Normalization   & Batch normalization \\
+    Regularization  & Stochastic depth (drop-connect) increasing linearly to 0.2 over the encoder blocks; weight decay $10^{-4}$ \\
+    Loss            & $\mathcal{L}_{\text{CE}} + 0.5\,\mathcal{L}_{\text{Lov\'asz}}$ (\cref{eq:seg-loss}) \\
+    Optimizer       & AdamW (\cref{sec:loss}) \\
+    Params          & 20.23M (encoder 17.55M, decoder 2.68M, head 0.002M) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Additional Architectures}
+\label{sec:other-arch}
+To test whether a different architecture family improves the single model or adds diversity to an ensemble, round 5 trained two further models under the settings of E08a (\cref{tab:other-arch}).
+
+\paragraph{SegFormer-B2 (E10)}
+SegFormer~\cite{xie2021segformer} combines a hierarchical Transformer encoder (Mix Transformer, MiT) with a lightweight all-MLP decoder.
+The encoder uses overlapping patch embeddings, efficient self-attention with spatially reduced keys and values, and Mix-FFN blocks with a $3\times3$ depthwise convolution instead of positional encodings.
+The decoder projects the four encoder stages to 256 channels each with linear layers, up-samples them to stride 4, concatenates and fuses them with a $1\times1$ convolution, and predicts 16 classes at stride 4; the logits are up-sampled bilinearly to the input size.
+SegFormer was included because its authors report higher robustness than CNNs to corruptions such as fog on Cityscapes-C~\cite{xie2021segformer}, and because its attention-based encoder differs from the convolutional ones; the stride-4 output is a known risk for the 1--4 pixel regions.
+
+\paragraph{U-Net with ConvNeXt-Tiny (E12a)}
+ConvNeXt~\cite{liu2022convnext} is a convolutional network modernized with Transformer design choices: a $4\times4$ patchify stem, $7\times7$ depthwise convolutions, inverted bottlenecks, LayerNorm, and GELU.
+We keep the full-resolution U-Net decoder of E08a, so that only the encoder changes (the planned UPerNet head was replaced for this reason).
+ConvNeXt has no stride-2 feature map, so the decoder receives skip connections only at strides 4--16 and up-samples the last two stages without a skip.
+
+\begin{table}[t]
+  \centering
+  \caption{Encoders and decoders of the two additional architectures. Stages are given as blocks per stage / channels.}
+  \label{tab:other-arch}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    & SegFormer-B2 (E10) & U-Net ConvNeXt-Tiny (E12a) \\
+    \midrule
+    Encoder stages & $[3,4,6,3]$ / $[64,128,320,512]$; 1, 2, 5, 8 heads; reduction ratios 8, 4, 2, 1 & $[3,3,9,3]$ / $[96,192,384,768]$ \\
+    Feature strides & 4, 8, 16, 32 & 4, 8, 16, 32 \\
+    Activation / norm. & GELU / LayerNorm (decoder: ReLU / BN) & GELU / LayerNorm (decoder: ReLU / BN) \\
+    Decoder & all-MLP, 256 channels, output at stride 4, bilinear $\times4$ & U-Net, 5 blocks (256--16 channels), full resolution \\
+    Params (enc.\ / dec.) & 24.73M (24.20M / 0.53M) & 31.93M (27.82M / 4.11M) \\
+    Encoder LR & $0.2\times$ base ($6\times10^{-5}$) & base ($3\times10^{-4}$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Final Model: Cross-architecture Ensemble}
+\label{sec:final-model}
+\guide{Describes S17, the best public submission so far; update if the final submission changes.}
+The final model averages the softmax outputs of three fold-0 models from different architecture families,
+each evaluated with horizontal-flip TTA, and applies the class-presence filter (\cref{sec:presence}) to the averaged probabilities:
+\begin{itemize}
+  \item U-Net with EfficientNet-B4, trained for 40 epochs (E08-40ep);
+  \item SegFormer-B2, trained for 30 epochs and fine-tuned for 10 epochs (E10-ft10);
+  \item U-Net with ConvNeXt-Tiny, trained for 30 epochs and fine-tuned for 10 epochs (E12a-ft10).
+\end{itemize}
+All three were trained on folds 1--4 only, so fold 0 provides a leakage-free estimate of the ensemble.
+The ensemble totals 76.9M parameters and requires six forward passes per image (three models, two flips).
+The motivation for this design is empirical: on fold 0, averaging two models of the same architecture did not improve the score, whereas averaging models of different architectures did (\cref{sec:ensemble-results}).
+
+\paragraph{Presence head (evaluated, not adopted)}
+Because false-positive classes are the largest source of error of the baseline (\cref{sec:presence-errors}),
+we also evaluated an auxiliary image-level classifier (E44).
+It is attached to the deepest encoder feature and consists of global average pooling, dropout ($p=0.2$), and a linear layer with 16 outputs (8.2k parameters for ResNet-34);
+it is trained to predict which classes occur in the training crop (\cref{eq:presence}).
+The head improved the house classes but its overall gain could not be distinguished from seed noise (\cref{sec:experiments}), so it is not part of the final model.
+
+\subsection{Clean-to-adverse Consistency (evaluated, not adopted)}
+\label{sec:consistency}
+To make predictions invariant to the weather, E25 adds a consistency constraint to weather-augmented training.
+The teacher is the exponential moving average of the student itself, so no separately trained model is required.
+For each training crop to which fog or dust was applied, the teacher predicts on the clean version of the crop (without gradients),
+and the student, which sees the adverse version under identical geometric augmentation, is trained to match the teacher's class distribution (\cref{eq:consistency}).
+Clean samples do not contribute to this term.
+In our setting the constraint lowered the score under every condition (\cref{tab:aug-ablation}), so it is not part of the final model.

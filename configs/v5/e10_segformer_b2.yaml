@@ -1,0 +1,11 @@
+# E10 (00_implementation_plan.md §13.2): SegFormer-B2 (MiT-B2, ImageNet), same loss/augmentation/schedule
+# as E08a. SegFormer predicts at 1/4 resolution and upsamples. Encoder LR x0.2 (3e-4 -> 6e-5, the
+# SegFormer paper's AdamW LR); decoder keeps 3e-4. Fold 0, 30 epochs within a 2.6 h budget.
+_base_: ../e08a_effb4_lovasz.yaml
+exp_name: e10_segformer_b2
+model:
+  name: segformer
+  encoder: mit_b2
+train:
+  encoder_lr_mult: 0.2
+  time_budget_hours: 2.6

@@ -1,0 +1,558 @@
+\section{Experiments and Comparison of Approaches}
+\label{sec:experiments}
+
+\guide{Graded 10\%: ``If multiple models were tested, compare their performances'' and ``Discuss strengths and weaknesses of your chosen model''. All scores use the official metric (\cref{eq:metric}). Follow every table with a paragraph of analysis. Mark the best numbers with \code{\\best\{\}}.}
+
+\subsection{Experimental Protocol}
+\label{sec:protocol}
+All models are trained on fold 0 (3200 images) and evaluated on its 800 validation images with the official metric (\cref{eq:metric}).
+To attribute every gain to a single cause, the experiments follow a one-factor-at-a-time design in three rounds, each relative to its own control:
+\begin{enumerate}[nosep,leftmargin=*]
+  \item \textbf{Architecture and loss} (\cref{tab:main}): control E06, the baseline E01 (\cref{sec:baseline-model}) with the schedule shortened from 40 to 30 epochs. Each experiment changes exactly one factor of E06; E08a combines the two factors that proved effective.
+  \item \textbf{Weather augmentation} (\cref{tab:aug-ablation}): control E08a; each variant adds one form of weather augmentation and is trained from scratch for 30 epochs.
+  \item \textbf{Curriculum fine-tuning} (\cref{tab:degraded}): all variants continue from the E08a fold-0 checkpoint for 10 epochs; the control F0 is fine-tuned identically without degraded data, so that the additional training is not mistaken for an effect of the data.
+\end{enumerate}
+Besides the score, we report the dataset-level mIoU (IoU computed over all validation pixels at once, insensitive to class presence)
+and the average numbers of false-positive (FP) and false-negative (FN) classes per image,
+\ie classes predicted but absent from the ground truth, and present but never predicted.
+In the first round, scores are raw $\arg\max$ predictions without post-processing;
+in the second and third rounds, they are given after class-presence filtering with the E08a thresholds (\cref{sec:presence}), which also reduces seed variance (\cref{sec:filter-interaction}).
+Since the local validation contains no Fog or Dust, the last two rounds are additionally evaluated on the synthetic Adverse-Val (\cref{sec:training}) and,
+for selected models, by a Kaggle submission that differs from an earlier one only in the model (\cref{sec:robustness}).
+
+\paragraph{Noise level}
+To judge which differences are meaningful, E06-s7 repeats E06 with a different training seed (7 instead of 42) while keeping the fold assignment fixed.
+The two runs differ by 0.0049, and E06-s7 is higher in 25 of the 30 epochs (\cref{fig:ablation-curves}),
+so seed variance affects the whole trajectory rather than only the final epoch.
+We therefore treat differences below about 0.01 between single runs as inconclusive.
+With only two seeds this estimate is itself coarse and serves to establish orders of magnitude.
+
+\subsection{Main Results}
+\Cref{tab:main} summarizes all experiments and \cref{fig:ablation-curves} shows their validation curves.
+
+\begin{table*}[t]
+  \centering
+  \begin{threeparttable}
+  \caption{Comparison of approaches on fold 0 (800 validation images). Score: official metric (\cref{eq:metric}) without post-processing.
+  $\Delta$: difference to the control E06. mIoU: dataset-level mIoU. FP / FN: false-positive / false-negative classes per image.
+  Filtered: score after class-presence filtering (\cref{sec:presence}) with the E01 thresholds (approximate\tnote{a}).
+  Oracle: only classes absent from the ground truth are removed.}
+  \label{tab:main}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrccccccr@{}}
+    \toprule
+    ID & Change w.r.t.\ E06 & Epochs & Params & Score & $\Delta$ & mIoU & FP / FN & Filtered & Oracle & s / epoch\tnote{b} \\
+    \midrule
+    E01    & 40 epochs (baseline)                       & 40 & 24.4M & 0.5542 & $+0.0105$ & 0.6349 & 1.28 / 0.85 & 0.6140 & 0.6344 & 128 \\
+    E06    & control (R34, CE)                          & 30 & 24.4M & 0.5437 & --        & 0.6141 & 1.27 / 0.92 & 0.6024 & 0.6230 & 122 \\
+    E06-s7 & training seed $42\rightarrow7$             & 30 & 24.4M & 0.5486 & $+0.0049$ & 0.6200 & 1.20 / 1.00 & 0.6026 & 0.6237 & 122 \\
+    E44    & + presence head                            & 30 & 24.4M & 0.5516 & $+0.0079$ & 0.6254 & 1.20 / 0.84 & 0.6054 & 0.6263 & 129 \\
+    E-L6   & + per-image Lov\'asz (all classes)         & 30 & 24.4M & 0.6020 & $+0.0583$ & 0.6314 & 0.52 / 1.36 & 0.6178 & 0.6343 & 192 \\
+    E07a   & encoder $\rightarrow$ EfficientNet-B4      & 30 & 20.2M & 0.5634 & $+0.0197$ & 0.6740 & 1.30 / \best{0.76} & 0.6274 & 0.6445 & 218 \\
+    \midrule
+    E08a   & EfficientNet-B4 + Lov\'asz                 & 30 & 20.2M & \best{0.6321} & $\mathbf{+0.0884}$ & \best{0.6820} & \best{0.38} / 1.33 & \best{0.6435} & \best{0.6558} & 280--319 \\
+    \bottomrule
+  \end{tabular}
+  \begin{tablenotes}\footnotesize
+    \item[a] Reassigned pixels of removed classes are ignored; for E01 the approximation (0.6140) overestimates the exact value (0.6108) by 0.003.
+    \item[b] Measured on a Tesla T4 while two experiments share one session (one per GPU); E01 ran alone.
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.9\textwidth]{fig_ablation_curves.png}
+  \caption{Validation score (left) and validation cross-entropy (right) per epoch on fold 0. E08a leads from the second epoch on. E-L6 scores higher than E07a despite a higher cross-entropy.}
+  \label{fig:ablation-curves}
+\end{figure*}
+
+\paragraph{Training length (E01 vs.\ E06)}
+Shortening the schedule from 40 to 30 epochs costs 0.0105, about twice the 0.004 we extrapolated from the E01 curve.
+The two curves coincide for the first 22 epochs;
+the gap opens only at the end, where E01 benefits from ten additional epochs at a low learning rate.
+Relative to the mean of the two E06 seeds (0.5462), the gap shrinks to 0.0080, about 1.6 times the seed noise,
+so longer training probably helps, but less than the raw comparison suggests.
+All ablations use 30 epochs, so they are compared fairly with each other.
+
+\paragraph{Loss function (E-L6)}
+Adding the per-image Lov\'asz-Softmax loss over all classes (\cref{sec:loss}) yields the largest gain among the single changes in \cref{tab:main}, $+0.0583$ (about 11 times the noise).
+The gain comes mainly from presence decisions: FP classes drop from 1.27 to 0.52 per image, while FN classes rise from 0.92 to 1.36,
+and the dataset-level mIoU, which ignores presence, improves by only 0.017.
+Correspondingly, the per-class gains (\cref{fig:per-class-delta}) concentrate on classes that are frequently absent,
+\eg \cls{conifer} ($+0.142$), \cls{house-C} ($+0.144$), and \cls{tree-C} ($+0.142$),
+whereas \cls{sky/bg}, \cls{tree-A}, and \cls{hedge} remain unchanged.
+The model thus learns during training to avoid scattered predictions of absent classes,
+at the cost of 57\% longer epochs.
+
+\paragraph{Encoder (E07a)}
+Replacing ResNet-34 with EfficientNet-B4 (\cref{sec:arch}) raises the score by $+0.0197$ (about 3.5 times the noise)
+and the dataset-level mIoU by $+0.060$, the largest mIoU gain among single changes.
+In contrast to Lov\'asz, the number of FP classes is unchanged (1.30) and the improvement is spread over almost all classes,
+including the dominant ones (\cls{sky/bg} $+0.018$, \cls{tree-A} $+0.023$) and several fine-grained ones (\cls{house-B} $+0.052$, \cls{conifer} $+0.045$);
+only \cls{house-C} ($-0.022$) and \cls{tree-C} ($-0.013$) decrease.
+The encoder change therefore mainly improves segmentation quality rather than presence decisions.
+
+\paragraph{Presence head (E44)}
+An auxiliary image-level classifier (\cref{sec:arch}) improves the score by $+0.0079$, with consistent gains from epoch 4 onward
+that concentrate on the house classes (\cls{house-B} $+0.033$, \cls{house-C} $+0.032$, \cls{roof-D} $+0.023$),
+one of the main error modes of the baseline (\cref{sec:error}).
+Relative to the mean of the two E06 seeds, however, the gain is only $+0.0054$, about the size of the noise,
+and it nearly vanishes after presence filtering ($+0.0030$).
+We therefore did not include the presence head in the combined model.
+
+\paragraph{Combination (E08a)}
+Since Lov\'asz mainly reduces presence errors and the encoder change mainly improves segmentation quality,
+we expected the two to be complementary.
+E08a is consistent with this: it reaches 0.6321, $+0.0884$ over E06,
+which even exceeds the sum of the individual gains ($0.0583 + 0.0197 = 0.0780$).
+It improves all 16 classes (minimum $+0.020$, \cref{fig:per-class-delta}) and is the best model in every column of \cref{tab:main}.
+Its score still increases by 0.0025 between epochs 25 and 30, so a longer schedule may help further.
+The price is computational: one epoch takes 2.3--2.6 times as long as for E06 (about 2.4~h for 30 epochs on a T4).
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_per_class_delta.png}
+  \caption{Per-class IoU change relative to E06. From top to bottom: E44 (presence head), E-L6 (Lov\'asz), E07a (EfficientNet-B4), E08a (both).}
+  \label{fig:per-class-delta}
+\end{figure}
+
+\subsection{Interaction with Class-presence Filtering}
+\label{sec:filter-interaction}
+\Cref{fig:filtered} compares the models after applying the class-presence filter of \cref{sec:presence},
+using the thresholds fitted for E01 (columns ``Filtered'' and ``Oracle'' in \cref{tab:main}).
+The filter adds 0.054--0.064 to all models trained with cross-entropy only,
+but only 0.016 to E-L6 and 0.011 to E08a:
+Lov\'asz and filtering both remove false-positive classes, so their gains largely overlap
+(E-L6 is $+0.058$ over E06 before filtering but only $+0.015$ after).
+The encoder gain, in contrast, is additive ($+0.020$ before and $+0.025$ after filtering), and E07a has a higher oracle ceiling than E-L6.
+Filtering also suppresses seed variance: E06 and E06-s7 differ by 0.0049 before and by only 0.0002 after filtering,
+which suggests that filtered scores are the more reliable basis for model comparison.
+Note that the thresholds were fitted for E01; models with fewer false positives may be over-filtered,
+so these numbers are approximate.
+With thresholds fitted on its own out-of-fold predictions (folds 1--4), E08a reaches 0.6442 on fold 0 (exact evaluation), $+0.0120$ over its raw score (\cref{sec:presence}).
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.9\textwidth]{fig_filtered_comparison.png}
+  \caption{Raw score (gray), score after class-presence filtering with the E01 thresholds (blue, approximate), and oracle presence (green) for each experiment on fold 0.}
+  \label{fig:filtered}
+\end{figure*}
+
+\subsection{Variance Across Folds}
+\Cref{tab:folds} reports E01, E08a, and F0 (\cref{sec:degraded-results}) on all five folds.
+For E01, the mean is 0.5747 with a standard deviation of 0.031, and folds differ by up to 0.081 (fold 3 vs.\ fold 2),
+an order of magnitude more than the presence-head effect.
+Differences between validation subsets are thus larger than seed noise,
+so all model comparisons are made on the same fold.
+E08a improves over E01 on every fold by 0.074--0.088 (mean $+0.080$), so the gain measured on fold 0 is reproduced on the other folds.
+The fold ranking is identical for both models (fold 3 easiest, fold 2 hardest), and the best epoch of E08a is the last one (30) on every fold.
+Fine-tuning every E08a fold model for ten more epochs (F0) adds 0.0068--0.0075 on each fold (mean $+0.0071$), so this gain, too, is not specific to fold 0.
+
+\begin{table*}[t]
+  \centering
+  \caption{E01 (40 epochs), E08a (30 epochs), F0 (E08a fine-tuned for 10 further epochs), and F0 with horizontal-flip TTA on all folds, without post-processing. FP / FN: false-positive / false-negative classes per image.}
+  \label{tab:folds}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    & Fold & 0 & 1 & 2 & 3 & 4 & Mean $\pm$ std \\
+    \midrule
+    E01  & Score & 0.5542 & 0.5720 & 0.5446 & 0.6256 & 0.5773 & $0.5747 \pm 0.031$ \\
+         & FP / FN & 1.28 / 0.85 & 1.32 / 0.81 & 1.22 / 0.76 & 1.19 / 0.68 & 1.27 / 0.65 & 1.26 / 0.75 \\
+    \midrule
+    E08a & Score & 0.6321 & 0.6601 & 0.6209 & 0.6998 & 0.6579 & $0.6542 \pm 0.031$ \\
+         & FP / FN & 0.38 / 1.33 & 0.26 / 1.28 & 0.32 / 1.36 & 0.31 / 1.10 & 0.33 / 1.08 & 0.32 / 1.23 \\
+    \midrule
+    \multicolumn{2}{@{}l}{$\Delta$ E08a $-$ E01} & $+0.078$ & $+0.088$ & $+0.076$ & $+0.074$ & $+0.081$ & $+0.080$ \\
+    \midrule
+    F0   & Score & 0.6394 & 0.6669 & 0.6284 & 0.7066 & 0.6653 & $0.6613 \pm 0.030$ \\
+         & FP / FN & 0.38 / 1.29 & 0.27 / 1.19 & 0.31 / 1.30 & 0.28 / 1.08 & 0.31 / 1.07 & 0.31 / 1.19 \\
+    \midrule
+    \multicolumn{2}{@{}l}{$\Delta$ F0 $-$ E08a} & $+0.0073$ & $+0.0068$ & $+0.0075$ & $+0.0068$ & $+0.0074$ & $+0.0071$ \\
+    \midrule
+    F0 + TTA & Score & 0.6449 & 0.6714 & 0.6349 & 0.7119 & 0.6718 & $\mathbf{0.6670}$ \\
+    \multicolumn{2}{@{}l}{$\Delta$ TTA} & $+0.0055$ & $+0.0045$ & $+0.0065$ & $+0.0053$ & $+0.0065$ & $+0.0057$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Robustness to Unseen Weather}
+\label{sec:robustness}
+\paragraph{Degradation on synthetic weather}
+On Adverse-Val, E08a drops from 0.6442 (clean) to 0.5627 on fog and 0.5749 on dust at severity 3, and to 0.487 on dust at severity 5 (\cref{fig:robust}).
+The largest drops under synthetic fog occur for \cls{driveway} ($-0.20$), \cls{ground-misc} ($-0.15$), and \cls{sky/bg} ($-0.11$),
+consistent with the real-test failure mode in which hazy distant regions are predicted as \cls{sky/bg}.
+The models trained with synthetic weather lie above E08a at every severity, and the margin grows with severity
+(dust at severity 5: 0.597 for E20c vs.\ 0.487 for E08a).
+E20c recovers most of the per-class drop under fog (\cls{driveway} 0.276$\rightarrow$0.450, \cls{ground-misc} 0.427$\rightarrow$0.551, \cls{sky/bg} 0.766$\rightarrow$0.860).
+Scores under synthetic fog barely change beyond severity 3, because the calibrated fog density is low and the color grade saturates at severity 3.
+
+\paragraph{Comparison of weather-augmented models}
+\Cref{tab:aug-ablation} (\cref{sec:weather-synth}) compares the four models of the second round.
+The ranking on Adverse-Val follows the fidelity of the synthesis:
+the uncalibrated \code{RandomFog} (E20a) gains $+0.012$, the calibrated synthesis $+0.046$ (E20b) and $+0.056$ (E20c).
+The clean-image cost is ordered the other way round ($-0.018$, $-0.009$, $-0.006$), so the calibrated synthesis is the better choice on both axes.
+E20b and E20c differ only in how depth and sky are estimated; because E20b was trained on the mask-based version but is evaluated on the mask-free one,
+its $+0.046$ is the more conservative estimate of what calibrated synthesis can achieve on Adverse-Val.
+The clean-to-adverse consistency of E25 lowers every score relative to E20c (clean $-0.021$, Adverse-Val $-0.017$) and raises the training loss from 0.38 to 0.47;
+we tested only the weight $\lambda=1$, which may be too strong while the EMA teacher is still inaccurate early in training.
+Horizontal-flip TTA (E40) adds $+0.003$ to $+0.004$ on synthetic fog and dust as on clean images, \ie it does not help unseen weather specifically.
+Each weather-augmented model costs at least 0.006 on clean images, which make up 80\% of the test set, so the decisive question is whether the gain transfers to real Fog and Dust.
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}{0.50\textwidth}
+    \centering\figorph[\linewidth]{fig_score_vs_severity.png}
+    \caption{Score vs.\ severity (dashed: clean score; x: Alt variant).}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.46\textwidth}
+    \centering\figorph[\linewidth]{fig_weather_summary.png}
+    \caption{Clean, Adverse-Val, and Alt scores.}
+  \end{subfigure}\\[4pt]
+  \begin{subfigure}{\textwidth}
+    \centering\figorph[0.8\textwidth]{fig_adverse_per_class.png}
+    \caption{Per-class IoU of E08a on clean images and on synthetic fog and dust (severity 3).}
+  \end{subfigure}
+  \caption{Robustness to synthetic weather on fold 0 (after class-presence filtering with the E08a thresholds).}
+  \label{fig:robust}
+\end{figure*}
+
+\paragraph{Transfer to real Fog and Dust}
+Submission S5 (E20c) differs from S3 (E08a) only in the model.
+Its public score is 0.0032 lower (0.61272 vs.\ 0.61593), while its local clean score is 0.0060 lower.
+Decomposing the public change in the same way as above,
+\begin{equation}
+\begin{split}
+  \Delta_{\text{Fog/Dust}} &\approx \frac{\Delta_{\text{public}} - 0.8\,\Delta_{\text{local}}}{0.2}\\
+  &= \frac{-0.0032 + 0.0048}{0.2} \approx +0.008,
+\end{split}
+  \label{eq:public-decomp}
+\end{equation}
+which is far below the $+0.056$ measured on Adverse-Val.
+With about 160 unseen-weather images in the public split and a fivefold amplification of noise, this estimate is imprecise,
+but it indicates that most of the gain on synthetic weather did not transfer to the real images, or not to a measurable extent,
+while the clean-image cost of $-0.006$ affects 80\% of the test set.
+Label-free statistics of the test predictions point in the same direction:
+S3 and S5 differ mainly on the unseen-weather blocks (pixel agreement 0.874 on Dust and 0.904 on Fog vs.\ 0.943 on seen weather),
+and on Dust S5 predicts more classes per image (9.11 vs.\ 8.65) and less \cls{sky/bg} in the lower image half (0.120 vs.\ 0.140), closer to the seen-weather values;
+without labels, however, it cannot be determined whether these predictions are more accurate.
+Likely reasons for the limited transfer are the appearance gap of synthetic fog (brighter than the real dusk-like fog, \cref{fig:weather-synth}),
+a depth estimate that does not reflect the true scene geometry,
+and the use of the same synthesizer for training and Adverse-Val, which inflates the measured gain.
+Adverse-Val therefore overestimated the benefit of weather augmentation, and the public score remains the only available measurement on real Fog and Dust.
+
+\subsection{Curriculum Fine-tuning with Real Degraded Images}
+\label{sec:degraded-results}
+\Cref{tab:degraded} compares the fine-tuned models of \cref{sec:degraded}; all start from E08a fold 0 and are evaluated with the E08a presence thresholds.
+
+\begin{table*}[t]
+  \centering
+  \caption{Curriculum fine-tuning (10 epochs from E08a fold 0; fold 0, after class-presence filtering with the E08a thresholds). Adverse: mean of synthetic fog and dust at severity 3. $\Delta$ relative to F0. Public: fold-0 model with the same thresholds.}
+  \label{tab:degraded}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    ID & Degraded data in fine-tuning & Clean ($\Delta$) & Fog s3 & Dust s3 & Adverse ($\Delta$) & Dust s5 & Alt & Public ($\Delta$) \\
+    \midrule
+    E08a & (no fine-tuning)                  & 0.6442 & 0.5627 & 0.5749 & 0.5688 & 0.4874 & 0.6269 & 0.61593 \\
+    F0   & none (control)                    & 0.6515 & 0.5684 & 0.5806 & 0.5745 & 0.4939 & 0.6330 & \best{0.62132} \\
+    E21  & synthetic fog/dust                & 0.6508 ($-0.001$) & \best{0.6278} & \best{0.6193} & \best{0.6235} ($+0.049$) & \best{0.5738} & 0.6364 & 0.62091 ($-0.0004$) \\
+    E27  & FDA with degraded test donors     & \best{0.6517} ($+0.000$) & 0.6089 & 0.5865 & 0.5977 ($+0.023$) & 0.5009 & \best{0.6371} & 0.61986 ($-0.0015$) \\
+    E42  & pseudo-labeled degraded test images & 0.6503 ($-0.001$) & 0.5721 & 0.5851 & 0.5786 ($+0.004$) & 0.5038 & 0.6339 & 0.62084 ($-0.0005$) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Additional training (F0)}
+Ten more epochs on clean images raise the fold-0 score from 0.6442 to 0.6515 and the public score from 0.61593 to 0.62132 ($+0.0054$), the best single-model public score in round 4.
+By \cref{eq:public-decomp}, the change on Fog and Dust is about $(0.0054 - 0.8\times0.0073)/0.2 \approx 0$, so the gain comes from seen weather.
+This is consistent with E08a still improving at its last epoch on all folds (\cref{sec:experiments}).
+Applied to all five folds, the same fine-tuning raises the raw score on every fold by 0.0068--0.0075, from a mean of 0.6542 to 0.6613 (\cref{tab:folds});
+the narrow range indicates that the gain is systematic rather than seed noise.
+F0 uses no test images. The five-fold F0 ensemble is evaluated in \cref{sec:training-length}.
+
+\paragraph{Clean-image cost}
+In contrast to training from scratch with synthetic weather (E20c: $-0.006$, \cref{tab:aug-ablation}), all three curriculum variants stay within $\pm0.001$ of F0 on clean images.
+Introducing degraded samples gradually after training on clean images thus removes the clean-image cost observed in the third round.
+
+\paragraph{Synthetic versus real weather}
+On Adverse-Val, E21 gains most ($+0.049$), but it is trained with the same synthesizer that generates Adverse-Val.
+E27 never sees this synthesizer and still gains $+0.023$, whereas E42 changes it only marginally ($+0.004$).
+On the public leaderboard, however, all three are slightly below F0 ($-0.0004$ to $-0.0015$), with E27, the best of the three on unseen synthetic weather, being the lowest.
+These differences are below the seed noise; attributed entirely to the Fog and Dust images, they correspond to $-0.002$ to $-0.0075$ on that subset.
+A gain of 0.03 or more on Fog and Dust would have raised the public score by about 0.006 and can therefore be ruled out for all three methods, but changes below about 0.01 on that subset cannot be resolved with the public score.
+
+\paragraph{Label-free test statistics}
+On the 201 degraded test images, the methods change the predictions of S3 more than F0 does (pixel agreement 0.927--0.931 vs.\ 0.955), while on the remaining 799 images all four models agree with S3 on 97.1--97.5\% of the pixels.
+E42 changes the predictions most and reduces the share of \cls{sky/bg} in the lower image half from 0.130 to 0.101 (E21: 0.114, E27: 0.124),
+but this did not translate into a higher public score: in occluded regions, confident teacher predictions are not necessarily correct, and self-training retains them.
+
+\paragraph{Discussion}
+Neither synthetic weather, real-image appearance transfer, nor pseudo-labels improved the public score beyond the additional training itself.
+One possible explanation is that part of the information is not recoverable from the images:
+the labels are rendered segmentation outputs and are unaffected by the weather, so a distant house that dust occludes completely is still labeled as a house although the image no longer contains evidence for it.
+This hypothesis cannot be verified without test labels, but it is consistent with the observation that all methods changed the predictions on the degraded images without improving the score.
+A second factor is that the synthetic fog is lighter than the real one and preserves more image content, so Adverse-Val may overstate the room for improvement of any method.
+
+\subsection{Training Length, TTA, and Fold Ensembling}
+\label{sec:training-length}
+\paragraph{Five-fold fine-tuning}
+Fine-tuning the E08a models of all five folds for 10 additional epochs (F0) raises every fold by 0.0068--0.0075 (\cref{tab:folds}).
+The presence thresholds were refitted on the out-of-fold predictions of folds 1--4 (fold 0: 0.6516 after filtering, compared with 0.6515 with the E08a thresholds).
+Averaging the five fine-tuned models (S10) raises the public score from 0.63026 (S4) to 0.63795 ($+0.0077$), similar to the single-model change (S3$\rightarrow$S6: $+0.0054$).
+
+\paragraph{Horizontal-flip TTA (E40)}
+Averaging the softmax outputs of the original and the horizontally flipped image was first measured on fold 0 only ($+0.0034$ for E08a after filtering), which is below the seed noise.
+Evaluated on all five F0 models, TTA raises every fold by 0.0045--0.0065 (raw score, \cref{tab:folds}), so the gain is consistent across validation subsets.
+With thresholds refitted on the TTA out-of-fold predictions of folds 1--4, the filtered fold-0 score increases from 0.6516 to 0.6548 ($+0.0032$).
+The gain after filtering is smaller because TTA itself removes part of the false positives: the filter changes 534 instead of 632 of the 1000 test predictions.
+On the public leaderboard, TTA adds $+0.0049$ to the fold-0 model (S6$\rightarrow$S12) and $+0.0036$ to the five-fold ensemble (S10$\rightarrow$S11).
+
+\paragraph{Training length}
+\Cref{tab:length} compares three ways of extending the 30-epoch schedule on fold 0.
+Fine-tuning for 20 instead of 10 epochs (F0-20) and training for 40 epochs from scratch (E08-40ep) both exceed F0 by 0.007--0.008 after filtering, more than the seed noise.
+E08-40ep is 0.0013 above F0-20, which is within the noise; it still gains 0.0017 between epochs 35 and 40, whereas F0-20 gains 0.0005 over its last five epochs.
+On the public leaderboard, E08-40ep with TTA (S13) exceeds F0 with TTA (S12) by $+0.0070$, compared with $+0.0095$ locally.
+The 30-epoch schedule used for most ablations is therefore not converged; schedules longer than 40 epochs were not tested.
+
+\begin{table}[t]
+  \centering
+  \caption{Training length on fold 0 (U-Net EfficientNet-B4). Filtered: F0 thresholds; + TTA: thresholds refitted on TTA predictions.}
+  \label{tab:length}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Model & Epochs & Raw & Filtered & + TTA \\
+    \midrule
+    E08a     & 30           & 0.6321 & 0.6442 & 0.6478 \\
+    F0       & 30 + 10 (ft) & 0.6394 & 0.6516 & 0.6548 \\
+    F0-20    & 30 + 20 (ft) & 0.6473 & 0.6586 & 0.6633 \\
+    E08-40ep & 40           & \best{0.6491} & \best{0.6599} & \best{0.6643} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Fold ensembles and leakage}
+Averaging the five E08a fold models (S4) raised the public score from 0.61593 (fold-0 model, S3) to 0.63026 ($+0.0143$).
+S4 and S3 agree on 95.3\% of the test pixels (95.9\% on seen weather, 94.2\% on Fog, 92.0\% on Dust; grouping by file name is used for analysis only).
+Because every training image is used by four of the five models, five-fold ensembles (S4, S10, S11) have no leakage-free local estimate;
+their gains are observed only on the public split (about 80\% of the test set), and they reuse single-model presence thresholds.
+
+\subsection{Architecture Comparison and Cross-architecture Ensembles}
+\label{sec:ensemble-results}
+\paragraph{Single models}
+SegFormer-B2 (E10) and U-Net with ConvNeXt-Tiny (E12a) were trained on fold 0 with the settings of E08a (\cref{sec:other-arch}).
+Their validation curves differ (\cref{tab:arch-curves}): SegFormer improves fastest in the first epochs, and ConvNeXt overtakes it after epoch 10.
+After 30 epochs, E12a reaches 0.6572 ($+0.025$ over E08a) and E10 0.6422 ($+0.010$).
+With TTA and filtering (\cref{tab:ensembles}), E12a (0.6680) is 0.0037 above E08-40ep (0.6643), which was trained for 10 more epochs,
+and E10 (0.6490) is close to the 30-epoch E08a (0.6478).
+On the public leaderboard, E12a (S14, 0.63326) and E08-40ep (S13, 0.63324) are indistinguishable, so a local difference of about 0.004 between single models did not carry over to the public split.
+
+\begin{table}[t]
+  \centering
+  \caption{Validation score (fold 0, raw) during training under the same 30-epoch schedule.}
+  \label{tab:arch-curves}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Epoch & 1 & 10 & 20 & 30 \\
+    \midrule
+    E08a (U-Net EffNet-B4)       & 0.4087 & 0.5834 & 0.6231 & 0.6321 \\
+    E10 (SegFormer-B2)           & \best{0.4629} & \best{0.6092} & 0.6360 & 0.6422 \\
+    E12a (U-Net ConvNeXt-T)      & 0.4126 & 0.5910 & \best{0.6435} & \best{0.6572} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Per-class behavior}
+We expected the stride-4 output of SegFormer to lower the IoU of small classes, but \cls{fence} (0.518) and \cls{car} (0.664) are on par with E08-40ep (0.513, 0.664).
+Its lower scores are on \cls{sky/bg} (0.834 vs.\ 0.887) and \cls{tree-A} (0.755 vs.\ 0.798), two large classes whose boundaries run through foliage with many small gaps (\cref{tab:arch-per-class}).
+E12a is above E08-40ep on 13 of 16 classes, with the largest differences on \cls{house-A}, \cls{fence}, and \cls{car}.
+
+\paragraph{Ensembles on fold 0}
+Since all models were trained on folds 1--4 only, their fold-0 ensembles can be evaluated without leakage (\cref{tab:ensembles,fig:fold0-ensembles}).
+Averaging two models of the same architecture (E08a and E08-40ep) does not improve on the better member ($-0.0008$),
+whereas every pair of different architectures improves on its better member by 0.005--0.012, and the three-architecture ensemble by $+0.0130$ (0.6810).
+E10, the weakest single model, still adds $+0.0092$ when combined with E08-40ep, which indicates that its errors differ from those of the CNN-based models.
+The three-model ensemble is above all three members on 15 of 16 classes (\cls{sky/bg} is 0.002 below E08-40ep).
+The same-architecture control is not fully matched, because E08a is weaker than E08-40ep; with this caveat, the comparison suggests that a model from another architecture family adds more than an additional model of the same family.
+
+\begin{table}[t]
+  \centering
+  \caption{Single models and softmax-averaged ensembles on fold 0 (TTA; filtered with the F0 TTA thresholds, which were fitted for EfficientNet-B4). $\Delta$: filtered score relative to the best member. FP / FN per image after filtering.}
+  \label{tab:ensembles}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Model(s) & Raw & Filtered & $\Delta$ & FP / FN \\
+    \midrule
+    E08a (B4, 30 ep)            & 0.6372 & 0.6478 & -- & 0.35 / 1.44 \\
+    E08-40ep (B4, 40 ep)        & 0.6555 & 0.6643 & -- & 0.28 / 1.37 \\
+    E10 (SegFormer-B2)          & 0.6453 & 0.6490 & -- & 0.19 / 1.39 \\
+    E12a (ConvNeXt-T)           & 0.6631 & 0.6680 & -- & 0.25 / 1.27 \\
+    \midrule
+    E08a + E08-40ep             & 0.6555 & 0.6635 & $-0.0008$ & 0.25 / 1.48 \\
+    E10 + E12a                  & 0.6698 & 0.6730 & $+0.0050$ & 0.18 / 1.38 \\
+    E08-40ep + E10              & 0.6696 & 0.6735 & $+0.0092$ & 0.17 / 1.46 \\
+    E08-40ep + E12a             & 0.6743 & 0.6798 & $+0.0118$ & 0.22 / 1.39 \\
+    E08-40ep + E10 + E12a       & 0.6783 & 0.6810 & $+0.0130$ & 0.15 / 1.50 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Members fine-tuned for 10 epochs}} \\
+    E10-ft10                    & 0.6493 & 0.6525 & -- & 0.18 / 1.35 \\
+    E12a-ft10                   & 0.6695 & 0.6748 & -- & 0.25 / 1.25 \\
+    E08-40ep + E10-ft10 + E12a-ft10 & \best{0.6824} & \best{0.6850} & $+0.0102$ & 0.15 / 1.45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Per-class IoU on fold 0 for selected classes (TTA, no filtering). Ensemble: E08-40ep + E10 + E12a.}
+  \label{tab:arch-per-class}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Class & E08-40ep & E10 & E12a & Ensemble \\
+    \midrule
+    \cls{sky/bg}   & \best{0.887} & 0.834 & 0.859 & 0.885 \\
+    \cls{tree-A}   & 0.798 & 0.755 & 0.777 & \best{0.800} \\
+    \cls{road}     & 0.809 & 0.801 & 0.814 & \best{0.822} \\
+    \cls{house-A}  & 0.682 & 0.682 & 0.703 & \best{0.715} \\
+    \cls{driveway} & 0.512 & 0.511 & 0.531 & \best{0.550} \\
+    \cls{fence}    & 0.513 & 0.518 & 0.543 & \best{0.556} \\
+    \cls{car}      & 0.664 & 0.664 & 0.696 & \best{0.698} \\
+    \cls{tree-D}   & 0.661 & 0.666 & 0.663 & \best{0.673} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_fold0_ensembles.png}
+  \caption{Fold-0 scores of single models (gray), the same-architecture pair (orange), and cross-architecture ensembles (blue), all with TTA and filtering. All members were trained on folds 1--4 only.}
+  \label{fig:fold0-ensembles}
+\end{figure}
+
+\paragraph{Fine-tuning the members}
+Applying the F0 recipe to E10 and E12a raises their filtered TTA scores by $+0.0035$ and $+0.0068$; the gain for ConvNeXt is similar to that for EfficientNet-B4 (F0: $+0.0073$).
+Most of it is retained in the ensemble (three models: 0.6810$\rightarrow$0.6850, $+0.0040$).
+
+\paragraph{Public leaderboard}
+The three-architecture ensemble of fold-0 models (S15, 0.64927) exceeds the fold-0 E08-40ep model (S13) by $+0.0160$, close to the local gain ($+0.0167$),
+and the five-fold same-architecture ensemble S11 (0.64159) by $+0.0077$.
+With fine-tuned members (S17), the public score increases by a further $+0.0041$ (local: $+0.0040$) to 0.65336, the highest public score among our submissions.
+Adding the five F0 models of S11 to the three models of S15 (S16, eight models with equal weights) gives 0.64820, 0.0011 below S15.
+A possible reason is that six of the eight members are EfficientNet-B4 models, so that equal weighting reduces the contribution of the other architectures; ensemble weights were not tested.
+S14--S17 use no test images.
+The architecture results are based on fold 0 only; multi-fold cross-architecture ensembles have not been trained.
+
+\subsection{Leaderboard Submissions}
+\Cref{tab:submissions} and \cref{fig:submissions} list all Kaggle submissions, and \cref{tab:effective} summarizes the changes that improved both the local and the public score.
+Where a local estimate exists and the local change exceeds the seed noise, the public change had the same sign and a similar size.
+The exceptions are small local differences: the single models S13 and S14 (0.004 locally, 0.0000 publicly) and the curriculum variants S7--S9 (local differences below 0.002).
+Replacing the E01 thresholds by the E08a thresholds (S3$^\ast\rightarrow$S3) changed the public score by $+0.0011$, too little to rank the two threshold sets.
+
+\begin{table*}[t]
+  \centering
+  \begin{threeparttable}
+  \caption{Kaggle submissions. Local: exact fold-0 score of the submitted configuration after filtering (with TTA from S12 on). Gap: local $-$ public. Test img.: whether unlabeled test images were used in training.}
+  \label{tab:submissions}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    ID & Configuration & Local & Public & Gap & Test img. \\
+    \midrule
+    --  & Public U-Net baseline (organizers)                               & --     & 0.51583 & --    & -- \\
+    S1  & E01                                                              & 0.5542 & 0.51930 & 0.035 & no \\
+    S2  & E01 + filter (E01 thresholds)                                    & 0.6108 & 0.58017 & 0.031 & no \\
+    S3$^\ast$ & E08a + filter (E01 thresholds)                             & $\approx$0.640 & 0.61481 & $\approx$0.025 & no \\
+    S3  & E08a + filter (E08a thresholds)                                  & 0.6442 & 0.61593 & 0.028 & no \\
+    S4  & $5\times$ E08a (mean softmax) + filter                           & n/a    & 0.63026 & --    & no \\
+    S5  & E20c (synthetic weather) + filter                                & 0.6382 & 0.61272 & 0.026 & no\tnote{a} \\
+    S6  & F0 (E08a + 10 epochs) + filter                                   & 0.6515 & 0.62132 & 0.030 & no \\
+    S7  & E21 (+ curriculum synthetic weather) + filter                    & 0.6508 & 0.62091 & 0.030 & no\tnote{a} \\
+    S8  & E27 (+ curriculum FDA) + filter                                  & 0.6517 & 0.61986 & 0.032 & yes \\
+    S9  & E42 (+ curriculum pseudo-labels) + filter                        & 0.6503 & 0.62084 & 0.029 & yes \\
+    S10 & $5\times$ F0 + filter (F0 thresholds)                            & n/a    & 0.63795 & --    & no \\
+    S11 & $5\times$ F0 + TTA + filter (F0 TTA thresholds)                  & n/a    & 0.64159 & --    & no \\
+    S12 & F0 + TTA + filter                                                & 0.6548 & 0.62620 & 0.029 & no \\
+    S13 & E08-40ep + TTA + filter                                          & 0.6643 & 0.63324 & 0.031 & no \\
+    S14 & E12a (ConvNeXt-T) + TTA + filter                                 & 0.6680 & 0.63326 & 0.035 & no \\
+    S15 & E08-40ep + E10 + E12a + TTA + filter                             & 0.6810 & 0.64927 & 0.032 & no \\
+    S16 & S11 models + S15 models (8) + TTA + filter                       & n/a    & 0.64820 & --    & no \\
+    S17 & E08-40ep + E10-ft10 + E12a-ft10 + TTA + filter                   & \best{0.6850} & \best{0.65336} & 0.032 & no \\
+    \bottomrule
+  \end{tabular}
+  \begin{tablenotes}\footnotesize
+    \item[$\ast$] Interim version of S3 with approximate local score. n/a: no leakage-free local estimate for ensembles of fold models. S12--S17 use thresholds fitted on the F0 TTA predictions.
+    \item[a] Synthetic weather calibrated to block-level color statistics of the test images (\cref{app:disclosure}).
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.85\textwidth]{fig_submissions.png}
+  \caption{Local fold-0 score (gray; n/a: no leakage-free estimate) and Kaggle public score (blue) of each submission.}
+  \label{fig:submissions}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{Changes that improved both the local (fold 0) and the public score.}
+  \label{tab:effective}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabularx}{\linewidth}{@{}Xlcc@{}}
+    \toprule
+    Change & Comparison & Local & Public \\
+    \midrule
+    Class-presence filter                     & S1$\rightarrow$S2   & $+0.0566$ & $+0.0609$ \\
+    EffNet-B4 + Lov\'asz (vs.\ R34, CE)       & S2$\rightarrow$S3   & $+0.0334$ & $+0.0358$ \\
+    Five-fold ensemble                        & S3$\rightarrow$S4   & n/a       & $+0.0143$ \\
+    10 more epochs (fine-tuning)              & S3$\rightarrow$S6   & $+0.0073$ & $+0.0054$ \\
+    10 more epochs, five folds                & S4$\rightarrow$S10  & $+0.0071^{b}$ & $+0.0077$ \\
+    Horizontal-flip TTA                       & S6$\rightarrow$S12  & $+0.0033$ & $+0.0049$ \\
+    40 epochs from scratch (vs.\ 30 + 10)     & S12$\rightarrow$S13 & $+0.0095$ & $+0.0070$ \\
+    Cross-architecture ensemble               & S13$\rightarrow$S15 & $+0.0167$ & $+0.0160$ \\
+    Fine-tuning the ensemble members          & S15$\rightarrow$S17 & $+0.0040$ & $+0.0041$ \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\raggedright\scriptsize $^{b}$Mean raw score of the five fold models.
+\end{table}
+
+\paragraph{Local--public gap}
+For all submissions with a local estimate, the public score is 0.025--0.035 below the local score.
+The local validation contains only the four seen weather conditions, whereas about 20\% of the test images show Fog and Dust (\cref{sec:shift}).
+If the seen-weather part of the public split scored as on the local validation, the gap would imply a score on Fog and Dust of about
+$(0.5193 - 0.8\times0.5542)/0.2 \approx 0.38$ for S1, $(0.61593 - 0.8\times0.6442)/0.2 \approx 0.50$ for S3, and $(0.65336 - 0.8\times0.6850)/0.2 \approx 0.53$ for S17,
+\ie 0.14--0.17 below seen weather.
+These estimates assume that the public split contains exactly 20\% unseen-weather images and that fold 0 is representative of the seen-weather test images;
+they are consistent with the qualitative failures in \cref{fig:failures} and indicate that unseen weather remains the largest gap.
+
+\subsection{Strengths and Weaknesses}
+\guide{Written for S17, the best public submission so far (three-architecture ensemble of fold-0 models); update if the final submission changes.}
+\paragraph{Strengths}
+\begin{itemize}
+  \item \textbf{Metric-aligned training and post-processing.} The per-image Lov\'asz loss over all classes and the class-presence filter address the largest error source of the baseline, presence errors: false-positive classes fall from 1.28 per image (E01) to 0.15 for the final ensemble.
+  \item \textbf{Leakage-free local estimate.} All three members were trained on folds 1--4, so the fold-0 score of the ensemble (0.6850) is an unbiased estimate on seen weather, and its local gains matched the public gains (S13$\rightarrow$S15$\rightarrow$S17).
+  \item \textbf{Complementary members.} The members come from three architecture families with different per-class strengths (\cref{tab:arch-per-class}); the ensemble is above every member on 15 of 16 classes.
+  \item \textbf{No test images.} The final submission uses no test images for training, so it does not depend on transductive methods.
+\end{itemize}
+\paragraph{Weaknesses}
+\begin{itemize}
+  \item \textbf{Unseen weather.} The estimated score on Fog and Dust (about 0.53 for S17) is below that on seen weather. Neither calibrated synthetic weather nor real-image FDA or pseudo-labels improved it measurably (\cref{sec:robustness,sec:degraded-results}).
+  \item \textbf{Missed classes.} False positives are traded for false negatives (1.45 present classes missed per image after filtering); small classes with low confidence are removed entirely.
+  \item \textbf{Single-fold members and untuned thresholds.} Each architecture is represented by its fold-0 model only, and the presence thresholds were fitted for single EfficientNet-B4 models, not for the new architectures or the ensemble.
+  \item \textbf{Inference cost.} The ensemble requires six forward passes per image (three models, two flips) and 76.9M parameters.
+  \item \textbf{Evidence from fold 0.} Most ablations and all architecture comparisons were run on fold 0 only, while fold-to-fold differences reach 0.081; only the F0 and TTA gains were confirmed on all five folds.
+\end{itemize}
