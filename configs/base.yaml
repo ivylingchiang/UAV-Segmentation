@@ -1,0 +1,66 @@
+# Defaults shared by all experiments. Experiment configs override keys via `_base_: base.yaml`.
+exp_name: base
+seed: 42
+
+data:
+  root: datasets/UAV_dataset          # Kaggle: /kaggle/input/2026-ncku-ee-ml-uav-segmentation/UAV_dataset
+  n_folds: 5
+  group_size: 50                      # consecutive file names per group (see dev/01_dataset.md §7)
+  split_seed: 42                      # fold assignment; independent of the training seed
+  num_workers: 4
+  cache_dir: null                     # uint8 memmap cache (src/data/cache.py); Kaggle: /tmp/uav_cache
+  use_test_images: false              # pseudo-label / TENT switch (week 5)
+
+input:
+  train_crop: [512, 512]              # H, W; random crop at native resolution
+  pad_multiple: 32                    # val/test images are padded (reflect) to a multiple of this
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+augment:
+  hflip: 0.5
+  brightness_contrast: {limit: 0.2, p: 0.5}
+  hue_sat_val: {hue: 5, sat: 20, val: 10, p: 0.3}
+  scale: null                         # E09: e.g. [1.0, 2.0]
+  rotate: null                        # E17
+  weather: null                       # v3 (E20): {p, kinds, severity, method, calib}; see src/data/weather.py
+
+model:
+  name: unet
+  encoder: resnet34
+  pretrained: imagenet
+  num_classes: 16
+  presence_head: false                # v2 (E44): 16-way presence classifier on the deepest encoder feature
+
+loss:
+  ce: 1.0
+
+train:
+  epochs: 30                          # v2 default; E01 pins 40 in its own config
+  batch_size: 8
+  optimizer: adamw
+  lr: 3.0e-4
+  encoder_lr_mult: 1.0
+  weight_decay: 1.0e-4
+  warmup_epochs: 1
+  scheduler: cosine
+  amp: true                           # used on CUDA only; MPS/CPU train in fp32
+  ema_decay: 0.999
+  grad_clip: 1.0
+  consistency: null                   # v3 (E25): {weight, t, warmup_epochs}; clean-to-adverse KL with the EMA teacher
+  init_from: null                     # v4: fine-tune from this checkpoint (same fold and split required)
+  time_budget_hours: null             # v5: shorten the run after epoch 1 so that training fits this budget
+
+eval:
+  batch_size: 4
+  every: 1
+  save_val_predictions: true
+  sparse_max_classes: 5               # Sparse-Val: images with at most this many GT classes
+  tta: null                           # E40: e.g. [hflip]
+
+pseudo: null                          # v4 (E42): {dir, ids, share_schedule, difficulty_schedule}
+
+postprocess:
+  presence_thresholds: null           # JSON from `main.py tune-presence` (E41)
+
+output_dir: outputs

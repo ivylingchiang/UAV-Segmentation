@@ -1,0 +1,41 @@
+\section{Introduction}
+\label{sec:intro}
+
+\guide{About half a column. State the task, the official metric, the main difficulties, and end with a bullet list of contributions. Not graded on its own, so keep it short.}
+
+Semantic segmentation assigns a class label to every pixel of an image.
+In this competition, the images are synthetic UAV views rendered with Unreal Engine;
+each image comes with a grayscale mask whose values $0$--$15$ encode 16 semantic classes.
+
+\paragraph{Evaluation metric}
+Following the competition rules, IoU is computed for each of the 16 classes in every image,
+counted as $1$ when a class is absent from both the ground truth and the prediction,
+and averaged over classes and images:
+\begin{equation}
+  \text{Score} = \frac{1}{16N}\sum_{n=1}^{N}\sum_{c=0}^{15}
+  \begin{cases}
+    1, & |G_{n,c}| = |P_{n,c}| = 0,\\[2pt]
+    \dfrac{|P_{n,c}\cap G_{n,c}|}{|P_{n,c}\cup G_{n,c}|}, & \text{otherwise.}
+  \end{cases}
+  \label{eq:metric}
+\end{equation}
+Consequently, predicting even a single pixel of a class that is absent from an image drops that class's IoU from $1$ to $0$.
+Since an average training image lacks 4.2 of the 16 classes, class presence has to be decided at the image level,
+which we address with a dedicated post-processing step (\cref{sec:error}).
+
+\paragraph{Challenges}
+\begin{itemize}
+  \item \textbf{Domain shift:} the training set covers Normal, Rain, Snow, and Fallen-leaves weather, while 200 of the 1000 test images show Fog and Dust, which reduce image contrast to roughly half of the training level (\cref{sec:shift}).
+  \item \textbf{Fine structures:} the renderer applies no anti-aliasing; masks contain about 2200 regions of at most 4 pixels per image, including one-pixel-wide power lines and gaps in foliage, so the score depends on pixel-accurate boundaries (\cref{sec:metric-analysis}).
+  \item \textbf{Fine-grained taxonomy and imbalance:} trees are split into five and houses into four classes by asset type; the three largest classes cover 70.1\% of the pixels, while eight classes each cover less than 2\% (\cref{fig:class-dist}).
+\end{itemize}
+
+\paragraph{Contributions}
+\begin{enumerate}
+  \item A quantitative analysis of the dataset and the metric showing that class presence and pixel-accurate boundaries strongly affect the score, and that the test set contains two unseen, low-contrast weather conditions (\cref{sec:dataset}).
+  \item A metric-aligned training objective, the per-image Lov\'asz-Softmax loss over \emph{all} classes, which reduces false-positive classes per image from 1.27 to 0.52 (\cref{sec:loss}).
+  \item A class-level presence filter fitted on out-of-fold predictions, which recovers 70\% of the oracle presence gain without deleting small regions of present classes (\cref{sec:presence}).
+  \item A controlled ablation protocol with grouped cross-validation and a measured seed noise of about 0.005, under which local gains above the noise were followed by public-leaderboard gains of similar size (\cref{sec:experiments}).
+  \item A comparison of three architecture families showing that, on our validation fold, averaging models of different families improved the score while averaging two models of the same family did not; the resulting three-model ensemble is our final submission (\cref{sec:final-model,sec:ensemble-results}).
+  \item An evaluation of three ways to address the unseen test weather---calibrated fog and dust synthesis, and curriculum fine-tuning with real degraded test images via Fourier domain adaptation or pseudo-labels---showing that gains on synthetic validation data did not transfer measurably to the real images, and identifying a label-leakage pitfall in mask-dependent synthesis (\cref{sec:weather-synth,sec:degraded,sec:robustness,sec:degraded-results}).
+\end{enumerate}

@@ -1,0 +1,9 @@
+# E08a: E08 candidate = EfficientNet-B4 encoder (E07a) + per-image Lovasz over all classes (E-L6).
+# Tests whether the two gains add up (dev/02_experiment_log.md §3.7). 30 epochs, fold 0, like the ablations.
+_base_: e06_unet_r34_30ep.yaml
+exp_name: e08a_effb4_lovasz
+model:
+  encoder: efficientnet-b4
+loss:
+  ce: 1.0
+  lovasz_all: 0.5

@@ -1,0 +1,100 @@
+{
+ "meta": {
+  "oof_files": [
+   "oof/v4_f0_tta/fold1.npz",
+   "oof/v4_f0_tta/fold2.npz",
+   "oof/v4_f0_tta/fold3.npz",
+   "oof/v4_f0_tta/fold4.npz"
+  ],
+  "n_images": 3200,
+  "oof_raw": 0.6724861771557806,
+  "oof_filtered_approx": 0.6802314559356647,
+  "check_fold": 0,
+  "check_raw": 0.644871747545827,
+  "check_filtered": 0.6547834005711831,
+  "check_fp_per_img": 0.1475,
+  "check_fn_per_img": 1.94875
+ },
+ "thresholds": {
+  "0": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "1": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "2": {
+   "area": 50,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "3": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "4": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "5": {
+   "area": 200,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "6": {
+   "area": 0,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "7": {
+   "area": 200,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "8": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "9": {
+   "area": 200,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "10": {
+   "area": 100,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "11": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "12": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "13": {
+   "area": 50,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "14": {
+   "area": 100,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "15": {
+   "area": 50,
+   "prob": 0.5,
+   "presence": 0.0
+  }
+ }
+}

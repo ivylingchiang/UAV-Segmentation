@@ -1,0 +1,7 @@
+# E08 plan B: E08a settings trained for 40 epochs. Cancelled for all 5 folds on 2026-10-24 (plan A
+# used 30 epochs); run on fold 0 in v4 (2026-10-26) to compare "40 epochs from scratch" with
+# "30 epochs + 10-epoch fine-tune" (F0). dev/02_experiment_log.md §3.11
+_base_: e08a_effb4_lovasz.yaml
+exp_name: e08_effb4_lovasz_40ep
+train:
+  epochs: 40

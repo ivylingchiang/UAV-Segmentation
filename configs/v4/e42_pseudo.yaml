@@ -1,0 +1,9 @@
+# E42: F0 + pseudo-labelled degraded test images (teacher: E08a fold 0 + hflip, class-wise
+# thresholds); share 0 -> 0.25, images from mild to dense (dev/e04_implementation.md §5.4).
+_base_: f0_finetune.yaml
+exp_name: v4_e42_pseudo
+pseudo:
+  dir: assets/pseudo_e08a_f0
+  ids: configs/v4/degraded_test.json
+  share_schedule: [[0, 0.0], [2, 0.1], [5, 0.2], [10, 0.25]]
+  difficulty_schedule: [[0, 0.33], [2, 0.33], [5, 0.67], [10, 1.0]]

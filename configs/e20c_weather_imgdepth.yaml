@@ -1,0 +1,7 @@
+# E20c: E20b with the leak-free synthesis: depth and sky are estimated from the image only.
+# E20b's synthesis read the label mask, so its haze traced the sky/bg boundary
+# (dev/e03_implementation.md §16.6). Same p, severity range and calibration procedure.
+_base_: e08a_effb4_lovasz.yaml
+exp_name: e20c_weather_imgdepth
+augment:
+  weather: {p: 0.3, kinds: [fog, dust], severity: [1, 5], method: physics, calib: configs/weather/calib.json}

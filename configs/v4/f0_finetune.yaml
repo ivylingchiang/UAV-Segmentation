@@ -1,0 +1,10 @@
+# F0 (v4 control): fine-tune E08a fold 0 for 10 more epochs on clean images only, so the other v4
+# experiments (same steps) can be compared without the effect of extra training.
+# assets/ = the private Kaggle dataset uav-seg-v4-assets (copied next to the code by the runner).
+_base_: ../e08a_effb4_lovasz.yaml
+exp_name: v4_f0_finetune
+train:
+  init_from: assets/e08a_fold{fold}_best.pt     # {fold} = the training fold
+  epochs: 10
+  lr: 1.0e-4
+  warmup_epochs: 0.5

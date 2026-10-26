@@ -1,0 +1,100 @@
+{
+ "meta": {
+  "oof_files": [
+   "outputs/kaggle/e08_f12/outputs/e08a_effb4_lovasz/fold1/oof_stats.npz",
+   "outputs/kaggle/e08_f12/outputs/e08a_effb4_lovasz/fold2/oof_stats.npz",
+   "outputs/kaggle/e08_f34/outputs/e08a_effb4_lovasz/fold3/oof_stats.npz",
+   "outputs/kaggle/e08_f34/outputs/e08a_effb4_lovasz/fold4/oof_stats.npz"
+  ],
+  "n_images": 3200,
+  "oof_raw": 0.6596695258635676,
+  "oof_filtered_approx": 0.6698771699294397,
+  "check_fold": 0,
+  "check_raw": 0.6321500408336053,
+  "check_filtered": 0.6442014701937804,
+  "check_fp_per_img": 0.145,
+  "check_fn_per_img": 2.07875
+ },
+ "thresholds": {
+  "0": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "1": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "2": {
+   "area": 200,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "3": {
+   "area": 100,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "4": {
+   "area": 200,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "5": {
+   "area": 800,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "6": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "7": {
+   "area": 400,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "8": {
+   "area": 200,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "9": {
+   "area": 200,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "10": {
+   "area": 200,
+   "prob": 0.6,
+   "presence": 0.0
+  },
+  "11": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "12": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "13": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "14": {
+   "area": 400,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "15": {
+   "area": 100,
+   "prob": 0.5,
+   "presence": 0.0
+  }
+ }
+}

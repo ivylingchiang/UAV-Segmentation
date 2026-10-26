@@ -1,0 +1,12 @@
+# E21: F0 + v3 synthetic Fog / Dust (leak-free version) on a curriculum: degraded share 0 -> 0.3
+# and severity upper bound 2 -> 5 over the 10 fine-tuning epochs (dev/e04_implementation.md §5.2).
+_base_: f0_finetune.yaml
+exp_name: v4_e21_curriculum_synth
+augment:
+  weather:
+    method: physics
+    kinds: [fog, dust]
+    calib: configs/weather/calib.json
+    severity: [1, 5]
+    p_schedule: [[0, 0.0], [2, 0.1], [5, 0.2], [10, 0.3]]
+    severity_schedule: [[0, 2.0], [2, 2.0], [5, 3.5], [10, 5.0]]

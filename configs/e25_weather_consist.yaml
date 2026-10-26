@@ -1,0 +1,6 @@
+# E25: E20c + clean-to-adverse consistency: the EMA teacher sees the clean crop, the student the
+# weather crop; KL (T = 1) on weathered samples, weight ramped up over 3 epochs. dev/e03_implementation.md §5.4
+_base_: e20c_weather_imgdepth.yaml
+exp_name: e25_weather_consist
+train:
+  consistency: {weight: 1.0, t: 1.0, warmup_epochs: 3}

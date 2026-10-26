@@ -1,0 +1,6 @@
+# F0-20: F0 with a 20-epoch fine-tune (same peak LR 1e-4, cosine over 20 epochs), to see whether
+# the score keeps rising beyond the 10 extra epochs of F0 (F0 gained 0.0007-0.002 in its last 3 epochs).
+_base_: f0_finetune.yaml
+exp_name: v4_f0_finetune20
+train:
+  epochs: 20

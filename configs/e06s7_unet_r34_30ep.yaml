@@ -1,0 +1,5 @@
+# E06-s7: E06 repeated with training seed 7 (same folds via data.split_seed = 42).
+# Measures run-to-run noise to judge whether the ablation deltas are real.
+_base_: e06_unet_r34_30ep.yaml
+exp_name: e06s7_unet_r34_30ep
+seed: 7

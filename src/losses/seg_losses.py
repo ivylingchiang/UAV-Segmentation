@@ -1,0 +1,77 @@
+"""Segmentation losses built from a weighted registry, e.g. loss: {ce: 1.0, lovasz_all: 0.5, presence_bce: 0.2}.
+
+Every term takes the model output dict {"logits", "presence"} and the label mask.
+"""
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from segmentation_models_pytorch.losses.lovasz import _lovasz_softmax
+
+from src.constants import NUM_CLASSES
+
+IGNORE_INDEX = 255
+
+
+def presence_targets(masks: torch.Tensor, num_classes: int = NUM_CLASSES) -> torch.Tensor:
+    """B x H x W labels -> B x C float targets: 1 if class c occurs in the (cropped) mask."""
+    flat = masks.flatten(1)
+    return torch.stack([(flat == c).any(1) for c in range(num_classes)], dim=1).float()
+
+
+class CrossEntropy(nn.Module):
+    def forward(self, out, masks):
+        return F.cross_entropy(out["logits"], masks, ignore_index=IGNORE_INDEX)
+
+
+class LovaszAll(nn.Module):
+    """Per-image Lovasz-Softmax over *all* classes.
+
+    smp's LovaszLoss always uses classes="present", which ignores classes absent from the
+    ground truth and therefore never penalizes predicting them. With classes="all", an absent
+    class predicted with high probability contributes a large error, matching the official
+    metric where such a prediction turns that class's IoU from 1 into 0."""
+
+    def forward(self, out, masks):
+        probs = out["logits"].float().softmax(1)
+        return _lovasz_softmax(probs, masks, classes="all", per_image=True, ignore=IGNORE_INDEX)
+
+
+class PresenceBCE(nn.Module):
+    def forward(self, out, masks):
+        if out.get("presence") is None:
+            raise ValueError("presence_bce requires model.presence_head: true")
+        return F.binary_cross_entropy_with_logits(out["presence"].float(), presence_targets(masks))
+
+
+def consistency_kl(student_logits: torch.Tensor, teacher_logits: torch.Tensor, masks: torch.Tensor,
+                   t: float = 1.0) -> torch.Tensor:
+    """E25: KL(teacher || student) per pixel, averaged over labeled pixels and scaled by t^2.
+    The teacher sees the clean crop, the student the same crop with synthetic weather."""
+    log_s = F.log_softmax(student_logits.float() / t, 1)
+    log_t = F.log_softmax(teacher_logits.float() / t, 1)
+    kl = (log_t.exp() * (log_t - log_s)).sum(1)
+    valid = (masks != IGNORE_INDEX).float()
+    return (kl * valid).sum() / valid.sum().clamp_min(1) * t * t
+
+
+REGISTRY = {"ce": CrossEntropy, "lovasz_all": LovaszAll, "presence_bce": PresenceBCE}
+
+
+class WeightedSum(nn.Module):
+    def __init__(self, terms: dict[str, tuple[float, nn.Module]]):
+        super().__init__()
+        self.weights = {k: w for k, (w, _) in terms.items()}
+        self.terms = nn.ModuleDict({k: m for k, (_, m) in terms.items()})
+
+    def forward(self, out: dict, masks: torch.Tensor) -> torch.Tensor:
+        return sum(self.weights[k] * m(out, masks) for k, m in self.terms.items())
+
+
+def build_loss(cfg) -> nn.Module:
+    unknown = set(cfg.loss) - set(REGISTRY)
+    if unknown:
+        raise ValueError(f"unknown loss term(s): {sorted(unknown)}")
+    terms = {name: (float(w), REGISTRY[name]()) for name, w in cfg.loss.items() if w}
+    if not terms:
+        raise ValueError("cfg.loss has no active term")
+    return WeightedSum(terms)

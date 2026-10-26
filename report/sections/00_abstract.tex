@@ -1,0 +1,12 @@
+\begin{abstract}
+\guide{150--250 words. In order: task (16-class UAV segmentation), main challenge (test set contains Dust/Fog that never appear in training), key ideas (model, weather synthesis, distillation), and the best numbers (local CV, Public/Private LB). No background material.}
+
+We study 16-class semantic segmentation of synthetic UAV images rendered with Unreal Engine.
+Two properties make the task difficult: 20\% of the test images depict Fog and Dust, conditions absent from the training set,
+and the per-image metric is sensitive to pixel-level detail and to spurious predictions of absent classes.
+In one-factor-at-a-time experiments with leakage-free grouped cross-validation, the largest gains come from changes that address the metric:
+a class-level presence filter fitted on out-of-fold predictions ($+0.057$ on the baseline) and a per-image Lov\'asz-Softmax loss over all classes ($+0.058$).
+Further gains that were confirmed on both the validation fold and the public leaderboard come from an EfficientNet-B4 U-Net with full-resolution output, longer training, horizontal-flip test-time augmentation, and an ensemble of three architectures (EfficientNet-B4 U-Net, SegFormer-B2, ConvNeXt-Tiny U-Net), whose members were trained on the same folds so that the ensemble can be evaluated without leakage.
+The final ensemble scores 0.6850 on the validation fold (0.5542 for the ResNet-34 baseline) and 0.65336 on the public leaderboard (baseline: 0.51930), without using test images.
+For the unseen weather, calibrated synthetic fog and dust, Fourier domain adaptation with real degraded test images, and pseudo-labels improved a synthetic validation set by up to $+0.056$, but none of them measurably improved the public score. \todo{private score}
+\end{abstract}

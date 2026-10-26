@@ -1,0 +1,28 @@
+# E01: U-Net ResNet34 baseline, native resolution, CE loss (dev/e01_implementation.md)
+# Every setting that affects the result is pinned here, so later changes to base.yaml
+# do not alter E01. Fold 0 result: val 0.5542, Public LB 0.51930 (dev/e01_report.md).
+_base_: base.yaml
+exp_name: e01_unet_r34
+model:
+  name: unet
+  encoder: resnet34
+  pretrained: imagenet
+  presence_head: false
+loss:
+  ce: 1.0
+train:
+  epochs: 40
+  batch_size: 8
+  lr: 3.0e-4
+  encoder_lr_mult: 1.0
+  weight_decay: 1.0e-4
+  warmup_epochs: 1
+  ema_decay: 0.999
+  grad_clip: 1.0
+augment:
+  hflip: 0.5
+  brightness_contrast: {limit: 0.2, p: 0.5}
+  hue_sat_val: {hue: 5, sat: 20, val: 10, p: 0.3}
+  scale: null
+  rotate: null
+  weather: null

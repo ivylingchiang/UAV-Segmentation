@@ -1,0 +1,147 @@
+# 03 結果總覽（第 1–5 版）
+
+> 文件建立日期：2026-10-26（截至提交 S17）
+> 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
+> 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
+
+---
+
+## 1. 任務與評估方式
+
+- 16 類 UAV 合成影像的語意分割，影像 800×600；訓練 4000 張（Normal / Rain / Snow / Fallen 各 1000 張），test 1000 張，其中 200 張（4800–4999）為訓練集沒有的 Fog / Dust（[01_dataset.md](01_dataset.md)）。
+- 官方 metric：每張影像 16 類 IoU 的平均，GT 與預測都沒有某類時該類 IoU 為 1。因此預測一個不存在的類別（即使只有 1 pixel）會讓該類 IoU 從 1 變成 0，約扣該張分數的 1/16。
+- 本地驗證：以連續 50 張為一組做 GroupKFold（5 folds），fold 0 為主要比較依據。
+- **雜訊**：同一設定換訓練 seed，fold 0 的原始分數差約 0.005（e02，E06 vs E06-s7）。小於約 0.005 的差距不作為結論。
+
+---
+
+## 2. 版本總覽
+
+| 版本 | 主題 | 主要實驗 | 結果 | 文件 |
+| --- | --- | --- | --- | --- |
+| 第 1 版 | Baseline | E01：UNet + ResNet34、CE、40 epochs | 本地 0.5542；public 0.51930（S1） | [e01_implementation](e01_implementation.md) / [e01_report](e01_report.md) |
+| 第 2 版 | 類別存在性過濾、loss 與 encoder | E41 過濾；E-L6 Lovász；E07a EfficientNet-B4；E08a = B4 + Lovász；E08 五折 | 過濾 +0.057；E08a 0.6321；五折平均 S4 public 0.63026 | [e02_implementation](e02_implementation.md) / [e02_report](e02_report.md) |
+| 第 3 版 | 合成 Fog / Dust | E20a / E20b / E20c 合成天氣訓練；E25 一致性；Adverse-Val | 合成驗證集 +0.056，public −0.0032（S5）；不採用 | [e03_implementation](e03_implementation.md) / [e03_report](e03_report.md) |
+| 第 4 版 | 真實劣化影像的課程式微調；訓練量；TTA | F0（多訓練 10 epochs）；E21 / E27 / E42；五折 F0；hflip TTA；E08-40ep | 劣化影像方法未超過 F0；多訓練與 TTA 有效；S11 public 0.64159 | [e04_implementation](e04_implementation.md) / [e04_report](e04_report.md) |
+| 第 5 版 | 不同架構與跨架構 ensemble | E10 SegFormer-B2；E12a UNet + ConvNeXt-Tiny；跨架構 ensemble；成員微調 | S15 public 0.64927；S17 public **0.65336** | [e05_implementation](e05_implementation.md) / [e05_report](e05_report.md) |
+
+---
+
+## 3. 提交紀錄
+
+完整紀錄見 `submissions/log.csv`。「本地」欄中，單模型為 fold 0 分數（S2 起為過濾後；S12 起含 TTA）；五折平均沒有無洩漏的本地估計。
+
+| 提交 | 內容 | 本地 | Public | 使用 test 影像 |
+| --- | --- | --- | --- | --- |
+| S1 | E01 | 0.5542 | 0.51930 | 否 |
+| S2 | E01 + 存在性過濾 | 0.6108 | 0.58017 | 否 |
+| S3-interim | E08a fold 0 + E01 門檻 | 約 0.640 | 0.61481 | 否 |
+| S3 | E08a fold 0 + 自己的門檻 | 0.6442 | 0.61593 | 否 |
+| S4 | E08a 五折平均 | — | 0.63026 | 否 |
+| S5 | E20c（合成天氣）fold 0 | 0.6382 | 0.61272 | 否（只用 test 的整體色彩統計校準） |
+| S6 | F0：E08a fold 0 + 微調 10 epochs | 0.6515 | 0.62132 | 否 |
+| S7 | E21：F0 + 課程式合成天氣 | 0.6508 | 0.62091 | 否 |
+| S8 | E27：F0 + FDA（劣化 test 影像為外觀來源） | 0.6517 | 0.61986 | **是** |
+| S9 | E42：F0 + 劣化 test 影像的 pseudo-label | 0.6503 | 0.62084 | **是** |
+| S10 | F0 五折平均 | — | 0.63795 | 否 |
+| S11 | F0 五折平均 + hflip TTA | — | 0.64159 | 否 |
+| S12 | F0 fold 0 + TTA | 0.6548 | 0.62620 | 否 |
+| S13 | E08-40ep（B4 從頭 40 epochs）fold 0 + TTA | 0.6643 | 0.63324 | 否 |
+| S14 | E12a（ConvNeXt-Tiny）fold 0 + TTA | 0.6680 | 0.63326 | 否 |
+| S15 | E08-40ep + E10 + E12a（皆 fold 0）+ TTA | 0.6810 | 0.64927 | 否 |
+| S16 | S11 的五個模型 + S15 的三個模型 + TTA | — | 0.64820 | 否 |
+| **S17** | E08-40ep + E10-ft10 + E12a-ft10（皆 fold 0）+ TTA | **0.6850** | **0.65336** | 否 |
+
+![Submissions](figures/e05/submissions.png)
+
+> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。
+
+---
+
+## 4. 改動的效果
+
+### 4.1 在本地與 public 上都有增加的改動
+
+| 改動 | 比較 | 本地 | Public | 版本 |
+| --- | --- | --- | --- | --- |
+| 類別存在性過濾（門檻由其他 fold 的 OOF 調整） | S1 → S2 | +0.0566 | +0.0609 | 第 2 版 |
+| EfficientNet-B4 + per-image Lovász（`classes="all"`） | E01 → E08a（S2 → S3） | +0.078（原始，30 vs 40 epochs） | +0.0358 | 第 2 版 |
+| 五折平均 | S3 → S4 | 無法估計 | +0.0143 | 第 2 版 |
+| 多訓練 10 epochs（微調） | S3 → S6；S4 → S10 | +0.0073；五折平均 +0.0071 | +0.0054；+0.0077 | 第 4 版 |
+| 從頭訓練 40 epochs（vs 30 + 微調 10） | S12 → S13 | +0.0095（過濾 + TTA） | +0.0070 | 第 4 版 |
+| hflip TTA（門檻以 TTA 後的 OOF 重調） | S6 → S12；S10 → S11 | 五個 fold +0.0045 ~ +0.0065 | +0.0049；+0.0036 | 第 4 版 |
+| 跨架構 ensemble（B4 + SegFormer + ConvNeXt） | S13 → S15 | +0.0167（過濾 + TTA） | +0.0160 | 第 5 版 |
+| ensemble 成員再微調 10 epochs | S15 → S17 | +0.0040 | +0.0041 | 第 5 版 |
+
+### 4.2 沒有確認效果的改動
+
+| 改動 | 結果 | 版本 |
+| --- | --- | --- |
+| Presence head（16 類 BCE） | +0.0079，與 seed 雜訊同量級；過濾後 +0.003 | 第 2 版 |
+| 合成 Fog / Dust 從頭訓練（E20c） | 合成驗證集 +0.056；clean −0.006；public −0.0032（S5 vs S3） | 第 3 版 |
+| Albumentations `RandomFog`（E20a） | 合成驗證集 +0.012；clean −0.018 | 第 3 版 |
+| Clean→adverse 一致性（E25，KL 權重 1.0） | 所有條件都低於 E20c | 第 3 版 |
+| 課程式微調加入合成天氣 / FDA / pseudo-label（E21 / E27 / E42） | clean 與 F0 相差 ±0.001；public 比 F0 低 0.0004 / 0.0015 / 0.0005 | 第 4 版 |
+| UNet + ConvNeXt-Tiny 單一模型（vs B4 40 epochs） | 本地 +0.0037，public 相同（S14 vs S13） | 第 5 版 |
+| S11 與 S15 的模型合併（8 個模型） | public 比 S15 低 0.0011（S16） | 第 5 版 |
+
+### 4.3 Fog / Dust
+
+- 以 public 分數粗略分解，Fog / Dust 的分數約為 0.50，比 seen weather 低約 0.14（e03_implementation.md §2.1）。
+- 第 3、4 版的四種方法（合成天氣、課程式合成天氣、FDA、pseudo-label）都沒有在 public 上確認改善。可以排除「Fog / Dust 上增加 0.03 以上」的情況；0.01 以下的變化無法由 public 分辨。
+- 可能的原因（未驗證）：標註來自模擬器，不受天氣影響；沙塵完全遮住的遠景在標註上仍是房屋或樹木，影像中已沒有對應資訊。
+
+---
+
+## 5. 評估方法上的發現
+
+1. **合成驗證集不能代表真實 Fog / Dust。** E20c（+0.056）與 E27（+0.023）在合成驗證集上的增加都沒有反映在 public。
+2. **輸入依標註產生時要檢查洩漏。** 第 3 版第一個合成程式從 mask 推得深度與天空，霧的分佈與標註邊界對齊；由「加霧後分數比 clean 高」發現並修正（e03_report.md §4）。
+3. **小於約 0.005 的改動需要多個 fold 確認。** hflip TTA 在單一 fold 上的 +0.003 無法判斷，五個 fold 一致的 +0.005 則可以。
+4. **單一模型的本地小差距不一定出現在 public。** E12a 比 E08-40ep 高 0.004（本地），public 相同；ensemble 的增加（約 0.016）在兩邊一致。
+5. **Fold 0 上的 ensemble 評估**：只要所有成員都沒有用 fold 0 訓練，fold 0 的 ensemble 分數就沒有洩漏（e05）。五折平均則沒有無洩漏的本地估計。
+
+---
+
+## 6. 限制
+
+- 第 5 版的模型（E10、E12a）只訓練了 fold 0；跨架構的多折 ensemble 尚未測試。
+- 存在性門檻是針對 B4 單一模型調整的，用於其他架構與 ensemble 時未重新調整。
+- Public 只包含約 80% 的 test；private 分數未知。依 public 做的選擇會稍微偏向 public 的影像。
+- 本地驗證不含 Fog / Dust；這 20% 的 test 只能由 public 分數間接觀察。
+
+---
+
+## 7. 目前建議的最終提交
+
+| 選擇 | 提交 | Public | 理由 |
+| --- | --- | --- | --- |
+| 1 | **S17** | 0.65336 | public 最高；本地 fold 0 的增加與 public 一致；未使用 test 影像 |
+| 2 | **S11** | 0.64159 | 模型組成與 S17 不同（五折 B4），分散 private 的風險；未使用 test 影像 |
+
+使用 test 影像的提交（S8、S9）不列入。
+
+---
+
+## 8. 下一步（10/31 GPU 額度重置後）
+
+| 項目 | 預估額度 |
+| --- | --- |
+| E12a（ConvNeXt-Tiny）fold 1–4，40 epochs 或 30 + 微調 10 | 約 5–6 小時 |
+| E10（SegFormer-B2）fold 1–4 | 約 4.5–5 小時 |
+| B4 40 epochs fold 1–4 | 約 7 小時 |
+| 以各架構的 OOF 調整 ensemble 的門檻與權重（本機） | — |
+
+---
+
+## 9. 文件地圖
+
+| 文件 | 內容 | 狀態 |
+| --- | --- | --- |
+| [00_implementation_plan.md](00_implementation_plan.md) | 整體規劃、related work、實驗清單（含 §0.x 依結果的修正） | 規劃文件；部分方向已依結果修正 |
+| [01_dataset.md](01_dataset.md) | 資料集分析與統計 | 完成 |
+| [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
+| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S17 |
+| e01–e05 `_implementation.md` | 各版本的設計與實作 | 第 1–5 版 |
+| e01–e05 `_report.md` | 各版本的結果與分析 | 第 1–5 版 |
+| `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | — |

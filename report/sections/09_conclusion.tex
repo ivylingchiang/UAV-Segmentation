@@ -1,0 +1,11 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\guide{4--6 sentences: method, best result, the most important finding (\eg the effect of weather synthesis and distillation on unseen weather), and limitations. No new information.}
+
+We addressed 16-class segmentation of synthetic UAV images under a per-image metric and a test set that contains two unseen weather conditions.
+The analysis of the data and the metric led to full-resolution decoding, a per-image Lov\'asz loss over all classes, and a class-level presence filter, which together raised the fold-0 score of the baseline from 0.5542 to 0.6442.
+Longer training, horizontal-flip TTA, and an ensemble of three architecture families raised it further to 0.6850, and each of these steps was followed by a public-leaderboard gain of similar size, reaching 0.65336 without using test images.
+For Fog and Dust, neither calibrated synthetic weather, appearance transfer from real degraded test images, nor pseudo-labels improved the public score measurably, although they improved a synthetic validation set; synthetic validation therefore did not predict performance on the real unseen weather.
+The main limitations are the remaining gap on unseen weather (an estimated 0.14--0.17 below seen weather), architecture comparisons and ensembles based on fold 0 only, and presence thresholds that were not refitted for the final ensemble.
+\todo{Add the private score once available.}

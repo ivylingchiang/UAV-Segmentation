@@ -1,0 +1,246 @@
+\section{Image Preprocessing and Augmentation}
+\label{sec:preprocessing}
+
+\guide{Graded 10\% (the largest single report item): ``Explain how images were preprocessed (resizing, normalization, grayscale conversion)'' and ``Describe any data augmentation techniques used to improve model performance''. Justify every choice, show an augmentation example figure, and include a small ablation proving the augmentation helps.}
+
+\subsection{Preprocessing}
+\Cref{tab:preprocess} lists the preprocessing steps.
+The guiding principle, derived from \cref{sec:metric-analysis}, is that label geometry should not be altered by resampling:
+the masks contain thousands of 1--4 pixel regions per image, and a uniform two-pixel boundary shift lowers the attainable score to 0.571.
+We therefore apply no resizing at any stage.
+Training uses random crops at the native resolution,
+and validation and test images are processed in full at $800\times600$.
+Because the encoder down-samples by a factor of 32 and $600$ is not a multiple of 32,
+the input is reflect-padded at the bottom to $800\times608$ and the output logits are cropped back to $800\times600$ before the $\arg\max$;
+no interpolation is involved.
+
+\begin{table}[t]
+  \centering
+  \caption{Preprocessing pipeline.}
+  \label{tab:preprocess}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    Step & Setting & Reason \\
+    \midrule
+    Loading       & Image decoded as RGB; mask read as 8-bit grayscale & mask values are used directly as class indices \\
+    Label check   & Assert all mask values lie in $0$--$15$ & verified on all 4000 masks; no void label exists \\
+    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
+    Normalization & Per-channel ImageNet mean and std & match the statistics of the pretrained encoder \\
+    Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree species \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Data Augmentation}
+\Cref{tab:aug} lists the augmentation pipeline,
+implemented with Albumentations~\cite{buslaev2020albumentations} and applied jointly to the image and mask.
+The baseline deliberately uses only transformations that leave the pixel grid of the mask intact.
+Random cropping exposes the model to different parts of the frame while preserving scale.
+Horizontal flipping is label-preserving for this scene layout,
+whereas vertical flipping is excluded because it would violate the sky-on-top layout in \cref{fig:spatial-prior}.
+Photometric perturbations are kept mild; in particular, the hue shift is limited to $\pm5$ degrees,
+because hue may help separate the tree and house sub-classes (\cref{fig:class-gallery}); larger color perturbations were not evaluated.
+Geometric transformations that resample the mask (scaling, rotation) are disabled, because they interpolate the label map and would destroy the 1--4 pixel regions; we did not evaluate them.
+
+\begin{table}[t]
+  \centering
+  \caption{Augmentation pipeline ($p$: probability). Baseline transforms are applied in the listed order to the training set only.}
+  \label{tab:aug}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Category & Transforms and purpose \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Baseline}} \\
+    Geometric   & Random crop $512\times512$ at native resolution; horizontal flip ($p{=}0.5$). No vertical flip (sky-on-top prior). \\
+    Photometric & Brightness and contrast $\pm0.2$ ($p{=}0.5$); hue $\pm5$, saturation $\pm20$, value $\pm10$ ($p{=}0.3$). Mild lighting variation without altering class-specific color. \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Evaluated, not adopted (\cref{tab:aug-ablation})}} \\
+    Weather     & Synthetic fog and dust (\cref{eq:haze}) calibrated to \cref{tab:color-stats}, or Albumentations \code{RandomFog} with a random color cast; $p{=}0.3$, severity $\sim\mathcal{U}[1,5]$. Simulates the unseen test weather. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Physics-based Fog and Dust Synthesis}
+\label{sec:weather-synth}
+\Cref{sec:shift} shows that the unseen conditions are characterized by a loss of contrast at nearly constant brightness, together with a condition-specific color cast.
+This is consistent with atmospheric scattering, in which a hazy image $I$ is formed from a clear image $J$ as
+\begin{equation}
+  I(x) = J(x)\,t(x) + A\bigl(1 - t(x)\bigr), \quad t(x) = e^{-\beta d(x)},
+  \label{eq:haze}
+\end{equation}
+where $t$ is the transmission, $d$ the normalized scene depth, $\beta$ the scattering coefficient, and $A$ the airlight color.
+Pixels are attenuated toward $A$ in proportion to their distance, which lowers contrast while moving the mean intensity toward $A$.
+
+\paragraph{Depth and sky estimate}
+The renderer provides no depth, so $d$ is estimated from the image alone.
+Bright, low-texture regions near the top of the frame are treated as sky ($d=1$);
+elsewhere, depth increases toward the top of the frame, and the map is smoothed so that the haze does not follow object boundaries.
+This is a coarse approximation, since the camera pitch varies between frames.
+
+\paragraph{Dust and fog}
+For dust, the airlight $A=(0.80, 0.73, 0.68)$ is estimated from the test Dust images with the dark channel prior (mean color of the 0.1\% pixels with the highest dark channel, median over images; only these global values are used),
+the density is modulated by low-frequency noise to make it non-uniform, and a slight blur is added.
+Real fog in the test set is not a neutral haze: the sky appears orange-pink as at dusk and the ground blue-green, with preserved saturation.
+A plain gray haze reduces saturation to 0.07--0.10 instead of the observed 0.27, so fog additionally applies a color grade
+(a channel gain on non-sky pixels, an orange-pink vertical gradient blended into the estimated sky, and a saturation gain applied before the haze)
+and, with probability 0.5, additive light shafts, before a blue-gray haze with $A=(0.62, 0.66, 0.72)$.
+Severity $s\in[1,5]$ scales $\beta$ by $0.5 + 0.25(s-1)$, \ie from $0.5\times$ to $1.5\times$ the value at $s=3$
+($\beta_3 = 3.0$ for dust and $0.5$ for fog; the fog color grade reaches full strength at $s=3$).
+
+\paragraph{Calibration}
+The free parameters were fitted by a grid search at full resolution so that the median color statistics of 200 synthesized training images at severity 3 match those of the test Fog and Dust blocks (\cref{tab:synth-stats,fig:weather-calibration}).
+Only the block-level medians of \cref{tab:color-stats} enter the calibration; no pixel-level information or annotation of test images is used.
+Matching the statistics alone was not sufficient:
+unconstrained searches produced a pinkish dust and an unnaturally cyan ground under fog,
+so the dust airlight hue was fixed and the fog saturation gain was capped at 1.6 after visual inspection, at the cost of a small residual offset (\eg a blue--red difference of $-0.124$ vs.\ $-0.099$ for dust).
+\Cref{fig:weather-synth} shows that synthetic dust reproduces the reddish-brown tone and the distance-dependent occlusion of the real images,
+whereas synthetic fog matches the color direction but is noticeably brighter than the real fog, whose distant structures appear as dark silhouettes against a dusk sky.
+
+\begin{table}[t]
+  \centering
+  \caption{Median color statistics at severity 3 (200 training images) compared with the test blocks.}
+  \label{tab:synth-stats}
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & Contrast & Saturation & B$-$R \\
+    \midrule
+    Synthetic Fog  & 0.203 & 0.255 & $+0.055$ \\
+    Test Fog       & 0.186 & 0.268 & $+0.061$ \\
+    \midrule
+    Synthetic Dust & 0.156 & 0.209 & $-0.124$ \\
+    Test Dust      & 0.141 & 0.234 & $-0.099$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.95\textwidth]{fig_weather_synthesis.png}
+  \caption{Synthetic fog (top) and dust (bottom) at severity 1, 3, and 5 for one training image. The rightmost column shows a real test image for visual comparison only.}
+  \label{fig:weather-synth}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.9\textwidth]{fig_weather_calibration.png}
+  \caption{Color statistics of training images, synthetic fog and dust at severity 3, and the test Fog and Dust blocks. Medians are aligned; the synthetic distributions are wider because the source images cover all four training conditions.}
+  \label{fig:weather-calibration}
+\end{figure*}
+
+\paragraph{Label leakage in a first version}
+A first version derived the depth and the sky region from the ground-truth mask (\cls{sky/bg} at infinity).
+The haze then traced the \cls{sky/bg} boundary exactly, and a model trained on it (E20b) scored \emph{higher} on validation images fogged with the same synthesizer than on clean ones
+(0.6443 vs.\ 0.6356 after filtering; \cls{sky/bg} IoU 0.911 vs.\ 0.863, \cls{house-B} 0.637 vs.\ 0.545):
+it could read the labels off the haze, a cue that real images do not provide.
+The final synthesizer therefore takes no mask as input, which a unit test verifies,
+all synthetic evaluations were recomputed with it, and the experiment was repeated as E20c.
+Augmentations that generate inputs from labels require such a check.
+
+\subsection{Effect of Weather Augmentation}
+During training, the synthesis is applied to the full $800\times600$ image before cropping with probability $p=0.3$ (fog and dust equally likely), at a severity drawn uniformly from $[1,5]$.
+Since the local validation set contains no fog or dust, we evaluate on \emph{Adverse-Val}, the 800 fold-0 validation images synthesized with a fixed seed per image (\cref{sec:training}).
+\Cref{tab:aug-ablation} compares the variants against E08a; all scores are after class-presence filtering with the E08a thresholds.
+
+\begin{table*}[t]
+  \centering
+  \caption{Weather augmentation on top of E08a (fold 0, after class-presence filtering with the E08a thresholds).
+  Adverse: mean of synthetic Fog and Dust at severity 3. Alt: a uniform contrast reduction with color cast that is not used in training (mean of fog and dust variants).
+  $\Delta$ relative to E08a. Public: Kaggle public score of the fold-0 model with the same thresholds.}
+  \label{tab:aug-ablation}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    ID & Training augmentation & Clean & Fog s3 & Dust s3 & Adverse ($\Delta$) & Alt & Public \\
+    \midrule
+    E08a & none (\cref{tab:aug})                                  & \best{0.6442} & 0.5627 & 0.5749 & 0.5688 & 0.6269 & \best{0.61593} \\
+    E20a & + \code{RandomFog} and color cast                      & 0.6261 & 0.5850 & 0.5764 & 0.5807 ($+0.012$) & 0.6138 & -- \\
+    E20b & + synthetic fog/dust, mask-based depth (leaking)       & 0.6356 & 0.6136 & 0.6163 & 0.6149 ($+0.046$) & 0.6254 & -- \\
+    E20c & + synthetic fog/dust, image-based depth                & 0.6382 & \best{0.6271} & \best{0.6220} & \best{0.6246} ($+0.056$) & \best{0.6280} & 0.61272 \\
+    E25  & E20c + clean-to-adverse consistency (\cref{eq:consistency}) & 0.6171 & 0.6101 & 0.6049 & 0.6075 ($+0.039$) & 0.6074 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+On Adverse-Val, the calibrated synthesis (E20c) reduces the gap between clean and adverse images from 0.075 to 0.014 ($+0.056$),
+while the uncalibrated \code{RandomFog} (E20a) gains only $+0.012$ and costs more on clean images ($-0.018$ vs.\ $-0.006$).
+E20b, trained on the leaking version but evaluated on the mask-free one, gains $+0.046$; since its evaluation images contain no label information, this is a more conservative estimate than E20c, which is trained and evaluated with the same synthesizer.
+All variants lower the clean score, which matters because seen weather makes up 80\% of the test set.
+The Alt variant degrades E08a by only 0.015--0.020 and does not separate the models, so it provides no independent check.
+Whether the gains on synthetic data transfer to the real Fog and Dust images is examined with the public leaderboard in \cref{sec:robustness}; in short, the public score showed no measurable improvement, and weather augmentation is not part of the final model.
+
+\subsection{Using Unlabeled Degraded Test Images}
+\label{sec:degraded}
+Because the calibrated synthesis did not reproduce the real appearance, we also drew on the real degraded images in the test set, following domain-adaptation work that combines labeled source data with unlabeled target images and orders the adaptation from mild to dense fog~\cite{dai2020cmada}.
+Test images carry no labels; their use is disclosed in \cref{app:disclosure}.
+
+\paragraph{Selection}
+Degraded images are selected by image statistics alone: a test image is considered degraded if its contrast (\cref{tab:color-stats}) is below the 2nd percentile of the 4000 training images (0.2126), \ie lower than in 98\% of the training images.
+This rule selects 201 test images (\cref{fig:degraded-selection}).
+The threshold depends only on the training set; we deliberately did not tune it by checking how many selected images fall into the Fog and Dust file-name blocks.
+For reference only, 21, 81, and 99 of the selected images lie in the seen-weather, Fog, and Dust blocks, respectively.
+Contrast also orders the selected images by difficulty for the curriculum below.
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_degraded_selection.png}
+  \caption{Contrast of training and test images. Test images below the 2nd percentile of the training contrast (dashed line, 0.2126) are treated as degraded (201 images).}
+  \label{fig:degraded-selection}
+\end{figure}
+
+\paragraph{Fourier domain adaptation (E27)}
+FDA~\cite{yang2020fda} transfers the low-frequency amplitude spectrum of a target image $x_t$ to a source image $x_s$ while keeping the phase of $x_s$:
+\begin{equation}
+\begin{split}
+  x_{s\rightarrow t} = \mathcal{F}^{-1}\bigl(&\bigl[M_\beta \circ |\mathcal{F}(x_t)| + (1-M_\beta)\circ|\mathcal{F}(x_s)|\bigr],\\
+  &\angle\mathcal{F}(x_s)\bigr),
+\end{split}
+  \label{eq:fda}
+\end{equation}
+where $\mathcal{F}$ is the 2D Fourier transform per channel and $M_\beta$ a centered mask whose side length is $\beta$ times the image size.
+Since the phase, and thus the scene structure, comes from the labeled training image, its mask remains valid, and no label information enters the input.
+A degraded test image is drawn at random as the appearance donor, with $\beta\sim\mathcal{U}[0.004, 0.012]$.
+On $800\times600$ images, $\beta\geq0.03$ produced visible color blocks, whereas $\beta=0.004$--$0.008$ already transfers the dusk tone of Fog and the beige tone of Dust (\cref{fig:fda}).
+FDA cannot reproduce the distance-dependent loss of visibility, because it modifies the whole image uniformly.
+
+\begin{figure*}[t]
+  \centering
+  \figorph[0.9\textwidth]{fig_fda_samples.png}
+  \caption{FDA with three degraded test images of increasing density as donors (right column) applied to one training image, for $\beta = 0.004, 0.008, 0.012$.}
+  \label{fig:fda}
+\end{figure*}
+
+\paragraph{Pseudo-labels (E42)}
+The teacher is the E08a fold-0 model with horizontal-flip TTA; using the fold-0 model, rather than the five-fold ensemble, keeps the fold-0 validation free of leakage, because the other fold models were trained on fold-0 images.
+Following class-balanced self-training~\cite{zou2018cbst}, a pixel predicted as class $c$ is kept only if its confidence exceeds a class-specific threshold $\tau_c$,
+the median confidence of all pixels predicted as $c$ on the selected images, with a lower bound of 0.6 (resulting $\tau_c$: 0.82--1.00).
+Low-confidence pixels and pixels of classes removed by the presence filter (E08a thresholds) are ignored in the loss.
+On average 52\% of the pixels are kept, decreasing with density (from 58\% to 27\% for the examples in \cref{fig:pseudo}),
+and \cls{sky/bg}, \cls{tree-A}, and \cls{road} account for 74\% of the kept pixels.
+Teacher errors persist: in the densest example, distant trees that are barely visible are labeled \cls{sky/bg}.
+
+\begin{figure}[t]
+  \centering
+  \figorph[0.9\linewidth]{fig_pseudo_samples.png}
+  \caption{Degraded test images of increasing density (left) and the retained pseudo-labels (right; gray: ignored).}
+  \label{fig:pseudo}
+\end{figure}
+
+\paragraph{Curriculum fine-tuning}
+All variants start from the E08a fold-0 checkpoint, which has already been trained on clean images for 30 epochs, and are fine-tuned for 10 further epochs (\cref{sec:training}).
+The share of degraded samples in a batch grows piecewise linearly from 0 to 0.1, 0.2, and 0.3 at epochs 2, 5, and 10 (0.25 for pseudo-labels, whose errors would otherwise weigh more),
+and the pool of degraded donors or pseudo-labeled images grows from the mildest third to two thirds and then all images (\cref{fig:curriculum}).
+For comparison, E21 applies the synthetic fog and dust of \cref{sec:weather-synth} with the same share schedule and a severity upper bound rising from 2 to 5.
+A control (F0) is fine-tuned identically without any degraded samples, so that the effect of the additional training is separated from that of the degraded data.
+
+\begin{figure}[t]
+  \centering
+  \figorph{fig_curriculum.png}
+  \caption{Curriculum over the 10 fine-tuning epochs: share of degraded samples (E21, E27), share of pseudo-labeled samples (E42), and fraction of the degraded image pool available.}
+  \label{fig:curriculum}
+\end{figure}

@@ -1,0 +1,8 @@
+# E20b: E08a + calibrated physics-based Fog / Dust (pseudo-depth from the mask), p = 0.3.
+# SUPERSEDED by E20c: this synthesis read the label mask (label leak, dev/e03_implementation.md §16.6).
+# Running this config now uses the leak-free synthesis; the E20b result came from calib_v1_mask_depth.json + the old code.
+# Parameters: configs/weather/calib.json (src/analysis/weather_calib.py). dev/e03_implementation.md §5.1
+_base_: e08a_effb4_lovasz.yaml
+exp_name: e20b_weather
+augment:
+  weather: {p: 0.3, kinds: [fog, dust], severity: [1, 5], method: physics, calib: configs/weather/calib.json}
