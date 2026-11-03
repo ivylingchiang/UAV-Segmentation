@@ -1,0 +1,6 @@
+# E10-40ep (v6): SegFormer-B2 for folds 1-4 of the cross-architecture ensemble; see e12a_40ep.yaml.
+_base_: ../v5/e10_segformer_b2.yaml
+exp_name: e10_40ep
+train:
+  epochs: 40
+  time_budget_hours: 3.4
