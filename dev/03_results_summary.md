@@ -1,6 +1,6 @@
-# 03 結果總覽（第 1–5 版）
+# 03 結果總覽（第 1–6 版）
 
-> 文件建立日期：2026-10-26（截至提交 S17）
+> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）
 > 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
 > 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
 
@@ -23,13 +23,14 @@
 | 第 2 版 | 類別存在性過濾、loss 與 encoder | E41 過濾；E-L6 Lovász；E07a EfficientNet-B4；E08a = B4 + Lovász；E08 五折 | 過濾 +0.057；E08a 0.6321；五折平均 S4 public 0.63026 | [e02_implementation](e02_implementation.md) / [e02_report](e02_report.md) |
 | 第 3 版 | 合成 Fog / Dust | E20a / E20b / E20c 合成天氣訓練；E25 一致性；Adverse-Val | 合成驗證集 +0.056，public −0.0032（S5）；不採用 | [e03_implementation](e03_implementation.md) / [e03_report](e03_report.md) |
 | 第 4 版 | 真實劣化影像的課程式微調；訓練量；TTA | F0（多訓練 10 epochs）；E21 / E27 / E42；五折 F0；hflip TTA；E08-40ep | 劣化影像方法未超過 F0；多訓練與 TTA 有效；S11 public 0.64159 | [e04_implementation](e04_implementation.md) / [e04_report](e04_report.md) |
-| 第 5 版 | 不同架構與跨架構 ensemble | E10 SegFormer-B2；E12a UNet + ConvNeXt-Tiny；跨架構 ensemble；成員微調 | S15 public 0.64927；S17 public **0.65336** | [e05_implementation](e05_implementation.md) / [e05_report](e05_report.md) |
+| 第 5 版 | 不同架構與跨架構 ensemble | E10 SegFormer-B2；E12a UNet + ConvNeXt-Tiny；跨架構 ensemble；成員微調 | S15 public 0.64927；S17 public 0.65336 | [e05_implementation](e05_implementation.md) / [e05_report](e05_report.md) |
+| 第 6 版 | 跨架構五折 ensemble；OOF 重調權重與門檻 | 三個架構 fold 1–4（40 epochs）；15 個模型的 ensemble；OOF 權重與門檻（留一折評估） | S18 public 0.66249；S19 public **0.66673** | [e06_implementation](e06_implementation.md) / [e06_report](e06_report.md) |
 
 ---
 
 ## 3. 提交紀錄
 
-完整紀錄見 `submissions/log.csv`。「本地」欄中，單模型為 fold 0 分數（S2 起為過濾後；S12 起含 TTA）；五折平均沒有無洩漏的本地估計。
+完整紀錄見 `submissions/log.csv`。「本地」欄中，單模型為 fold 0 分數（S2 起為過濾後；S12 起含 TTA）；S10、S11、S16 的五折平均沒有無洩漏的本地估計；S18、S19 為五折 OOF（每折 3 個模型的 ensemble），S19 的參數以留一折選出。
 
 | 提交 | 內容 | 本地 | Public | 使用 test 影像 |
 | --- | --- | --- | --- | --- |
@@ -50,11 +51,13 @@
 | S14 | E12a（ConvNeXt-Tiny）fold 0 + TTA | 0.6680 | 0.63326 | 否 |
 | S15 | E08-40ep + E10 + E12a（皆 fold 0）+ TTA | 0.6810 | 0.64927 | 否 |
 | S16 | S11 的五個模型 + S15 的三個模型 + TTA | — | 0.64820 | 否 |
-| **S17** | E08-40ep + E10-ft10 + E12a-ft10（皆 fold 0）+ TTA | **0.6850** | **0.65336** | 否 |
+| S17 | E08-40ep + E10-ft10 + E12a-ft10（皆 fold 0）+ TTA | 0.6850 | 0.65336 | 否 |
+| S18 | 三個架構 × 五折（15 個模型）、等權重、舊門檻 + TTA | 五折 0.7034 | 0.66249 | 否 |
+| **S19** | S18 的模型、OOF 權重（B4 0.3 / SegFormer 0.3 / ConvNeXt 0.4）與門檻 | **五折 0.7050** | **0.66673** | 否 |
 
 ![Submissions](figures/e05/submissions.png)
 
-> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。
+> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18、S19 尚未加入。
 
 ---
 
@@ -72,6 +75,9 @@
 | hflip TTA（門檻以 TTA 後的 OOF 重調） | S6 → S12；S10 → S11 | 五個 fold +0.0045 ~ +0.0065 | +0.0049；+0.0036 | 第 4 版 |
 | 跨架構 ensemble（B4 + SegFormer + ConvNeXt） | S13 → S15 | +0.0167（過濾 + TTA） | +0.0160 | 第 5 版 |
 | ensemble 成員再微調 10 epochs | S15 → S17 | +0.0040 | +0.0041 | 第 5 版 |
+| 跨架構 ensemble 擴展到五個 fold | S17 → S18 | 無法估計（fold 0 的成員相同） | +0.0091 | 第 6 版 |
+| OOF 重調權重與門檻 | S18 → S19 | +0.0017（五折，留一折精確評估；五個 fold 都增加） | +0.0042 | 第 6 版 |
+| B4 從頭訓練 40 epochs（vs F0 的 30 + 10），fold 1–4 | 原始分數 | 平均 +0.0076（每個 fold +0.0046 ~ +0.0110） | — | 第 6 版 |
 
 ### 4.2 沒有確認效果的改動
 
@@ -99,14 +105,16 @@
 2. **輸入依標註產生時要檢查洩漏。** 第 3 版第一個合成程式從 mask 推得深度與天空，霧的分佈與標註邊界對齊；由「加霧後分數比 clean 高」發現並修正（e03_report.md §4）。
 3. **小於約 0.005 的改動需要多個 fold 確認。** hflip TTA 在單一 fold 上的 +0.003 無法判斷，五個 fold 一致的 +0.005 則可以。
 4. **單一模型的本地小差距不一定出現在 public。** E12a 比 E08-40ep 高 0.004（本地），public 相同；ensemble 的增加（約 0.016）在兩邊一致。
-5. **Fold 0 上的 ensemble 評估**：只要所有成員都沒有用 fold 0 訓練，fold 0 的 ensemble 分數就沒有洩漏（e05）。五折平均則沒有無洩漏的本地估計。
+5. **Fold 0 上的 ensemble 評估**：只要所有成員都沒有用 fold 0 訓練，fold 0 的 ensemble 分數就沒有洩漏（e05）。同架構的五折平均則沒有無洩漏的本地估計。
+6. **跨架構的五折 OOF**：每個 fold 都有三個沒看過該 fold 的模型，它們的 ensemble 在五個 fold 上合起來就是 4000 張的 OOF，可用來選權重與門檻；以留一折選參，再在留下的 fold 上精確評估，即可得到無洩漏的估計（e06）。15 個模型的 test ensemble 本身仍沒有無洩漏的估計。
 
 ---
 
 ## 6. 限制
 
-- 第 5 版的模型（E10、E12a）只訓練了 fold 0；跨架構的多折 ensemble 尚未測試。
-- 存在性門檻是針對 B4 單一模型調整的，用於其他架構與 ensemble 時未重新調整。
+- 第 6 版 fold 0 的 SegFormer、ConvNeXt 為 30 + 10 epochs，fold 1–4 為 40 epochs，訓練做法不一致。
+- 第 6 版的門檻與權重在每折 3 個模型的 ensemble 上調整，用於 15 個模型時沒有無洩漏的驗證。
+- 只有一個訓練 seed；ensemble 的 seed 雜訊沒有量測。
 - Public 只包含約 80% 的 test；private 分數未知。依 public 做的選擇會稍微偏向 public 的影像。
 - 本地驗證不含 Fog / Dust；這 20% 的 test 只能由 public 分數間接觀察。
 
@@ -116,21 +124,22 @@
 
 | 選擇 | 提交 | Public | 理由 |
 | --- | --- | --- | --- |
-| 1 | **S17** | 0.65336 | public 最高；本地 fold 0 的增加與 public 一致；未使用 test 影像 |
-| 2 | **S11** | 0.64159 | 模型組成與 S17 不同（五折 B4），分散 private 的風險；未使用 test 影像 |
+| 1 | **S19** | 0.66673 | public 最高；本地五折無洩漏估計最高（0.7050）；未使用 test 影像 |
+| 2 | **S18** | 0.66249 | 模型與 S19 相同，只差權重與門檻；如果 OOF 重調在 private 上不成立，這是最直接的退路；未使用 test 影像 |
 
-使用 test 影像的提交（S8、S9）不列入。
+使用 test 影像的提交（S8、S9）不列入。最終提交需要在 Kaggle 網頁上手動選定。
 
 ---
 
-## 8. 下一步（10/31 GPU 額度重置後）
+## 8. 下一步
+
+第 5 版列出的 fold 1–4 訓練與 ensemble 重調已在第 6 版完成（實際用了約 19.7 小時額度，見 e06_implementation.md §1）。
 
 | 項目 | 預估額度 |
 | --- | --- |
-| E12a（ConvNeXt-Tiny）fold 1–4，40 epochs 或 30 + 微調 10 | 約 5–6 小時 |
-| E10（SegFormer-B2）fold 1–4 | 約 4.5–5 小時 |
-| B4 40 epochs fold 1–4 | 約 7 小時 |
-| 以各架構的 OOF 調整 ensemble 的門檻與權重（本機） | — |
+| LaTeX 報告與 README 更新（最佳提交改為 S19） | — |
+| fold 0 的 SegFormer、ConvNeXt 以 40 epochs 重訓，再重新調整權重與門檻 | 約 4.5 小時 |
+| 第二個訓練 seed（量測 ensemble 的雜訊，或擴大 ensemble） | 約 18 小時 |
 
 ---
 
@@ -141,7 +150,7 @@
 | [00_implementation_plan.md](00_implementation_plan.md) | 整體規劃、related work、實驗清單（含 §0.x 依結果的修正） | 規劃文件；部分方向已依結果修正 |
 | [01_dataset.md](01_dataset.md) | 資料集分析與統計 | 完成 |
 | [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
-| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S17 |
-| e01–e05 `_implementation.md` | 各版本的設計與實作 | 第 1–5 版 |
-| e01–e05 `_report.md` | 各版本的結果與分析 | 第 1–5 版 |
-| `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | — |
+| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S19 |
+| e01–e06 `_implementation.md` | 各版本的設計與實作 | 第 1–6 版 |
+| e01–e06 `_report.md` | 各版本的結果與分析 | 第 1–6 版 |
+| `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | 第 6 版沒有圖 |

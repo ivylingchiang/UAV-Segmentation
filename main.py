@@ -81,6 +81,7 @@ def parse_args():
     en.add_argument("--out", required=True)
     en.add_argument("--presence", default=None, help="presence-filter thresholds JSON")
     en.add_argument("--tta", nargs="*", default=None, help="test-time augmentation, e.g. hflip")
+    en.add_argument("--weights", nargs="*", type=float, default=None, help="one per checkpoint; equal by default")
 
     av = with_config(sub.add_parser("adverse-val"))
     av.add_argument("--ckpt", required=True)
@@ -143,7 +144,7 @@ def main():
         tune_presence(args.oof, args.out, check_cfg, args.check_ckpt, args.check_fold)
     elif args.cmd == "ensemble":
         from src.engine.predict import predict_ensemble
-        predict_ensemble(cfg, args.ckpts, args.out, presence=args.presence)
+        predict_ensemble(cfg, args.ckpts, args.out, presence=args.presence, weights=args.weights)
     elif args.cmd == "adverse-val":
         from src.engine.adverse import DEFAULT_CONDITIONS, adverse_val
         adverse_val(cfg, args.ckpt, args.out, presence=args.presence, fold=args.fold,

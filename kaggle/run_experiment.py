@@ -8,6 +8,11 @@ run the experiments, one per GPU in parallel (a GPU takes the next queued experi
 finishes) -> each experiment: train (writes OOF stats), predict the test set, zip the masks ->
 delete last.pt to keep the output small. Everything lands in /kaggle/working.
 EXPERIMENTS is filled in by scripts/package_kaggle.py.
+
+ENSEMBLE mode (v6, also set by package_kaggle.py) trains nothing: the checkpoints come from earlier
+kernels attached as kernel_sources. "check" scores the fold-0 ensemble with the old thresholds;
+"full" fits weights and thresholds on all folds (src/engine/ensemble_tune.py) and writes the
+submissions of the 15-model ensemble with the fitted and with the previous settings.
 """
 import glob
 import json
@@ -20,6 +25,9 @@ import zipfile
 from pathlib import Path
 
 EXPERIMENTS = [{"config": "configs/e01_unet_r34.yaml", "fold": 0, "tag": "e01", "overrides": []}]
+ENSEMBLE = None
+MEMBERS = "configs/v6/ensemble_members.json"
+BASELINE_TH = "configs/presence/v4_f0_tta.json"
 
 WORK = Path("/kaggle/working")
 CODE = WORK / "code"
@@ -109,6 +117,96 @@ def run_experiment(exp: dict, gpu: int, common: list[str]):
           f"fp/img {summary['val_fp_per_img']:.2f} best_epoch {summary['best_epoch']}", flush=True)
 
 
+def run_queue(jobs: list, worker, n_gpus: int) -> list[str]:
+    """One thread per GPU; a GPU takes the next job when it finishes. Returns the failures."""
+    queue = list(jobs)
+    lock, errors = threading.Lock(), []
+
+    def gpu_worker(gpu: int):
+        while True:
+            with lock:
+                if not queue:
+                    return
+                job = queue.pop(0)
+            try:
+                worker(job, gpu)
+            except Exception as e:     # keep the other GPU running
+                errors.append(f"{job}: {e}")
+                print(f"[gpu{gpu}] FAILED {job}: {e}", flush=True)
+
+    threads = [threading.Thread(target=gpu_worker, args=(g,)) for g in range(min(n_gpus, len(jobs)))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return errors
+
+
+def attached_members() -> dict:
+    """The members JSON with each checkpoint path replaced by where its kernel output is mounted."""
+    spec = json.loads((CODE / MEMBERS).read_text())
+    for folds in spec.values():
+        for fold, entry in folds.items():
+            cfg, path = entry.split(":", 1)
+            suffix = path.split("/outputs/", 1)[1]          # <exp>/fold<k>/best.pt
+            hits = glob.glob(f"/kaggle/input/**/{suffix}", recursive=True)
+            if ENSEMBLE == "check" and fold != "0":
+                continue
+            if not hits:
+                raise FileNotFoundError(suffix)
+            folds[fold] = f"{cfg}:{hits[0]}"
+    return spec
+
+
+def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
+    folds = [0] if ENSEMBLE == "check" else list(range(5))
+    out = WORK / "outputs" / "ensemble"
+    oof = out / "oof"
+    oof.mkdir(parents=True, exist_ok=True)
+    spec = attached_members()
+    members = out / "members.json"
+    members.write_text(json.dumps(spec, indent=1))
+    tune = [sys.executable, "-m", "src.engine.ensemble_tune"]
+
+    def on_gpu(cmd: list, gpu: int, prefix: str):
+        run(cmd, cwd=CODE, env={**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}, prefix=f"[gpu{gpu} {prefix}] ")
+
+    errors = run_queue(folds, lambda f, g: on_gpu(tune + ["collect", "--members", str(members), "--folds", str(f),
+                                                          "--out", str(oof), "--set", *common], g, f"collect f{f}"), n_gpus)
+    if errors:
+        return errors
+    final = out / "v6_ens.json"
+    if ENSEMBLE == "full":
+        run(tune + ["select", "--dir", str(oof), "--baseline", BASELINE_TH, "--out", str(final)], cwd=CODE, prefix="[select] ")
+    errors = run_queue(folds, lambda f, g: on_gpu(tune + ["exact", "--members", str(members), "--dir", str(oof),
+                                                          "--baseline", BASELINE_TH, "--folds", str(f),
+                                                          "--out", str(out / f"exact_f{f}.json"), "--set", *common],
+                                                  g, f"exact f{f}"), n_gpus)
+    if errors:
+        return errors
+    scores = {f: json.loads((out / f"exact_f{f}.json").read_text())[str(f)] for f in folds}
+    means = {k: sum(s[k] for s in scores.values()) / len(scores) for k in scores[folds[0]]}
+    (out / "exact.json").write_text(json.dumps({"folds": scores, "mean": means}, indent=1))
+    print(f"exact {scores}\nmean {means}", flush=True)
+    if ENSEMBLE != "full":
+        return []
+
+    fitted = json.loads(final.read_text())["meta"]
+    ckpts = [folds_[str(f)] for folds_ in spec.values() for f in folds]
+    arch_weights = [w / len(folds) for w in fitted["weights"] for _ in folds]
+    runs = {"v6_ens15_tuned": (str(final), arch_weights), "v6_ens15_equal": (BASELINE_TH, [1.0] * len(ckpts))}
+
+    def predict_run(name: str, gpu: int):
+        presence, weights = runs[name]
+        on_gpu([sys.executable, "main.py", "ensemble", "--config", "configs/e08_effb4_lovasz_40ep.yaml", "--ckpts", *ckpts,
+                "--out", str(out / name), "--presence", presence, "--tta", "hflip",
+                "--weights", *map(str, weights), "--set", *common], gpu, name)
+        on_gpu([sys.executable, "main.py", "submit", "--masks", str(out / name), "--out", str(out / f"{name}.zip")], gpu, name)
+        shutil.rmtree(out / name)
+
+    return run_queue(list(runs), predict_run, n_gpus)
+
+
 def main():
     n_gpus = check_gpus()
     src_code, data_root = find_code_dir(), find_data_root()
@@ -125,26 +223,10 @@ def main():
     except RuntimeError as e:          # e.g. not enough disk space: fall back to reading PNGs
         print(f"cache unavailable ({e}); reading PNG files directly", flush=True)
 
-    queue = list(EXPERIMENTS)
-    lock, errors = threading.Lock(), []
-
-    def gpu_worker(gpu: int):
-        while True:
-            with lock:
-                if not queue:
-                    return
-                exp = queue.pop(0)
-            try:
-                run_experiment(exp, gpu, common)
-            except Exception as e:     # keep the other GPU running
-                errors.append(f"{exp['tag']} fold {exp['fold']}: {e}")
-                print(f"[gpu{gpu}] FAILED {exp['tag']} fold {exp['fold']}: {e}", flush=True)
-
-    threads = [threading.Thread(target=gpu_worker, args=(g,)) for g in range(min(n_gpus, len(EXPERIMENTS)))]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
+    if ENSEMBLE:
+        errors = run_ensemble(common, n_gpus)
+    else:
+        errors = run_queue(EXPERIMENTS, lambda exp, gpu: run_experiment(exp, gpu, common), n_gpus)
     shutil.rmtree(CODE, ignore_errors=True)
     shutil.rmtree(WORK / "code_zip", ignore_errors=True)
     print("done:", sorted(os.listdir(WORK)), "errors:", errors, flush=True)

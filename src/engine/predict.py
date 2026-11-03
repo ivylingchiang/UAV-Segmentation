@@ -56,19 +56,24 @@ def predict(cfg, ckpt: str, out_dir: str, save_probs: bool = False, presence: st
 
 
 @torch.no_grad()
-def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None = None) -> Path:
+def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None = None,
+                     weights: list[float] | None = None) -> Path:
     """Average the softmax probabilities of several checkpoints (e.g. the 5 fold models of one
     config), then apply the presence filter to the averaged map and write label PNGs.
 
     The filter works on logits; log(mean probability) is used so that softmax recovers the
     averaged probabilities exactly. Thresholds fitted for a single model are reused as they are.
     A checkpoint given as "config.yaml:best.pt" is built from that config (v5: mixing
-    architectures); plain paths use `cfg`.
+    architectures); plain paths use `cfg`. weights: one per checkpoint (v6), normalized here;
+    equal by default.
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     log = get_logger()
     device = get_device()
+    if weights is not None and len(weights) != len(ckpts):
+        raise ValueError(f"{len(weights)} weights for {len(ckpts)} checkpoints")
+    weights = [1.0] * len(ckpts) if weights is None else weights
     from src.config import load_config
     models = []
     for c in ckpts:
@@ -84,12 +89,12 @@ def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None =
     for batch in loader:
         images = batch["image"].to(device)
         prob_sum = None
-        for mcfg, m in models:
+        for (mcfg, m), w in zip(models, weights):
             with autocast(device, mcfg.train.amp):
                 logits = forward_tta(m, images, mcfg.input.pad_multiple, cfg.eval.get("tta"))["logits"]
-            p = logits.float().softmax(1)
+            p = logits.float().softmax(1) * w
             prob_sum = p if prob_sum is None else prob_sum + p
-        log_probs = (prob_sum / len(models)).clamp_min(1e-8).log().cpu().numpy()
+        log_probs = (prob_sum / sum(weights)).clamp_min(1e-8).log().cpu().numpy()
         for k, name in enumerate(batch["name"]):
             pred = log_probs[k].argmax(0).astype(np.uint8)
             if thresholds is not None:
