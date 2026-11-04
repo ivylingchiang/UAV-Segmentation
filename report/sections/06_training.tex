@@ -51,7 +51,7 @@ caching the decoded images as a uint8 memory map allowed two experiments to run 
 
 \begin{table*}[t]
   \centering
-  \caption{Training hyperparameters of the baseline, the round-2 model, and the three members of the final ensemble (all fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run).}
+  \caption{Training hyperparameters of the baseline, the round-2 model, and the fold-0 members of S17--S19 (fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run). In the final ensemble (S20), all three architectures are trained for 40 epochs from scratch on every fold, with the hyperparameters of E08-40ep and the encoder learning rate of the respective column.}
   \label{tab:hparams}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
@@ -77,8 +77,16 @@ The initialization is checked to come from the same fold and split seed, so that
 
 \paragraph{Compute budget}
 Kaggle provides a weekly GPU quota, and a session that exceeds it is terminated, possibly before its outputs are saved.
-Round-5 runs therefore used an optional time budget: after the first epoch, the number of epochs is reduced if the measured epoch time would exceed the budget, and the cosine schedule is rebuilt for the new length at the current step.
+Runs from round 5 on therefore used an optional time budget: after the first epoch, the number of epochs is reduced if the measured epoch time would exceed the budget, and the cosine schedule is rebuilt for the new length at the current step.
 In all reported runs the budget was not reached, so all models completed their nominal number of epochs.
+
+\paragraph{Five-fold training of the final ensemble}
+In round 6, the three architectures of the final ensemble were trained on folds 1--4 for 40 epochs from scratch rather than 30 + 10 epochs, because 40 epochs from scratch was 0.0095 higher on fold 0 for EfficientNet-B4 (\cref{sec:training-length}) and needs no intermediate checkpoint.
+The fold-0 models of round 5 were kept, so that S17 remains a direct reference and about 3~GPU hours are saved; as a consequence, the fold-0 SegFormer and ConvNeXt models were trained differently (30 + 10 epochs) from those of folds 1--4.
+Each Kaggle session trained two folds of one architecture on its two GPUs (241--255~s per epoch for SegFormer and ConvNeXt, 2.7--3.4~h per session).
+The twelve training runs, the collection of out-of-fold statistics, the weight and threshold selection, and the test predictions took 19.7 GPU hours in total; all training, inference, and tuning in this round ran on Kaggle.
+In round 7, the fold-0 SegFormer and ConvNeXt models were retrained for 40 epochs from scratch, so that every fold of the final ensemble (S20) follows the same recipe;
+together with the ConvNeXt-Small and 60-epoch ConvNeXt-Tiny runs on fold 0 and the ensemble refit, this round used 9.6 GPU hours (\cref{sec:v7-results}).
 
 \subsection{Overfitting Prevention}
 \begin{itemize}

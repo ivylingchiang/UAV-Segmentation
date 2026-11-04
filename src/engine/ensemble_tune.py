@@ -10,6 +10,7 @@ and `exact` scores the held-out pairs with the real filter on the fold they did 
 
 Runs on Kaggle through kaggle/run_experiment.py (ENSEMBLE mode), which calls the three steps with
     python -m src.engine.ensemble_tune collect|select|exact ...
+v7 adds `arms`: fixed ensemble variants (other members, upscaled TTA) scored on one fold.
 """
 import argparse
 import itertools
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 from src.config import load_config
 from src.constants import NUM_CLASSES
@@ -193,6 +195,48 @@ def exact(args):
     Path(args.out).write_text(json.dumps(out, indent=1))
 
 
+@torch.no_grad()
+def scale_probs(model, cfg, images: torch.Tensor, scale: float, device) -> torch.Tensor:
+    """hflip-TTA softmax of the images upscaled by `scale`, resized back to the input size.
+    The mean over scales equals forward_tta with ["hflip", "x<scale>", ...], since every scale has two passes."""
+    x = images if scale == 1 else F.interpolate(images, scale_factor=scale, mode="bilinear", align_corners=False)
+    with autocast(device, cfg.train.amp):
+        p = forward_tta(model, x, cfg.input.pad_multiple, ["hflip"])["logits"].float().softmax(1)
+    return p if scale == 1 else F.interpolate(p, size=images.shape[-2:], mode="bilinear", align_corners=False)
+
+
+def arms(args):
+    """v7: raw and filtered scores of fixed ensemble variants ("arms") on one fold. An arm is a subset of
+    the members with weights and a list of TTA scales (always with hflip); every (member, scale) pair is
+    run once per batch and shared by the arms that use it."""
+    job, device, log = json.loads(Path(args.spec).read_text()), get_device(), get_logger()
+    th, arms_ = load_thresholds(args.thresholds), job["arms"]
+    used = sorted({(m, s) for a in arms_.values() for m in a["weights"] for s in a["scales"]})
+    spec = {m: job["members"][m] for m in sorted({m for m, _ in used})}
+    members = {name: (model, cfg) for name, cfg, model in load_members(spec, args.fold, device, args.set)}
+    _, loader = build_loaders(next(iter(members.values()))[1], args.fold, debug=False)
+    metrics = {k: {"raw": SegMetric(), "filtered": SegMetric()} for k in arms_}
+    n = 0
+    for batch in loader:
+        images, gts, idx = batch["image"].to(device), batch["mask"].numpy(), batch["index"].tolist()
+        probs = {(m, s): scale_probs(*members[m], images, s, device) for m, s in used}
+        for key, arm in arms_.items():
+            total = sum(arm["weights"].values()) * len(arm["scales"])
+            avg = sum(w / total * probs[m, s] for m, w in arm["weights"].items() for s in arm["scales"])
+            logp = avg.clamp_min(1e-8).log().cpu().numpy()
+            for k, i in enumerate(idx):
+                metrics[key]["raw"].update(logp[k].argmax(0), gts[k], i)
+                metrics[key]["filtered"].update(apply_filter(logp[k], th), gts[k], i)
+        n += len(idx)
+        if n % 200 < len(idx):
+            log.info(f"fold {args.fold}: {n} images")
+    out = {k: {kind: m.official() for kind, m in v.items()} for k, v in metrics.items()}
+    for k, v in out.items():
+        log.info(f"{k}: raw {v['raw']:.4f} filtered {v['filtered']:.4f}")
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(out, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -213,8 +257,15 @@ def main():
     e.add_argument("--folds", type=int, nargs="+", default=list(range(5)))
     e.add_argument("--out", required=True)
     e.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE")
+    a = sub.add_parser("arms")
+    a.add_argument("--spec", required=True, help="JSON: {members: {name: {fold: config.yaml:best.pt}}, "
+                                                 "arms: {arm: {weights: {name: w}, scales: [1.0, ...]}}}")
+    a.add_argument("--thresholds", required=True)
+    a.add_argument("--fold", type=int, default=0)
+    a.add_argument("--out", required=True)
+    a.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE")
     args = ap.parse_args()
-    {"collect": collect, "select": select, "exact": exact}[args.cmd](args)
+    {"collect": collect, "select": select, "exact": exact, "arms": arms}[args.cmd](args)
 
 
 if __name__ == "__main__":

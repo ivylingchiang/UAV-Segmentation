@@ -28,29 +28,27 @@ code/
 \end{lstlisting}
 
 \paragraph{Commands}
-The best public submission (S17) is reproduced as follows. Each member is trained on fold 0 (\ie on folds 1--4); fine-tuning starts from the respective fold-0 checkpoint.
+The best public submission (S20) is reproduced as follows; \code{<k>} denotes a fold index.
+All training, inference, and tuning for S18--S21 were run on Kaggle; \code{configs/v7/ensemble_members.json} lists the 15 member checkpoints.
 \begin{lstlisting}[language=bash]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
-# members (fold 0)
-python main.py train --fold 0 \
+# members: all folds, 40 epochs from scratch
+python main.py train --fold <k> \
     --config configs/e08_effb4_lovasz_40ep.yaml
-python main.py train --fold 0 \
-    --config configs/v5/e10_segformer_b2.yaml
-python main.py train --fold 0 --config configs/v5/e10_ft10.yaml
-python main.py train --fold 0 \
-    --config configs/v5/e12a_unet_convnext_tiny.yaml
-python main.py train --fold 0 --config configs/v5/e12a_ft10.yaml
-# softmax average + hflip TTA + presence filter
-python main.py ensemble \
-    --config configs/e08a_effb4_lovasz.yaml \
-    --ckpts <cfg>:<E08-40ep best.pt> \
-            <cfg>:<E10-ft10 best.pt> \
-            <cfg>:<E12a-ft10 best.pt> \
-    --tta hflip --presence configs/presence/v4_f0_tta.json \
+python main.py train --fold <k> --config configs/v6/e10_40ep.yaml
+python main.py train --fold <k> --config configs/v6/e12a_40ep.yaml
+# OOF statistics, weight/threshold selection, exact check
+python -m src.engine.ensemble_tune collect|select|exact ...
+# 15-model weighted average + hflip TTA + presence filter
+# (weights 0.3/0.3/0.4 per architecture, /5 per fold model)
+python main.py ensemble --config configs/e08a_effb4_lovasz.yaml \
+    --ckpts <cfg>:<best.pt> ... (15 checkpoints) \
+    --weights 0.06 ... 0.06 0.06 ... 0.06 0.08 ... 0.08 \
+    --tta hflip --presence configs/presence/v7_ens.json \
     --out test_masks
 python main.py submit --masks test_masks --out submission.zip
 \end{lstlisting}
-The presence thresholds \code{v4_f0_tta.json} were fitted with \code{tune-presence} on the TTA out-of-fold predictions of the F0 models of folds 1--4.
+The presence thresholds and weights in \code{v7_ens.json} were selected on the five-fold OOF statistics of the per-fold three-model ensembles.
 
 \begin{figure}[t]
   \centering
@@ -77,10 +75,10 @@ The selection threshold was derived from the training set only and was not tuned
 Apart from the color statistics in (i), which affect the synthetic weather of S5 and S7, submissions S1--S7 do not use test images; S1--S4 and S6 use no test information at all.
 Inference never uses the file name or any weather information; the same model and post-processing are applied to all 1000 test images.
 Model selection used the public leaderboard only for a small number of single-factor comparisons, and no hyperparameter was tuned on it.
-Submissions S10--S17, including the final submission S17, use no test images and no test information; their presence thresholds were fitted on training folds only.
+Submissions S10--S21, including the final submission S20, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
 
 \paragraph{Third-party resources}
-ImageNet-1k pretrained weights for ResNet-34, EfficientNet-B4, and MiT-B2 as distributed with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (MIT license), and for ConvNeXt-Tiny via \code{timm} (Apache-2.0);
+ImageNet-1k pretrained weights for ResNet-34, EfficientNet-B4, and MiT-B2 as distributed with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (MIT license), and for ConvNeXt-Tiny and ConvNeXt-Small via \code{timm} (Apache-2.0);
 Albumentations~\cite{buslaev2020albumentations} (MIT) for augmentation, including \code{RandomFog} in E20a;
 the Lov\'asz-Softmax implementation of \code{segmentation_models_pytorch}, wrapped to use all classes.
 No external data was used.

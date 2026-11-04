@@ -1,0 +1,9 @@
+# E12b (v7): UNet + ConvNeXt-Small. ConvNeXt-Tiny was the best single model on every fold in v6
+# (+0.0175 over B4 on folds 1-4), so v7 tests a larger encoder of the same family. Same decoder,
+# loss, augmentation and schedule as e12a_40ep; fold 0 first, compared with e12a_40ep fold 0.
+_base_: ../v6/e12a_40ep.yaml
+exp_name: e12b_convnext_small
+model:
+  encoder: tu-convnext_small
+train:
+  time_budget_hours: 5.0

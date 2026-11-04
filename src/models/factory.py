@@ -69,20 +69,37 @@ def forward_padded(model: nn.Module, images: torch.Tensor, multiple: int = 32) -
     return out
 
 
-TTA_OPS = ("hflip",)
+TTA_OPS = ("hflip",)        # plus upscaling ops "x<scale>", e.g. "x1.25" (v7)
+
+
+def tta_scales(tta) -> list[float]:
+    """The upscaling factors of the "x<scale>" ops in tta (v7); every other op must be in TTA_OPS."""
+    scales, unknown = [], []
+    for op in tta or ():
+        if op in TTA_OPS:
+            continue
+        try:
+            scales.append(float(op[1:]))
+            if not op.startswith("x") or scales[-1] <= 0:
+                raise ValueError
+        except ValueError:
+            unknown.append(op)
+    if unknown:
+        raise ValueError(f"unknown TTA op(s): {sorted(unknown)}")
+    return scales
 
 
 def forward_tta(model: nn.Module, images: torch.Tensor, multiple: int = 32, tta=None) -> dict:
     """forward_padded, optionally averaged with test-time augmentations (E40).
 
     With TTA the softmax probabilities are averaged and "logits" holds log(mean probability),
-    so softmax / argmax / the presence filter see the averaged distribution."""
+    so softmax / argmax / the presence filter see the averaged distribution. An "x<scale>" op (v7)
+    adds the image upscaled by that factor (bilinear), with its own hflip when "hflip" is given;
+    its probabilities are resized back to the input size. The presence logits only use scale 1."""
     out = forward_padded(model, images, multiple)
     if not tta:
         return out
-    unknown = set(tta) - set(TTA_OPS)
-    if unknown:
-        raise ValueError(f"unknown TTA op(s): {sorted(unknown)}")
+    scales = tta_scales(tta)
     probs, n = out["logits"].float().softmax(1), 1
     if "hflip" in tta:
         flipped = forward_padded(model, images.flip(-1), multiple)
@@ -90,5 +107,12 @@ def forward_tta(model: nn.Module, images: torch.Tensor, multiple: int = 32, tta=
         if out["presence"] is not None:
             out["presence"] = (out["presence"].float() + flipped["presence"].float()) / 2
         n += 1
+    size = images.shape[-2:]
+    for s in scales:
+        big = F.interpolate(images, scale_factor=s, mode="bilinear", align_corners=False)
+        for flip in ([False, True] if "hflip" in tta else [False]):
+            p = forward_padded(model, big.flip(-1) if flip else big, multiple)["logits"].float().softmax(1)
+            p = F.interpolate(p.flip(-1) if flip else p, size=size, mode="bilinear", align_corners=False)
+            probs, n = probs + p, n + 1
     out["logits"] = (probs / n).clamp_min(1e-8).log()
     return out
