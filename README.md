@@ -12,7 +12,7 @@ Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentatio
 
 ## Approach and results
 
-The work was done in five versions, each changing a small number of factors and comparing against the previous best. Scores below are the official metric; "local" is fold 0 (800 validation images), "public" is the Kaggle public leaderboard (about 80% of the test set).
+The work was done in seven versions, each changing a small number of factors and comparing against the previous best. Scores below are the official metric; "local" is fold 0 (800 validation images), "public" is the Kaggle public leaderboard (about 80% of the test set).
 
 | Version | Focus | Outcome |
 | --- | --- | --- |
@@ -21,6 +21,8 @@ The work was done in five versions, each changing a small number of factors and 
 | v3 | Synthetic Fog/Dust augmentation calibrated to test colour statistics; synthetic-weather validation set | +0.056 on synthetic validation, but −0.003 on public; not adopted |
 | v4 | Curriculum fine-tuning with real degraded test images (FDA, pseudo-labels); longer training; horizontal-flip TTA | degraded-image methods did not improve public; longer training and TTA did: public 0.6416 (S11) |
 | v5 | Other architectures (SegFormer-B2, U-Net + ConvNeXt-Tiny) and cross-architecture ensembles | public 0.6534 (S17) |
+| v6 | The three architectures on all five folds (15 models); ensemble weights and presence thresholds fitted on out-of-fold predictions | 5-fold leakage-free 0.7050, public 0.6667 (S19) |
+| v7 | Fold-0 members retrained with the same 40-epoch schedule; ConvNeXt-Small and 60-epoch ConvNeXt-Tiny on fold 0; upscaled multi-scale TTA | 5-fold leakage-free 0.7063, public 0.6672 (S20, current best); multi-scale TTA −0.010 to −0.025, not adopted |
 
 Changes that improved both local and public scores:
 
@@ -32,8 +34,10 @@ Changes that improved both local and public scores:
 | 10 more training epochs (fine-tuning) | +0.005 (single model), +0.008 (5-fold) |
 | Horizontal-flip TTA with re-fitted thresholds | +0.004 to +0.005 |
 | Cross-architecture ensemble (B4 + SegFormer + ConvNeXt) | +0.016 over the best single model |
+| Ensemble members on all five folds | +0.009 |
+| Ensemble weights and presence thresholds fitted on out-of-fold predictions | +0.004 |
 
-Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, and fine-tuning with FDA or pseudo-labelled degraded test images. The current best submission (S17) uses three fold-0 models of different architectures; extending them to all folds is the next step. A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
+Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, and upscaled multi-scale TTA. The current best submission (S20) is a 15-model ensemble (EfficientNet-B4, SegFormer-B2, ConvNeXt-Tiny, each on five folds, all trained 40 epochs) with hflip TTA and the class-presence filter. On fold 0, replacing ConvNeXt-Tiny by its 60-epoch version and adding ConvNeXt-Small raised the ensemble by +0.011; training these on the other folds is the next step. A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
 
 ## Repository structure
 
@@ -89,7 +93,7 @@ Training was run on Kaggle (2× T4 per session, one experiment per GPU) via `scr
 ## Notes
 
 - Code and Kaggle datasets/kernels are kept private, as required by the competition rules.
-- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The recommended submissions (S17, S11) do not use test images.
+- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The recommended submissions (S20, S18) do not use test images.
 
 ## Documentation
 
@@ -99,4 +103,4 @@ Training was run on Kaggle (2× T4 per session, one experiment per GPU) via `scr
 | [dev/01_dataset.md](dev/01_dataset.md) | Dataset analysis and statistics |
 | [dev/02_experiment_log.md](dev/02_experiment_log.md) | Every experiment: change, motivation, result |
 | [dev/03_results_summary.md](dev/03_results_summary.md) | Summary of all versions and submissions |
-| `dev/eNN_implementation.md` / `dev/eNN_report.md` | Design and results of version N (e01–e05) |
+| `dev/eNN_implementation.md` / `dev/eNN_report.md` | Design and results of version N (e01–e07) |

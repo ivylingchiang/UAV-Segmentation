@@ -12,7 +12,11 @@ EXPERIMENTS is filled in by scripts/package_kaggle.py.
 ENSEMBLE mode (v6, also set by package_kaggle.py) trains nothing: the checkpoints come from earlier
 kernels attached as kernel_sources. "check" scores the fold-0 ensemble with the old thresholds;
 "full" fits weights and thresholds on all folds (src/engine/ensemble_tune.py) and writes the
-submissions of the 15-model ensemble with the fitted and with the previous settings.
+submissions of the 15-model ensemble with the fitted and with the previous settings: equal weights and
+BASELINE_TH, or (v7) the weights and thresholds of PREVIOUS. MEMBERS and PREVIOUS are set by
+package_kaggle.py; output names start with the version folder of MEMBERS (v6, v7).
+"arms" (v7) scores the fixed fold variants of ARMS (other members, upscaled TTA; ensemble_tune.py arms),
+one job per GPU, and writes no submission.
 """
 import glob
 import json
@@ -27,6 +31,8 @@ from pathlib import Path
 EXPERIMENTS = [{"config": "configs/e01_unet_r34.yaml", "fold": 0, "tag": "e01", "overrides": []}]
 ENSEMBLE = None
 MEMBERS = "configs/v6/ensemble_members.json"
+PREVIOUS = None
+ARMS = "configs/v7/fold0_arms.json"
 BASELINE_TH = "configs/presence/v4_f0_tta.json"
 
 WORK = Path("/kaggle/working")
@@ -142,9 +148,9 @@ def run_queue(jobs: list, worker, n_gpus: int) -> list[str]:
     return errors
 
 
-def attached_members() -> dict:
+def attached_members(spec: dict | None = None) -> dict:
     """The members JSON with each checkpoint path replaced by where its kernel output is mounted."""
-    spec = json.loads((CODE / MEMBERS).read_text())
+    spec = spec or json.loads((CODE / MEMBERS).read_text())
     for folds in spec.values():
         for fold, entry in folds.items():
             cfg, path = entry.split(":", 1)
@@ -156,6 +162,22 @@ def attached_members() -> dict:
                 raise FileNotFoundError(suffix)
             folds[fold] = f"{cfg}:{hits[0]}"
     return spec
+
+
+def run_arms(common: list[str], n_gpus: int) -> list[str]:
+    spec = json.loads((CODE / ARMS).read_text())
+    out = WORK / "outputs" / "arms"
+    out.mkdir(parents=True, exist_ok=True)
+    members = attached_members(spec["members"])
+
+    def job(name: str, gpu: int):
+        path = out / f"{name}_spec.json"
+        path.write_text(json.dumps({"members": members, "arms": spec["jobs"][name]}, indent=1))
+        run([sys.executable, "-m", "src.engine.ensemble_tune", "arms", "--spec", str(path), "--thresholds",
+             spec["thresholds"], "--fold", str(spec["fold"]), "--out", str(out / f"{name}.json"), "--set", *common],
+            cwd=CODE, env={**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}, prefix=f"[gpu{gpu} {name}] ")
+
+    return run_queue(list(spec["jobs"]), job, n_gpus)
 
 
 def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
@@ -175,7 +197,8 @@ def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
                                                           "--out", str(oof), "--set", *common], g, f"collect f{f}"), n_gpus)
     if errors:
         return errors
-    final = out / "v6_ens.json"
+    version = Path(MEMBERS).parent.name
+    final = out / f"{version}_ens.json"
     if ENSEMBLE == "full":
         run(tune + ["select", "--dir", str(oof), "--baseline", BASELINE_TH, "--out", str(final)], cwd=CODE, prefix="[select] ")
     errors = run_queue(folds, lambda f, g: on_gpu(tune + ["exact", "--members", str(members), "--dir", str(oof),
@@ -194,7 +217,12 @@ def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
     fitted = json.loads(final.read_text())["meta"]
     ckpts = [folds_[str(f)] for folds_ in spec.values() for f in folds]
     arch_weights = [w / len(folds) for w in fitted["weights"] for _ in folds]
-    runs = {"v6_ens15_tuned": (str(final), arch_weights), "v6_ens15_equal": (BASELINE_TH, [1.0] * len(ckpts))}
+    runs = {f"{version}_ens15_tuned": (str(final), arch_weights)}
+    if PREVIOUS:
+        prev = json.loads((CODE / PREVIOUS).read_text())["meta"]["weights"]
+        runs[f"{version}_ens15_prev"] = (PREVIOUS, [w / len(folds) for w in prev for _ in folds])
+    else:
+        runs[f"{version}_ens15_equal"] = (BASELINE_TH, [1.0] * len(ckpts))
 
     def predict_run(name: str, gpu: int):
         presence, weights = runs[name]
@@ -223,7 +251,9 @@ def main():
     except RuntimeError as e:          # e.g. not enough disk space: fall back to reading PNGs
         print(f"cache unavailable ({e}); reading PNG files directly", flush=True)
 
-    if ENSEMBLE:
+    if ENSEMBLE == "arms":
+        errors = run_arms(common, n_gpus)
+    elif ENSEMBLE:
         errors = run_ensemble(common, n_gpus)
     else:
         errors = run_queue(EXPERIMENTS, lambda exp, gpu: run_experiment(exp, gpu, common), n_gpus)

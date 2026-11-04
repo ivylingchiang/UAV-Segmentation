@@ -14,18 +14,18 @@ The weakest classes are thin structures and fine-grained sub-classes:
 The per-image IoU of infrequent classes is inflated by images in which the class is absent and correctly not predicted;
 \cls{tree-D} (0.49) and \cls{roof-D} (0.54), for example, appear moderate although most of their pixels are misclassified (\cref{tab:confusions}).
 E08a improves every class, most strongly the rare tree and house sub-classes (up to $+0.212$ for \cls{tree-C}),
-and the final ensemble improves every class further; the largest gains from E01 to the final model are on \cls{tree-C} ($+0.265$), \cls{conifer} ($+0.250$), and \cls{house-C} ($+0.209$).
-The weakest classes of the final model remain \cls{driveway} (0.556), \cls{fence} (0.563), and \cls{tree-B} (0.574): thin structures and a tree sub-class that is often confused with \cls{tree-A}.
+and the fold-0 three-architecture ensemble of S17 improves every class further; the largest gains from E01 to this ensemble are on \cls{tree-C} ($+0.265$), \cls{conifer} ($+0.250$), and \cls{house-C} ($+0.209$).
+Its weakest classes remain \cls{driveway} (0.556), \cls{fence} (0.563), and \cls{tree-B} (0.574): thin structures and a tree sub-class that is often confused with \cls{tree-A}.
 
 \begin{table}[t]
   \centering
-  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. Final: three-architecture ensemble of S17 (with TTA).}
+  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. S17: fold-0 three-architecture ensemble (with TTA), the members of fold 0 of the final 15-model ensemble.}
   \label{tab:per-class-iou}
   \footnotesize
   \setlength{\tabcolsep}{1.6pt}
   \begin{tabular}{@{}lccc@{\hspace{5pt}}lccc@{}}
     \toprule
-    Class & E01 & E08a & Final & Class & E01 & E08a & Final \\
+    Class & E01 & E08a & S17 & Class & E01 & E08a & S17 \\
     \midrule
     \cls{sky/bg} & 0.861 & 0.874 & 0.888 & \cls{driveway} & 0.436 & 0.474 & 0.556 \\
     \cls{tree-A} & 0.761 & 0.781 & 0.801 & \cls{house-B} & 0.483 & 0.550 & 0.617 \\
@@ -173,6 +173,8 @@ On the test set the filter modified 956 of the 1000 E01 predictions and raised t
 For E08a, the same procedure fitted on its own folds 1--4 yields lower area thresholds for most classes (\eg 25 pixels for \cls{hedge}, \cls{tree-C}, and \cls{car}, compared with 100--400 pixels for E01).
 The filter raises the fold-0 score from 0.6322 to 0.6442 ($+0.0120$; false positives 0.38$\rightarrow$0.14, misses 1.33$\rightarrow$2.08 per image),
 a smaller gain than for E01, consistent with the Lov\'asz loss already suppressing most false positives.
+For the final ensemble, thresholds refitted on its five-fold OOF predictions are less strict than the single-model ones (lower area thresholds for 10 classes), and selecting weights and thresholds on four folds improves the held-out fold by 0.0010--0.0022 on each of the five folds (\cref{tab:v6-exact}).
+The fewer false positives a model produces, the less strict its thresholds become, so thresholds fitted for one model should not be transferred unchanged to a stronger model or an ensemble.
 
 \begin{table}[t]
   \centering
@@ -214,8 +216,8 @@ On validation images, errors concentrate on gaps in the foliage, distant houses,
 \subsection{Possible Improvements}
 \begin{itemize}
   \item \textbf{Unseen weather (largest remaining gap).} Synthetic fog and dust, FDA with real degraded donors, and pseudo-labels all changed the predictions on degraded images but did not measurably improve the public score (\cref{sec:robustness,sec:degraded-results}). Untested options include a second pseudo-label round with a stronger teacher, a longer phase with degraded samples, and validating on a held-out set of real degraded images if labels were available; part of the occluded content may not be recoverable at all.
-  \item \textbf{Multi-fold cross-architecture ensemble with fitted thresholds.} The final ensemble uses one fold-0 model per architecture and thresholds fitted for single EfficientNet-B4 models. Training the ConvNeXt and SegFormer models on the remaining folds would provide out-of-fold predictions of the ensemble itself, from which presence thresholds and per-architecture weights could be fitted without leakage (S16 suggests that equal weights are not optimal when one architecture dominates the member count).
-  \item \textbf{Missed classes.} After filtering, the final ensemble still misses 1.45 present classes per image; an additional presence criterion, \eg the probability of an image-level presence head, might separate low-confidence true classes from spurious ones better than area and mean probability alone.
+  \item \textbf{Stronger members on all folds and a second seed.} On fold 0, a four-architecture ensemble with a 60-epoch ConvNeXt-Tiny and a ConvNeXt-Small scores $+0.011$ above the S20 combination (\cref{sec:v7-results}); training these members on folds 1--4 and refitting on the five-fold OOF would test whether the gain holds. A second training seed would measure the seed noise of the ensemble and could serve as a 30-model ensemble.
+  \item \textbf{Missed classes.} After filtering, the fold-0 three-model ensemble still misses 1.45 present classes per image; an additional presence criterion, \eg the probability of an image-level presence head, might separate low-confidence true classes from spurious ones better than area and mean probability alone.
   \item \textbf{Context for houses vs.\ background.} The \cls{roof-D}/\cls{house-B}$\rightarrow$\cls{sky/bg} confusion may benefit from more global context; in our comparison, SegFormer did not improve \cls{sky/bg} as a single model but contributed to the ensemble.
-  \item \textbf{Longer schedule.} Every extension of training tested so far improved the score (\cref{sec:training-length}), and E08-40ep was still improving at epoch 40; schedules beyond 40 epochs remain to be tested.
+  \item \textbf{Scale augmentation.} Upscaled multi-scale TTA lowered the score of models trained at a single scale (\cref{sec:v7-results}); training with random scaling might make multi-scale inference useful and improve the small distant structures.
 \end{itemize}

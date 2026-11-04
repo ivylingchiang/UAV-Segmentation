@@ -2,9 +2,9 @@
 
 > 建立日期：2026-10-24（每完成一個實驗就更新）
 > 目的：記錄每個版本改了什麼、為什麼改、分數變化多少，便於對照。
-> 相關文件：[00_implementation_plan.md](00_implementation_plan.md)、[03_results_summary.md](03_results_summary.md)（結果總覽）；各版本 [e01_report.md](e01_report.md)、[e02_report.md](e02_report.md)、[e03_report.md](e03_report.md)、[e04_report.md](e04_report.md)、[e05_report.md](e05_report.md)、[e06_report.md](e06_report.md)（實作見對應的 `eNN_implementation.md`）
+> 相關文件：[00_implementation_plan.md](00_implementation_plan.md)、[03_results_summary.md](03_results_summary.md)（結果總覽）；各版本 [e01_report.md](e01_report.md)、[e02_report.md](e02_report.md)、[e03_report.md](e03_report.md)、[e04_report.md](e04_report.md)、[e05_report.md](e05_report.md)、[e06_report.md](e06_report.md)、[e07_report.md](e07_report.md)（實作見對應的 `eNN_implementation.md`）
 > 圖表：`dev/figures/e02/`，由 [src/analysis/compare_runs.py](../src/analysis/compare_runs.py) 產生，數字存於 [comparison.json](figures/e02/comparison.json)；第 3、4 版的圖在 `dev/figures/e03/`、`dev/figures/e04/`
-> 提交紀錄：`submissions/log.csv`（S1–S19）
+> 提交紀錄：`submissions/log.csv`（S1–S21）
 
 **命名規則**
 
@@ -14,7 +14,7 @@
 | 版本文件 | 小寫 `e` + 版本號（第 N 版） | `e01_implementation.md`、`e01_report.md`、`e02_implementation.md` |
 | 實驗編號 | 大寫 `E` + 編號，依階段分區段（見 00_implementation_plan.md §13） | E01、E06、E44、E-L6、E07a、E08a |
 | 對照組 | 大寫 `F` + 編號，只用於分離「訓練步數」等非目標變因 | F0（第 4 版） |
-| 提交編號 | 大寫 `S` + 依時間順序的編號 | S1（E01）… S11（五折 F0 + TTA）… S19（第 6 版） |
+| 提交編號 | 大寫 `S` + 依時間順序的編號 | S1（E01）… S11（五折 F0 + TTA）… S19（第 6 版）… S20（第 7 版） |
 | 圖表資料夾 | 與版本文件相同 | `figures/e01/`、`figures/e02/`、`figures/dataset/` |
 
 版本與實驗的對應：
@@ -26,7 +26,8 @@
 | e03（第 3 版） | E20a、E20b、E20c、E25、E40 | 不採用（S5 低於 S3） |
 | e04（第 4 版） | F0、E21、E27、E42；F0 × 5 folds；E40（五折 hflip TTA）；F0-20、E08-40ep（fold 0） | 五折 F0 + TTA（S11） |
 | e05（第 5 版） | E10（SegFormer-B2）、E12a（UNet + ConvNeXt-Tiny）；跨架構 ensemble | 三個 fold 0 模型的跨架構 ensemble：S15，成員微調後為 S17（public 0.65336） |
-| e06（第 6 版） | 三個架構的 fold 1–4（40 epochs）；15 個模型的 ensemble；OOF 權重與門檻 | **S19（目前 public 最高，0.66673）** |
+| e06（第 6 版） | 三個架構的 fold 1–4（40 epochs）；15 個模型的 ensemble；OOF 權重與門檻 | S19（public 0.66673） |
+| e07（第 7 版，第一階段） | E12b（UNet + ConvNeXt-Small）、E12a-60ep、fold 0 的 E10-40ep / E12a-40ep；ensemble 重調；fold 0 的 ensemble 比較（成員、放大的 TTA） | **S20（目前 public 最高，0.66723）**；第二階段訓練 E12a-60ep 與 E12b 的 fold 1–4 |
 
 原本的實驗 E02（scale augmentation，尚未執行）已改名為 E09，避免與 `e02` 混淆。
 
@@ -68,6 +69,11 @@ flowchart LR
     S15 -->|"members E10, E12a fine-tuned +10 ep"| S17["S17<br/>LB 0.65336 (+0.0041)"]
     S17 -->|"3 architectures x 5 folds, 40 ep (v6)"| S18["S18 = 15 models<br/>5-fold OOF 0.7034<br/>LB 0.66249 (+0.0091)"]
     S18 -->|"OOF weights 0.3/0.3/0.4 + thresholds"| S19["S19<br/>OOF 0.7050 (+0.0017)<br/>LB 0.66673 (+0.0042)"]
+    S19 -->|"fold-0 SegFormer, ConvNeXt retrained 40 ep (v7)"| S20["S20<br/>OOF 0.7063 (+0.0013)<br/>LB 0.66723 (+0.0005)"]
+    E12a -->|"40 ep from scratch (fold 0)"| E12a40["E12a-40ep<br/>val 0.6677"]
+    E12a40 -->|"encoder -> ConvNeXt-Small"| E12b["E12b<br/>val 0.6781 (+0.0104)"]
+    E12a40 -->|"epochs 40 -> 60"| E12a60["E12a-60ep<br/>val 0.6827 (+0.0150)"]
+    E12b & E12a60 -.->|"fold-0 ensemble with B4, SegFormer"| ARMS["4-architecture fold-0 ensemble<br/>0.7015 (+0.0111 vs S20 fold 0)"]
 ```
 
 > 上圖：實線是已完成的實驗，虛線是取消的實驗或參考關係。箭頭上的文字是相對於父版本的**唯一改動**，括號是相對於父版本的分數變化。AV 為第 3 版的 Adverse-Val（合成 Fog s3 與 Dust s3 平均，過濾後）相對 E08a 的變化。第 4 版的 F0、E21、E27、E42 都從 E08a fold 0 的 checkpoint 微調；E21、E27、E42 在圖上畫成 F0 的子節點，表示它們以 F0 為對照（訓練步數相同），不是從 F0 的權重開始。
@@ -107,7 +113,13 @@ flowchart LR
 | **跨架構 ensemble（微調後）** | 跨架構 ensemble | 成員換成 E10-ft10、E12a-ft10 | — | — | 過濾後 0.6850 | +0.0040 | — | — | **0.65336**（S17） | public 增加與本地一致；第 5 版最佳 | 完成、已提交（S17） |
 | **E12a-40ep / E10-40ep / B4-40ep（fold 1–4）** | E12a / E10 / E08-40ep | 三個架構的 fold 1–4，從頭訓練 40 epochs | 把跨架構 ensemble 擴展到五個 fold（e06） | 40 | fold 1–4 平均 0.6919 / 0.6757 / 0.6744 | — | — | 0.24 / 1.02、0.15 / 1.15、0.28 / 1.15（平均） | — | ConvNeXt 每個 fold 最高；B4 比 F0（30 + 10）每個 fold 高，平均 +0.0076（§5.5） | 完成 |
 | **15 個模型的 ensemble** | 跨架構 ensemble（微調後） | 三個架構 × 五個 fold，等權重，舊門檻 | 多折平均 | — | 五折 OOF 0.7034（每折 3 個模型） | — | — | — | **0.66249**（S18） | public 比 S17 +0.0091 | 完成、已提交（S18） |
-| **OOF 權重與門檻** | 15 個模型的 ensemble | 權重 B4 0.3 / SegFormer 0.3 / ConvNeXt 0.4 與新門檻，以五折 OOF 選出 | 門檻原為 B4 單一模型調整；S16 顯示權重可能有影響 | — | 五折留一折 **0.7050** | +0.0017（五個 fold 都增加） | — | — | **0.66673**（S19） | 門檻約占增加量的 70%；新門檻較寬鬆；**目前最佳**（e06_report.md） | 完成、已提交（S19） |
+| **OOF 權重與門檻** | 15 個模型的 ensemble | 權重 B4 0.3 / SegFormer 0.3 / ConvNeXt 0.4 與新門檻，以五折 OOF 選出 | 門檻原為 B4 單一模型調整；S16 顯示權重可能有影響 | — | 五折留一折 **0.7050** | +0.0017（五個 fold 都增加） | — | — | **0.66673**（S19） | 門檻約占增加量的 70%；新門檻較寬鬆；第 6 版最佳（e06_report.md） | 完成、已提交（S19） |
+| **E12a-40ep / E10-40ep（fold 0）** | E12a-ft10 / E10-ft10 | fold 0 改為從頭訓練 40 epochs（與 fold 1–4 相同） | 第 6 版 fold 0 的做法與其他 fold 不同 | 40 | 0.6677 / 0.6524 | +0.0036 / +0.0062 | — | 0.29 / 1.15、0.19 / 1.25 | — | 也是 E12b、E12a-60ep 的對照組（e07_report.md §2） | 完成（v7-c17、c18） |
+| **E12b** | E12a-40ep | encoder 換成 ConvNeXt-Small（`tu-convnext_small`，53.6 M） | ConvNeXt-Tiny 在每個 fold 都是最強的單一模型 | 40 | **0.6781** | **+0.0104** | — | 0.26 / 1.15 | — | 14 類 IoU 提高；每個 epoch 311 秒（Tiny 243 秒） | 完成（fold 0，v7-c17） |
+| **E12a-60ep** | E12a-40ep | epochs 40 → 60 | 第 6 版 12 個 run 的最佳 epoch 都在 38–40 | 60 | **0.6827** | **+0.0150** | — | 0.23 / 1.11 | — | 第 50 個 epoch 後持平；每個 epoch 時間不變 | 完成（fold 0，v7-c18） |
+| **15 個模型的 ensemble（fold 0 統一）** | OOF 權重與門檻 | fold 0 的 SegFormer、ConvNeXt 換成 40 epochs，重新選權重與門檻 | 五個 fold 的做法一致 | — | 五折留一折 **0.7063** | +0.0013（幾乎都來自 fold 0） | — | — | **0.66723**（S20）；S19 設定 0.66712（S21） | 權重仍為 0.3 / 0.3 / 0.4；門檻只有 3 類改變；**目前最佳**（e07_report.md §3） | 完成、已提交（S20、S21） |
+| **放大的多尺度 TTA** | S20 的 fold 0 成員 | hflip 之外加入 1.25、1.5 倍放大 | 規劃 §12.5 列為必做 | — | 過濾後 0.6802 / 0.6708 / 0.6658（1.25 / 1.5 / 兩者） | −0.010 / −0.020 / −0.025 | — | — | — | 原始分數同樣下降；模型只用原尺度訓練；不採用（e07_report.md §4.2） | 完成（fold 0，v7-c20） |
+| **fold 0 的四架構 ensemble** | S20 的 fold 0 成員 | B4 / SegFormer / E12a-60ep / E12b（0.2 / 0.2 / 0.3 / 0.3） | 決定第二階段要訓練的成員 | — | 過濾後 **0.7015** | +0.0111 vs S20 fold 0（0.6905） | — | — | — | 只換 Tiny 60 +0.0067、只換 Small +0.0054，兩者大致可疊加（e07_report.md §4.1） | 完成（fold 0，v7-c20）；fold 1–4 於第二階段 |
 | E41（預覽） | E01 | 類別層級存在性過濾；門檻只用 fold 1–2 的 OOF 調整 | E01 驗證集上 oracle 上限 +0.081 | — | 0.6116 | +0.0574 | +0.0574 | 0.26 / 2.49 | — | 預覽 | 完成 |
 | **E41** | E01 | 同上；門檻用 **fold 1–4（3200 張）** 的 OOF 調整 | 同上 | — | **0.6108** | **+0.0566** | +0.0566 | **0.26** / 2.53 | **0.58017**（+0.0609） | public 分數變化（+0.0609）與本地變化（+0.0566）方向一致 | 完成、已提交（S2） |
 
@@ -448,6 +460,7 @@ flowchart LR
 | v4 | `package_kaggle.py --extra-dataset` | Kaggle kernel 需要掛上 E08a checkpoint 與 pseudo-label | 私人 dataset `uav-seg-v4-assets` |
 | v5 | `train.time_budget_hours`；`ensemble --ckpts config.yaml:best.pt`（不同架構的成員） | 額度用完時 session 會被中止；跨架構 ensemble | 第 5 版的 run 都在預算內完成 |
 | v6 | `ensemble --weights`；`src/engine/ensemble_tune.py`（OOF 統計、留一折選參、精確評估）；runner 的 `ENSEMBLE` 模式與 `--kernel-source` | 第 6 版的推論與調參改在 Kaggle 上執行；4000 張機率圖無法全部存下 | 以新程式在 fold 0 上重算 S17 的設定為 0.68494（原為 0.6850） |
+| v7 | 成員清單與第二個提交可設定（`--members`、`--previous`）；`ensemble_tune.py arms`（單一 fold 上的固定組合）；`forward_tta` 支援放大的 `x<scale>` | fold 0 換成新成員；第二階段前需要在 fold 0 上比較組合 | c20 以 `arms` 重算 S20 的 fold 0 為 0.6905，與 c19 的精確評估相同 |
 
 **可重現性**：E01 的程式碼保留在 Kaggle Dataset `peilinchiang/uav-seg-code` 的 version 1，v2 為 version 2；E01 的設定檔已寫死所有參數，不受 base.yaml 修改影響。
 
@@ -528,6 +541,19 @@ F0 的五個模型以 hflip TTA 重新評估（本機計算），門檻以 TTA �
 - 架構排序在每個 fold 都相同；B4 的 40 epochs 在五個 fold 上都高於 30 + 10。
 - 以每折三個模型的 ensemble 為 OOF，留一折選權重與門檻：五折精確 0.7034 → 0.7050，每個 fold +0.0010 ~ +0.0022（e06_report.md §3.3）。
 
+### 5.6 第 7 版：fold 0 統一為 40 epochs 後的 ensemble
+
+| Fold | 第 6 版（S19） | 第 7 版（S20） | 差 |
+| --- | --- | --- | --- |
+| 0 | 0.6860 | 0.6905 | +0.0045 |
+| 1 | 0.7073 | 0.7071 | −0.0002 |
+| 2 | 0.6773 | 0.6789 | +0.0016 |
+| 3 | 0.7442 | 0.7442 | 0 |
+| 4 | 0.7105 | 0.7107 | +0.0002 |
+| 平均 | 0.7050 | 0.7063 | +0.0013 |
+
+留一折精確評估（每個 fold 的權重與門檻只用其餘四個 fold 選出）。fold 1、3、4 的成員沒有改變；fold 2 的差來自留一折選出的權重由 0.4 / 0.2 / 0.4 變為 0.3 / 0.3 / 0.4（e07_report.md §3.1）。
+
 ---
 
 ## 6. 圖表
@@ -598,6 +624,9 @@ F0 的五個模型以 hflip TTA 重新評估（本機計算），門檻以 TTA �
 | 五折 F0 + 重新調整的門檻能否超過 S4（0.63026）？ | 決定最終提交 | F0 fold 1–4 OOF 調門檻，五折平均提交 | **完成：可以超過**，S10 public 0.63795（§5.2） |
 | hflip TTA 搭配以 TTA 後 OOF 重調的門檻，效益多少？ | E40 只沿用 E08a 門檻，+0.003（小於雜訊） | 需要 fold 1–4 的 TTA OOF | **完成：五個 fold +0.0045 ~ +0.0065**（§5.3）；S11 比 S10 public +0.0036，S12 比 S6 public +0.0049 |
 | 跨架構 ensemble 擴展到五個 fold、並以 OOF 重調權重與門檻，能否超過 S17？ | 第 5 版的模型都只有 fold 0，門檻是為 B4 單一模型調整的 | 三個架構 fold 1–4（第 6 版）；留一折選參 | **完成：可以**，S18 public 0.66249、S19 0.66673（§5.5、e06_report.md） |
+| 更大的 encoder、更長的訓練能否再提高最強的單一模型？ | 第 6 版的最佳 epoch 都在最後；ConvNeXt 每個 fold 最高 | E12b、E12a-60ep（fold 0） | **完成：可以**，+0.0104 / +0.0150（e07_report.md §2） |
+| 放大的多尺度 TTA 是否有效？ | 第 1 版規劃列為必做 | fold 0，S20 的成員（v7-c20） | **完成：無效**，−0.010 ~ −0.025（e07_report.md §4.2） |
+| E12a-60ep 與 E12b 加入 ensemble 後能否在五個 fold 上維持 fold 0 的 +0.0111？ | 決定最終提交 | 第 7 版第二階段：兩者的 fold 1–4（v7-c21 – c24）與四架構重調（c25） | 未完成 |
 
 ---
 
@@ -620,6 +649,7 @@ F0 的五個模型以 hflip TTA 重新評估（本機計算），門檻以 TTA �
 | 2026-10-26 | 五折 F0 訓練完成（平均 0.6613，每個 fold +0.007，§5.2）；版本對應改為表格；補上 v4 的程式改動；§7 更新已回答的問題 |
 | 2026-10-26 | §3.10、§3.11 補上第 3、4 版各實驗的詳細紀錄（E20a、E20b、E20c、E25、E40、F0、E21、E27、E42）；§6.4、§6.5 加入第 3、4 版的圖 |
 | 2026-11-03 | 第 6 版：三個架構的 fold 1–4（40 epochs，§5.5）；15 個模型的 ensemble S18 public 0.66249；OOF 權重與門檻 S19 public **0.66673（目前最佳）**；§7 更新 S10、S11、TTA 與第 6 版的問題（e06_report.md） |
+| 2026-11-04 | 第 7 版第一階段：E12b 0.6781、E12a-60ep 0.6827、fold 0 的 E10-40ep / E12a-40ep；S20 public **0.66723（目前最佳）**、S21 0.66712（§5.6）；放大的 TTA 無效；fold 0 的四架構 ensemble +0.0111（e07_report.md） |
 | 2026-10-26 | E10、E12a 各微調 10 epochs（0.6462、0.6641）；S17 public 0.65336（目前最佳）；各文件中「目前最高」的敘述改為註明時間；新增 03_results_summary.md |
 | 2026-10-26 | 第 5 版：E10 SegFormer-B2 0.6422、E12a ConvNeXt-Tiny 0.6572；跨架構 ensemble fold 0 0.6810；S14 0.63326、**S15 0.64927（目前最佳）**、S16 0.64820（e05_report.md） |
 | 2026-10-26 | S10（五折 F0）public 0.63795；E40 五折 hflip TTA（§5.3）與 S11 public 0.64159（目前最佳）；F0-20（0.6473）、E08-40ep（0.6491）fold 0 完成（§5.4）；修正 v4 sampler 的描述（實作為 `CurriculumSampler`，以 sampler 傳遞進度 t）；S12 0.62620、S13 0.63324（單一模型最高） |

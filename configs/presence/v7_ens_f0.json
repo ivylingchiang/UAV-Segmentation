@@ -1,0 +1,106 @@
+{
+ "meta": {
+  "names": [
+   "B4",
+   "SegFormer",
+   "ConvNeXt"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.4
+  ],
+  "tta": [
+   "hflip"
+  ],
+  "folds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "note": "v7-c19 held-out pair for fold 0: fitted on folds 1-4 only, used to score fold-0 variants (v7 arms)"
+ },
+ "thresholds": {
+  "0": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "1": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "2": {
+   "area": 50,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "3": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "4": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "5": {
+   "area": 25,
+   "prob": 0.5,
+   "presence": 0.0
+  },
+  "6": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "7": {
+   "area": 50,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "8": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "9": {
+   "area": 100,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "10": {
+   "area": 50,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "11": {
+   "area": 0,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "12": {
+   "area": 100,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "13": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "14": {
+   "area": 0,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "15": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  }
+ }
+}

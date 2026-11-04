@@ -1,0 +1,7 @@
+# E12a-60ep (v7): ConvNeXt-Tiny trained 60 epochs from scratch. All twelve v6 runs had their best
+# epoch at 38-40 and were still improving; compared with e12a_40ep fold 0 (same seed and split).
+_base_: ../v6/e12a_40ep.yaml
+exp_name: e12a_60ep
+train:
+  epochs: 60
+  time_budget_hours: 4.8

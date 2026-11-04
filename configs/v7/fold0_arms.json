@@ -1,0 +1,134 @@
+{
+ "fold": 0,
+ "thresholds": "configs/presence/v7_ens_f0.json",
+ "members": {
+  "B4": {
+   "0": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v4_c7/outputs/e08_effb4_lovasz_40ep/fold0/best.pt"
+  },
+  "SegFormer": {
+   "0": "configs/v6/e10_40ep.yaml:outputs/kaggle/v7_c18/outputs/e10_40ep/fold0/best.pt"
+  },
+  "ConvNeXt": {
+   "0": "configs/v6/e12a_40ep.yaml:outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0/best.pt"
+  },
+  "ConvNeXt60": {
+   "0": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0/best.pt"
+  },
+  "ConvNeXtS": {
+   "0": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c17/outputs/e12b_convnext_small/fold0/best.pt"
+  }
+ },
+ "jobs": {
+  "tta": {
+   "s20": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt": 0.4
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "x1.25": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt": 0.4
+    },
+    "scales": [
+     1.0,
+     1.25
+    ]
+   },
+   "x1.5": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt": 0.4
+    },
+    "scales": [
+     1.0,
+     1.5
+    ]
+   },
+   "x1.25_x1.5": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt": 0.4
+    },
+    "scales": [
+     1.0,
+     1.25,
+     1.5
+    ]
+   }
+  },
+  "members": {
+   "s20": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt": 0.4
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "t60": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXt60": 0.4
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "small": {
+    "weights": {
+     "B4": 0.3,
+     "SegFormer": 0.3,
+     "ConvNeXtS": 0.4
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "t40_small_eq": {
+    "weights": {
+     "B4": 0.25,
+     "SegFormer": 0.25,
+     "ConvNeXt": 0.25,
+     "ConvNeXtS": 0.25
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "t40_small": {
+    "weights": {
+     "B4": 0.2,
+     "SegFormer": 0.2,
+     "ConvNeXt": 0.3,
+     "ConvNeXtS": 0.3
+    },
+    "scales": [
+     1.0
+    ]
+   },
+   "t60_small": {
+    "weights": {
+     "B4": 0.2,
+     "SegFormer": 0.2,
+     "ConvNeXt60": 0.3,
+     "ConvNeXtS": 0.3
+    },
+    "scales": [
+     1.0
+    ]
+   }
+  }
+ }
+}
