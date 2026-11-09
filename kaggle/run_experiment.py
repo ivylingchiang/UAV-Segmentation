@@ -106,11 +106,33 @@ def exp_name(cfg: str) -> str:
                           cwd=CODE, check=True, capture_output=True, text=True).stdout.strip()
 
 
+def distill_members(cfg: str) -> str:
+    """v8: the config's distill.members JSON, or "" when distillation is off."""
+    return subprocess.run([sys.executable, "-c", f"from src.config import load_config; "
+                           f"d = load_config({cfg!r}).get('distill'); print(d.members if d and d.weight else '')"],
+                          cwd=CODE, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def attach_teachers(cfg: str, fold: int, tag: str) -> list[str]:
+    """v8 (E31): point distill.members at the teacher checkpoints of this fold in the attached kernel
+    outputs (same lookup as the ensemble mode). Only this fold's entries are resolved, so only the
+    kernels holding them need to be attached."""
+    members = distill_members(cfg)
+    if not members:
+        return []
+    spec = json.loads((CODE / members).read_text())
+    spec = attached_members({arch: {str(fold): folds[str(fold)]} for arch, folds in spec.items()})
+    path = WORK / f"distill_members_{tag}_f{fold}.json"
+    path.write_text(json.dumps(spec, indent=1))
+    print(f"[{tag} f{fold}] distill teachers: {spec}", flush=True)
+    return [f"distill.members={path}"]
+
+
 def run_experiment(exp: dict, gpu: int, common: list[str]):
     prefix = f"[gpu{gpu} {exp['tag']} f{exp['fold']}] "
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}
     py, cfg, fold = [sys.executable, "main.py"], exp["config"], exp["fold"]
-    sets = ["--set", *common, *exp.get("overrides", [])]
+    sets = ["--set", *common, *exp.get("overrides", []), *attach_teachers(cfg, fold, exp["tag"])]
     run(py + ["train", "--config", cfg, "--fold", str(fold)] + sets, cwd=CODE, env=env, prefix=prefix)
     out_dir = WORK / "outputs" / exp_name(cfg) / f"fold{fold}"
     run(py + ["predict", "--config", cfg, "--ckpt", str(out_dir / "best.pt"),

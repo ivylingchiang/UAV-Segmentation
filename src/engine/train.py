@@ -19,7 +19,8 @@ from src.data.transforms import build_transforms
 from src.data.weather import WeatherAug
 from src.engine.common import ModelEMA, autocast, get_device, save_checkpoint
 from src.engine.evaluate import evaluate, format_per_class, summarize
-from src.losses.seg_losses import build_loss, consistency_kl
+from src.engine.distill import distill_weight, load_teachers
+from src.losses.seg_losses import build_loss, consistency_kl, kd_kl
 from src.models.factory import build_model, encoder_parameters
 from src.utils.logger import get_logger
 from src.utils.plots import plot_confusion, plot_curves, plot_per_class, plot_predictions
@@ -78,19 +79,20 @@ def uses_curriculum(cfg) -> bool:
     return bool(cfg.get("pseudo")) or scheduled
 
 
-def check_init_compat(ckpt: dict, cfg, fold: int, path: str) -> None:
+def check_init_compat(ckpt: dict, cfg, fold: int, path: str, what: str = "init_from") -> None:
     """v4 fine-tuning must start from a model trained on the same fold split; otherwise the
-    validation fold would contain images the initial model was trained on."""
+    validation fold would contain images the initial model was trained on. v8 applies the same
+    check to distillation teachers."""
     src_fold = ckpt.get("fold")
     if src_fold is None:
         m = re.search(r"fold(\d+)", str(path))
         src_fold = int(m.group(1)) if m else None
     if src_fold != fold:
-        raise ValueError(f"init_from {path}: checkpoint fold {src_fold} != training fold {fold}")
+        raise ValueError(f"{what} {path}: checkpoint fold {src_fold} != training fold {fold}")
     src_data = (ckpt.get("cfg") or {}).get("data", {})
     for k in ("split_seed", "n_folds", "group_size"):
         if src_data.get(k) != cfg.data.get(k):
-            raise ValueError(f"init_from {path}: data.{k} {src_data.get(k)} != {cfg.data.get(k)}")
+            raise ValueError(f"{what} {path}: data.{k} {src_data.get(k)} != {cfg.data.get(k)}")
 
 
 def consistency_weight(cfg) -> float:
@@ -192,6 +194,10 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
     if lam_c:
         cons = cfg.train.consistency
         log.info(f"clean-to-adverse consistency: weight {lam_c}, T {cons.t}, warmup {cons.warmup_epochs} epochs")
+    lam_kd = distill_weight(cfg)
+    teachers = load_teachers(cfg, fold, device, log) if lam_kd else None
+    if lam_kd:
+        log.info(f"distillation (E31): weight {lam_kd}, T {cfg.distill.t}, {len(teachers.models)} teachers")
 
     metrics_csv = out_dir / "metrics.csv"
     for epoch in range(start_epoch, cfg.train.epochs + 1):
@@ -200,7 +206,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
         model.train()
         if hasattr(train_loader.sampler, "set_epoch"):
             train_loader.sampler.set_epoch(epoch)
-        loss_sum, cons_sum, n_weathered, n_pseudo, n_seen = 0.0, 0.0, 0, 0, 0
+        loss_sum, cons_sum, kd_sum, n_weathered, n_pseudo, n_seen = 0.0, 0.0, 0.0, 0, 0, 0
         for step, batch in enumerate(train_loader):
             n_weathered += int(batch["weathered"].sum())
             n_pseudo += int(batch["pseudo"].sum())
@@ -219,6 +225,11 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                     ramp = min(1.0, (epoch - 1 + step / len(train_loader)) / max(cons.warmup_epochs, 1e-6))
                     loss = loss + lam_c * ramp * kl
                     cons_sum += kl.item()
+                if lam_kd:
+                    # online teacher ensemble on the same augmented crop (src/engine/distill.py)
+                    kd = kd_kl(out["logits"], teachers.probs(images, cfg.distill.t), masks, cfg.distill.t)
+                    loss = loss + lam_kd * kd
+                    kd_sum += kd.item()
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             if cfg.train.grad_clip:
@@ -233,6 +244,8 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                 log.info(f"epoch {epoch} step {step}/{len(train_loader)} loss {loss.item():.4f}")
         train_loss = loss_sum / len(train_loader)
         extra = {"train_consistency": cons_sum / len(train_loader)} if lam_c else {}
+        if lam_kd:
+            extra["train_kd"] = kd_sum / len(train_loader)
         if uses_curriculum(cfg):
             extra.update(train_weathered_share=n_weathered / n_seen, train_pseudo_share=n_pseudo / n_seen)
 
