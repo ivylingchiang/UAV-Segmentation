@@ -59,6 +59,7 @@ eval:
   tta: null                           # E40: e.g. [hflip]
 
 pseudo: null                          # v4 (E42): {dir, ids, share_schedule, difficulty_schedule}
+distill: null                         # v8 (E31): {weight, t, members, teachers: {arch: weight}}; src/engine/distill.py
 
 postprocess:
   presence_thresholds: null           # JSON from `main.py tune-presence` (E41)

@@ -1,0 +1,8 @@
+# E12b-60ep (v7, follow-up): ConvNeXt-Small trained 60 epochs. Tiny gained +0.0150 from 40 -> 60 epochs
+# and Small +0.0104 over Tiny at 40 epochs (e07_report.md §2); this checks whether the two add up in one
+# model. Fold 0 first; compare with e12b_convnext_small (40 epochs) and e12a_60ep.
+_base_: e12b_convnext_small.yaml
+exp_name: e12b_60ep
+train:
+  epochs: 60
+  time_budget_hours: 6.5      # measured 311 s/epoch -> ~5.2 h

@@ -1,0 +1,117 @@
+import json
+from pathlib import Path
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+from src.config import load_config
+from src.engine.distill import TeacherEnsemble, distill_weight, load_teachers, resolve_teachers
+from src.losses.seg_losses import consistency_kl, kd_kl
+from src.models.factory import build_model
+
+ROOT = Path(__file__).resolve().parents[1]
+SMALL = str(ROOT / "configs/e01_unet_r34.yaml")
+
+
+def test_kd_kl_zero_for_identical_and_positive_otherwise():
+    torch.manual_seed(0)
+    s = torch.randn(2, 16, 8, 8)
+    masks = torch.zeros(2, 8, 8, dtype=torch.long)
+    for t in (1.0, 2.0):
+        assert kd_kl(s, (s / t).softmax(1), masks, t).abs() < 1e-5
+        assert kd_kl(s, (torch.randn_like(s) / t).softmax(1), masks, t) > 0.01
+
+
+def test_consistency_kl_unchanged():
+    """E25 now goes through kd_kl; it must equal the original formula."""
+    torch.manual_seed(1)
+    s, te = torch.randn(2, 16, 6, 6), torch.randn(2, 16, 6, 6)
+    masks = torch.randint(0, 16, (2, 6, 6))
+    masks[0, 0] = 255
+    t = 2.0
+    log_s, log_t = F.log_softmax(s / t, 1), F.log_softmax(te / t, 1)
+    valid = (masks != 255).float()
+    ref = ((log_t.exp() * (log_t - log_s)).sum(1) * valid).sum() / valid.sum() * t * t
+    assert torch.allclose(consistency_kl(s, te, masks, t), ref, atol=1e-5)
+
+
+def test_e31_config_and_teachers_per_fold():
+    cfg = load_config(str(ROOT / "configs/v8/e31_kd_convnext_tiny.yaml"))
+    assert distill_weight(cfg) == 1.0 and cfg.distill.t == 2.0
+    assert cfg.model.encoder == "tu-convnext_tiny" and cfg.train.epochs == 40
+    assert distill_weight(load_config(str(ROOT / "configs/v6/e12a_40ep.yaml"))) == 0.0
+    for fold in range(5):
+        teachers = resolve_teachers(cfg, fold)
+        assert [w for *_, w in teachers] == [0.3, 0.3, 0.4]
+        assert all(f"fold{fold}/" in ckpt for _, ckpt, _ in teachers)
+
+
+def _fake_members(tmp_path, ckpt_fold: int) -> str:
+    cfg = load_config(SMALL, ["model.pretrained=null"])
+    torch.manual_seed(0)
+    model = build_model(cfg)
+    ckpt = tmp_path / "fold0" / "best.pt"
+    ckpt.parent.mkdir()
+    torch.save({"ema": model.state_dict(), "fold": ckpt_fold, "cfg": cfg.to_dict(), "epoch": 1, "best": 0.5}, ckpt)
+    members = tmp_path / "members.json"
+    members.write_text(json.dumps({"A": {"0": f"{SMALL}:{ckpt}"}, "B": {"0": f"{SMALL}:{ckpt}"}}))
+    return str(members)
+
+
+def _student_cfg(members: str):
+    return load_config(SMALL, ["model.pretrained=null", "train.amp=false",
+                               f"distill={{weight: 1.0, t: 2.0, members: '{members}', teachers: {{A: 1.0, B: 3.0}}}}"])
+
+
+def test_load_teachers_rejects_other_fold(tmp_path):
+    cfg = _student_cfg(_fake_members(tmp_path, ckpt_fold=1))
+    with pytest.raises(ValueError, match="distill teacher"):
+        load_teachers(cfg, 0, torch.device("cpu"))
+
+
+def test_teacher_ensemble_probs_and_student_gradient(tmp_path):
+    cfg = _student_cfg(_fake_members(tmp_path, ckpt_fold=0))
+    teachers = load_teachers(cfg, 0, torch.device("cpu"))
+    assert teachers.weights == [0.25, 0.75]
+    teachers.train()                                   # must stay frozen and in eval mode
+    assert not teachers.models[0].training
+    assert not any(p.requires_grad for p in teachers.parameters())
+
+    images = torch.rand(2, 3, 64, 64)
+    p = teachers.probs(images, 2.0)
+    assert p.shape == (2, 16, 64, 64)
+    assert torch.allclose(p.sum(1), torch.ones(2, 64, 64), atol=1e-5)
+
+    student = build_model(cfg)
+    loss = kd_kl(student(images)["logits"], p, torch.zeros(2, 64, 64, dtype=torch.long), 2.0)
+    loss.backward()
+    assert any(q.grad is not None and q.grad.abs().sum() > 0 for q in student.parameters())
+
+
+@pytest.mark.parametrize("path, epochs, sec_per_epoch", [
+    ("configs/v8/e31_kd_convnext_tiny.yaml", 40, 500),   # estimate: student 243 s + three teachers
+    ("configs/v7/e12b_60ep.yaml", 60, 311),              # measured in v7-c17
+])
+def test_kaggle_budgets(path, epochs, sec_per_epoch):
+    cfg = load_config(str(ROOT / path))
+    assert cfg.train.epochs == epochs
+    assert cfg.train.time_budget_hours * 3600 > epochs * sec_per_epoch
+    assert cfg.train.time_budget_hours < 9          # a Kaggle session stops at 12 h; predict runs after
+
+
+def test_kaggle_runner_resolves_one_fold(tmp_path, monkeypatch):
+    """attach_teachers keeps only the training fold's teachers and maps them to /kaggle/input."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("runner", ROOT / "kaggle/run_experiment.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    monkeypatch.setattr(runner, "CODE", ROOT)
+    monkeypatch.setattr(runner, "WORK", tmp_path)
+    monkeypatch.setattr(runner.glob, "glob", lambda pat, recursive=False: [pat.replace("**", "kaggle/input/k")])
+    sets = runner.attach_teachers("configs/v8/e31_kd_convnext_tiny.yaml", 0, "e31")
+    path = sets[0].split("=", 1)[1]
+    spec = json.loads(Path(path).read_text())
+    assert set(spec) == {"B4", "SegFormer", "ConvNeXt"} and all(list(v) == ["0"] for v in spec.values())
+    assert spec["ConvNeXt"]["0"].endswith("/kaggle/input/k/e12a_40ep/fold0/best.pt")
+    assert runner.attach_teachers("configs/v6/e12a_40ep.yaml", 0, "e12a") == []
