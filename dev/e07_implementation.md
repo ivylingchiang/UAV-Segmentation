@@ -1,8 +1,9 @@
 # e07 實作文件（第 7 版）：更大的 ConvNeXt encoder 與訓練長度
 
-> 文件建立日期：2026-11-03（規劃）；2026-11-04 更新：第一階段（v7-c17 – c20）完成，加入 §3.1、§3.2 與第二階段的 session
+> 文件建立日期：2026-11-03（規劃）；2026-11-04 更新：第一階段（v7-c17 – c20）完成，加入 §3.1、§3.2 與第二階段的 session；2026-11-10 更新：第二階段 c21 – c23 完成、c24 執行中、c25 已準備（§4）
 > 前一版：[e06_report.md](e06_report.md)（S19：三個架構 × 五折、OOF 權重與門檻，public 0.66673）
-> 結果：[e07_report.md](e07_report.md)（第一階段：S20 public **0.66723**；fold 0 上 Tiny 60 + Small 的 ensemble +0.0111）
+> 結果：[e07_report.md](e07_report.md)（第一階段：S20 public **0.66723**；fold 0 上 Tiny 60 + Small 的 ensemble +0.0111；第二階段見 §8）
+> 下一版：[e08_implementation.md](e08_implementation.md)（蒸餾 E31、ConvNeXt-Small 60 epochs）
 
 ---
 
@@ -166,13 +167,35 @@ python scripts/package_kaggle.py --name v7-c20 --ensemble arms \
 
 ## 4. 第二階段（11/7 額度重置後）
 
-| Session | GPU 0 | GPU 1 | 預估時間 |
-| --- | --- | --- | --- |
-| v7-c21 | E12a-60ep fold 1 | E12a-60ep fold 2 | 約 4.0 小時 |
-| v7-c22 | E12a-60ep fold 3 | E12a-60ep fold 4 | 約 4.0 小時 |
-| v7-c23 | E12b fold 1 | E12b fold 2 | 約 3.6 小時 |
-| v7-c24 | E12b fold 3 | E12b fold 4 | 約 3.6 小時 |
-| v7-c25 | 四個架構（B4、SegFormer、E12a-60ep、E12b）的 OOF 收集、選參、精確評估與 test 預測 | | 約 2–3 小時 |
+| Session | GPU 0 | GPU 1 | 預估時間 | 實際 |
+| --- | --- | --- | --- | --- |
+| v7-c21 | E12a-60ep fold 1 | E12a-60ep fold 2 | 約 4.0 小時 | 4.28 小時（11/9） |
+| v7-c22 | E12a-60ep fold 3 | E12a-60ep fold 4 | 約 4.0 小時 | 4.15 小時（11/9） |
+| v7-c23 | E12b fold 1 | E12b fold 2 | 約 3.6 小時 | 3.62 小時（11/9） |
+| v7-c24 | E12b fold 3 | E12b fold 4 | 約 3.6 小時 | 執行中（11/10） |
+| v7-c25 | 四個架構（B4、SegFormer、E12a-60ep、E12b）的 OOF 收集、選參、精確評估與 test 預測 | | 約 3.5 小時（修正，見 §4.1） | 未執行 |
+
+- c21、c22 同時執行；c23 與 v8-c26（e08_implementation.md）同時執行。每個 run 都在時間預算內完成，沒有被縮短（Tiny 60 每個 epoch 250 – 254 秒）。
+- c24 第一次推送（11/9 23:10）後在 Kaggle 上停在 QUEUED 約 16 小時，沒有 log、沒有使用額度；11/10 推送第二個版本後立即開始執行。之後若 kernel 長時間停在 QUEUED，以重新推送處理。
+- Kaggle 額度可用 `kaggle quota` 查詢（CLI 2.2.5）。
+
+### 4.1 v7-c25：四架構 ensemble
+
+- 成員清單 `configs/v7/ensemble_members_s2.json`：B4、SegFormer（同第 7 版第一階段）、`ConvNeXtT60`（E12a-60ep）、`ConvNeXtS40`（E12b）。fold 0 的 Tiny 60、Small 40 來自 c18、c17。
+- 權重格點維持 0.1 為單位（286 點）：fold 0 上最好的組合 0.2 / 0.2 / 0.3 / 0.3 在格點上；格點中最接近等權重的點也是 0.2 / 0.2 / 0.3 / 0.3（`equal_index`，平手時取第一個）。
+- 時間估計（以 c19 的 log 推算）：c19 每個 fold 的 `collect` 約 15 分鐘，其中模型推論約 7 分鐘、66 個權重點的統計約 8 分鐘。四架構為 4 個模型、286 點，每個 fold 約 40 分鐘；五個 fold 在兩張 GPU 上分三輪，約 2.2 小時。加上 `exact`（約 35 分鐘）與兩個 20 模型的 test 預測（約 40 分鐘），合計約 3.5 小時。
+- 兩個提交：`v7s2_ens20_tuned`（OOF 選出的權重與門檻）與 `v7s2_ens20_equal`（等權重 + `v4_f0_tta.json`，退路，同 S18 的做法）。不使用 `--previous`：第 7 版第一階段的 `v7_ens.json` 只有三個架構的權重。
+- 精確評估的 baseline 仍為「等權重 + `v4_f0_tta.json`」。
+
+```bash
+python scripts/package_kaggle.py --name v7-c25 --ensemble full --members configs/v7/ensemble_members_s2.json \
+    --kernel-source uav-seg-v4-c7 --kernel-source uav-seg-v6-c12 --kernel-source uav-seg-v6-c13 \
+    --kernel-source uav-seg-v6-c14 --kernel-source uav-seg-v6-c15 --kernel-source uav-seg-v7-c17 \
+    --kernel-source uav-seg-v7-c18 --kernel-source uav-seg-v7-c21 --kernel-source uav-seg-v7-c22 \
+    --kernel-source uav-seg-v7-c23 --kernel-source uav-seg-v7-c24
+```
+
+### 4.2 原始規劃（11/4）
 
 - 設定檔都已存在（`configs/v7/e12a_60ep.yaml`、`configs/v7/e12b_convnext_small.yaml`），fold 0 的模型已在 c17、c18 完成。
 - c21–c24 的打包指令：
@@ -206,5 +229,8 @@ python scripts/package_kaggle.py --name v7-c24 --exp configs/v7/e12b_convnext_sm
 | `src/engine/ensemble_tune.py` | `arms` 子指令與 `scale_probs` |
 | `kaggle/run_experiment.py` | `MEMBERS`、`PREVIOUS` 可由打包程式設定；`ENSEMBLE = "arms"` 模式 |
 | `scripts/package_kaggle.py` | `--members`、`--previous`、`--ensemble arms` |
+| `configs/v7/ensemble_members_s2.json` | 第二階段（c25）的 20 個成員：四個架構 × 五折 |
+| `kaggle/run_experiment.py`（第二階段） | 輸出前綴由成員清單的資料夾與檔名後綴組成（`run_version`：`ensemble_members_s2.json` → `v7s2`，不覆蓋 `v7_ens.json`）；提交檔名中的模型數改為實際數量（`ens20`）；`PREVIOUS` 的架構數與成員不同時報錯 |
+| `tests/test_v8.py` | `run_version` 的命名；`ensemble_members_s2.json` 的結構；四架構的權重格點 |
 
 E12b 與 E12a-60ep 不需要修改 `src/`：`smp.Unet` 已支援 timm 的 ConvNeXt-Small。

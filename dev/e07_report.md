@@ -1,8 +1,8 @@
 # e07 實驗報告（第 7 版，第一階段）：更大的 encoder、訓練長度與 fold 0 的 ensemble 比較
 
-> 文件建立日期：2026-11-04（v7-c17 – c20 與提交 S20、S21 完成）
+> 文件建立日期：2026-11-04（v7-c17 – c20 與提交 S20、S21 完成）；2026-11-10 加入 §8：第二階段 c21 – c23 的結果（c24 執行中，c25 未執行）
 > 對應文件：[e07_implementation.md](e07_implementation.md)（實作與規劃）、[02_experiment_log.md](02_experiment_log.md)（逐項紀錄）、[e06_report.md](e06_report.md)（第 6 版）
-> 原始數字：`outputs/kaggle/v7_c17`、`v7_c18`（各 run 的 `val_summary.json`、`train.log`）、`outputs/kaggle/v7_c19/outputs/ensemble/`（`exact.json`、`oof/select.json`）、`outputs/kaggle/v7_c20/outputs/arms/`（`members.json`、`tta.json`）、`submissions/log.csv`
+> 原始數字：`outputs/kaggle/v7_c17`、`v7_c18`（各 run 的 `val_summary.json`、`train.log`）、`outputs/kaggle/v7_c19/outputs/ensemble/`（`exact.json`、`oof/select.json`）、`outputs/kaggle/v7_c20/outputs/arms/`（`members.json`、`tta.json`）、`submissions/log.csv`；第二階段：`outputs/kaggle/v7_c21`、`v7_c22`、`v7_c23`
 > 本版沒有產生圖；所有數字都是表格。
 
 ---
@@ -159,3 +159,45 @@ S20 的三個 fold 0 成員；每個尺度都含 hflip，機率縮回原尺寸�
 - fold 0 的 Tiny 60 與 Small 40 已在 c17、c18 完成，不需要重訓。
 - 四個架構的權重格點（0.1 為單位）有 286 點，是第 6 版的 4.3 倍；`collect` 的時間若太長，改用 0.2 為單位（56 點）或先固定 B4 與 SegFormer 的比例。
 - 如果之後還有額度：ConvNeXt-Small 60 epochs（fold 0 約 5.2 小時）、第二個訓練 seed、蒸餾（E31，e07_implementation.md §1.1）。
+
+---
+
+## 8. 第二階段（進行中，2026-11-10）
+
+### 8.1 ConvNeXt-Tiny 60 epochs，fold 1 – 4（v7-c21、c22）
+
+原始分數（未過濾、無 TTA，最佳 epoch）。40 epochs 為第 6 版的 `e12a_40ep`（v6-c10、c11），同一切分與 seed。
+
+| Fold | 40 epochs | 60 epochs | 差 | 最佳 epoch | 誤報 / 漏報（60 epochs） | 漏報（40 epochs） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0.6677 | 0.6827 | +0.0150 | 50 | 0.23 / 1.11 | 1.15 |
+| 1 | 0.6909 | 0.7012 | +0.0103 | 58 | 0.21 / 0.99 | 1.09 |
+| 2 | 0.6569 | 0.6732 | +0.0163 | 60 | 0.22 / 1.05 | 1.11 |
+| 3 | 0.7275 | 0.7370 | +0.0095 | 52 | 0.24 / 0.90 | 0.93 |
+| 4 | 0.6921 | 0.7040 | +0.0119 | 55 | 0.22 / 0.91 | 0.96 |
+| **平均** | **0.6870** | **0.6996** | **+0.0126** | | | |
+
+- 五個 fold 都增加 0.0095 – 0.0163，都超過 seed 雜訊（約 0.005）。fold 0 的 +0.0150 不是單一 fold 的偶然結果。
+- 漏報在五個 fold 都減少（平均每張約 −0.06）；誤報變化不大。
+- 最佳 epoch 為 50 – 60，與 fold 0 一致：第 50 個 epoch 後大致持平，再加長的空間有限。
+
+### 8.2 ConvNeXt-Small 40 epochs，fold 1 – 2（v7-c23）
+
+| Fold | Tiny 40 | Small 40 | Small − Tiny 40 | Tiny 60 | 最佳 epoch | 誤報 / 漏報 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0.6677 | 0.6781 | +0.0104 | 0.6827 | 39 | 0.26 / 1.15 |
+| 1 | 0.6909 | 0.6991 | +0.0082 | 0.7012 | 40 | 0.20 / 1.04 |
+| 2 | 0.6569 | 0.6674 | +0.0105 | 0.6732 | 40 | 0.27 / 1.13 |
+
+- 三個 fold 都增加 0.008 – 0.011，與 fold 0 一致。
+- 三個 fold 都低於 Tiny 60（−0.002 ~ −0.006），而且最佳 epoch 都在最後：Small 在 40 epochs 時還沒收斂。Small 60 epochs 的 fold 0 結果見 e08_report.md（0.6903）。
+- fold 3、4（v7-c24）執行中。
+
+### 8.3 尚未完成
+
+| 項目 | 狀態 |
+| --- | --- |
+| v7-c24：Small 40 fold 3、4 | 執行中（11/10 重新推送，見 e07_implementation.md §4） |
+| v7-c25：四架構 OOF 選參、精確評估與兩個提交 | 已準備（e07_implementation.md §4.1），等 c24 完成 |
+| 判斷標準 | 五折留一折精確評估與 S20（0.7063）比較；fold 0 的四架構組合為 +0.0111（§4.1） |
+

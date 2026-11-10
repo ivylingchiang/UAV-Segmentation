@@ -1,6 +1,6 @@
 # 03 結果總覽（第 1–7 版）
 
-> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）
+> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版
 > 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
 > 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
 
@@ -26,6 +26,8 @@
 | 第 5 版 | 不同架構與跨架構 ensemble | E10 SegFormer-B2；E12a UNet + ConvNeXt-Tiny；跨架構 ensemble；成員微調 | S15 public 0.64927；S17 public 0.65336 | [e05_implementation](e05_implementation.md) / [e05_report](e05_report.md) |
 | 第 6 版 | 跨架構五折 ensemble；OOF 重調權重與門檻 | 三個架構 fold 1–4（40 epochs）；15 個模型的 ensemble；OOF 權重與門檻（留一折評估） | S18 public 0.66249；S19 public 0.66673 | [e06_implementation](e06_implementation.md) / [e06_report](e06_report.md) |
 | 第 7 版（第一階段） | 更大的 encoder、更長的訓練；fold 0 統一 | E12b ConvNeXt-Small；E12a-60ep；fold 0 改為 40 epochs 並重調 ensemble；fold 0 的 ensemble 比較 | E12b +0.0104、60 epochs +0.0150；S20 public **0.66723**；放大的 TTA 無效 | [e07_implementation](e07_implementation.md) / [e07_report](e07_report.md) |
+| 第 7 版（第二階段，進行中） | 兩個改動擴展到五折；四架構 ensemble | E12a-60ep fold 1–4；E12b fold 1–4；四架構 OOF 重調（c25） | 60 epochs 五個 fold 平均 +0.0126；E12b fold 1–2 約 +0.009；c24 執行中、c25 未執行 | 同上（e07_report §8） |
+| 第 8 版 | 蒸餾；更大 + 更長 | E31 teacher ensemble → ConvNeXt-Tiny student；ConvNeXt-Small 60 epochs | E31 −0.0091；Small 60 0.6903（單一模型最高） | [e08_implementation](e08_implementation.md) / [e08_report](e08_report.md) |
 
 ---
 
@@ -84,6 +86,8 @@
 | fold 0 的 SegFormer、ConvNeXt 改為 40 epochs（五個 fold 一致） | S19 → S20 | +0.0013（五折，留一折精確評估） | +0.0005 | 第 7 版 |
 | encoder ConvNeXt-Tiny → ConvNeXt-Small（E12b） | 原始分數，fold 0 | +0.0104；fold 0 的 ensemble +0.0054 | — | 第 7 版 |
 | ConvNeXt-Tiny 40 → 60 epochs | 原始分數，fold 0 | +0.0150；fold 0 的 ensemble +0.0067 | — | 第 7 版 |
+| ConvNeXt-Tiny 40 → 60 epochs，五個 fold | 原始分數 | 平均 +0.0126（每個 fold +0.0095 ~ +0.0163） | — | 第 7 版第二階段 |
+| ConvNeXt-Small 40 → 60 epochs | 原始分數，fold 0 | +0.0122（vs Tiny 60 +0.0076） | — | 第 8 版 |
 
 ### 4.2 沒有確認效果的改動
 
@@ -97,6 +101,7 @@
 | UNet + ConvNeXt-Tiny 單一模型（vs B4 40 epochs） | 本地 +0.0037，public 相同（S14 vs S13） | 第 5 版 |
 | S11 與 S15 的模型合併（8 個模型） | public 比 S15 低 0.0011（S16） | 第 5 版 |
 | 放大的多尺度 TTA（1.25、1.5 倍） | fold 0 的 ensemble −0.010 ~ −0.025（過濾後）；原始分數同樣下降 | 第 7 版 |
+| Teacher ensemble 蒸餾（E31，α = 1、T = 2，無 warmup） | fold 0 −0.0091（vs 同設定不加 KD）；漏報增加；只測一組超參數 | 第 8 版 |
 
 ### 4.3 Fog / Dust
 
@@ -145,6 +150,8 @@ S19、S21 與 S20 的差距只有 0.0001 ~ 0.0005，作為第二選擇的價值�
 
 第 6 版列出的「fold 0 以 40 epochs 重訓並重調」已在第 7 版第一階段完成（S20）。第一階段共用 9.55 小時額度（e07_implementation.md §3）。
 
+**2026-11-10 的狀態**：c21–c23 與 v8-c26 完成；c24 執行中；c25 已準備，c24 完成後執行（e07_implementation.md §4.1）。之後：E31b / E31c（e08_implementation.md §6），以及下週額度的 Small 60 fold 1–4。
+
 第 7 版第二階段（11/7 額度重置後，e07_report.md §7）：
 
 | 項目 | 預估額度 |
@@ -165,6 +172,6 @@ S19、S21 與 S20 的差距只有 0.0001 ~ 0.0005，作為第二選擇的價值�
 | [01_dataset.md](01_dataset.md) | 資料集分析與統計 | 完成 |
 | [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
 | 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S21 |
-| e01–e07 `_implementation.md` | 各版本的設計與實作 | 第 1–7 版（第 7 版含第二階段的規劃） |
-| e01–e07 `_report.md` | 各版本的結果與分析 | 第 1–7 版（第 7 版為第一階段） |
+| e01–e08 `_implementation.md` | 各版本的設計與實作 | 第 1–8 版（第 7 版含第二階段） |
+| e01–e08 `_report.md` | 各版本的結果與分析 | 第 1–8 版（第 7 版第二階段進行中） |
 | `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | 第 6、7 版沒有圖 |
