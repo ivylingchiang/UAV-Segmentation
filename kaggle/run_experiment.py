@@ -14,7 +14,7 @@ kernels attached as kernel_sources. "check" scores the fold-0 ensemble with the 
 "full" fits weights and thresholds on all folds (src/engine/ensemble_tune.py) and writes the
 submissions of the 15-model ensemble with the fitted and with the previous settings: equal weights and
 BASELINE_TH, or (v7) the weights and thresholds of PREVIOUS. MEMBERS and PREVIOUS are set by
-package_kaggle.py; output names start with the version folder of MEMBERS (v6, v7).
+package_kaggle.py; output names start with run_version(MEMBERS) (v6, v7, v7s2).
 "arms" (v7) scores the fixed fold variants of ARMS (other members, upscaled TTA; ensemble_tune.py arms),
 one job per GPU, and writes no submission.
 """
@@ -202,6 +202,13 @@ def run_arms(common: list[str], n_gpus: int) -> list[str]:
     return run_queue(list(spec["jobs"]), job, n_gpus)
 
 
+def run_version(members: str) -> str:
+    """Output prefix: the members file's folder plus any suffix of its name, so that
+    configs/v7/ensemble_members_s2.json writes v7s2_ens.json and does not overwrite v7_ens.json."""
+    path = Path(members)
+    return path.parent.name + path.stem.removeprefix("ensemble_members").strip("_")
+
+
 def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
     folds = [0] if ENSEMBLE == "check" else list(range(5))
     out = WORK / "outputs" / "ensemble"
@@ -219,7 +226,7 @@ def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
                                                           "--out", str(oof), "--set", *common], g, f"collect f{f}"), n_gpus)
     if errors:
         return errors
-    version = Path(MEMBERS).parent.name
+    version = run_version(MEMBERS)
     final = out / f"{version}_ens.json"
     if ENSEMBLE == "full":
         run(tune + ["select", "--dir", str(oof), "--baseline", BASELINE_TH, "--out", str(final)], cwd=CODE, prefix="[select] ")
@@ -239,12 +246,15 @@ def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
     fitted = json.loads(final.read_text())["meta"]
     ckpts = [folds_[str(f)] for folds_ in spec.values() for f in folds]
     arch_weights = [w / len(folds) for w in fitted["weights"] for _ in folds]
-    runs = {f"{version}_ens15_tuned": (str(final), arch_weights)}
+    tag = f"{version}_ens{len(ckpts)}"
+    runs = {f"{tag}_tuned": (str(final), arch_weights)}
     if PREVIOUS:
         prev = json.loads((CODE / PREVIOUS).read_text())["meta"]["weights"]
-        runs[f"{version}_ens15_prev"] = (PREVIOUS, [w / len(folds) for w in prev for _ in folds])
+        if len(prev) != len(spec):
+            raise ValueError(f"PREVIOUS {PREVIOUS} has {len(prev)} weights for {len(spec)} architectures")
+        runs[f"{tag}_prev"] = (PREVIOUS, [w / len(folds) for w in prev for _ in folds])
     else:
-        runs[f"{version}_ens15_equal"] = (BASELINE_TH, [1.0] * len(ckpts))
+        runs[f"{tag}_equal"] = (BASELINE_TH, [1.0] * len(ckpts))
 
     def predict_run(name: str, gpu: int):
         presence, weights = runs[name]

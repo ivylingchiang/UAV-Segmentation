@@ -115,3 +115,35 @@ def test_kaggle_runner_resolves_one_fold(tmp_path, monkeypatch):
     assert set(spec) == {"B4", "SegFormer", "ConvNeXt"} and all(list(v) == ["0"] for v in spec.values())
     assert spec["ConvNeXt"]["0"].endswith("/kaggle/input/k/e12a_40ep/fold0/best.pt")
     assert runner.attach_teachers("configs/v6/e12a_40ep.yaml", 0, "e12a") == []
+
+
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("runner", ROOT / "kaggle/run_experiment.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
+
+def test_run_version_keeps_stage1_names():
+    runner = _runner()
+    assert runner.run_version("configs/v6/ensemble_members.json") == "v6"
+    assert runner.run_version("configs/v7/ensemble_members.json") == "v7"
+    assert runner.run_version("configs/v7/ensemble_members_s2.json") == "v7s2"
+
+
+def test_stage2_members():
+    """Four architectures x five folds; every checkpoint was trained with its own fold held out."""
+    spec = json.loads((ROOT / "configs/v7/ensemble_members_s2.json").read_text())
+    assert list(spec) == ["B4", "SegFormer", "ConvNeXtT60", "ConvNeXtS40"]
+    for arch, folds in spec.items():
+        assert sorted(folds) == ["0", "1", "2", "3", "4"]
+        for f, entry in folds.items():
+            cfg_path, ckpt = entry.split(":", 1)
+            assert (ROOT / cfg_path).exists() and ckpt.endswith(f"/fold{f}/best.pt")
+            assert "/outputs/" in ckpt                      # attached_members maps the part after it
+    from src.engine.ensemble_tune import equal_index, weight_grid
+    grid = weight_grid(4)
+    assert len(grid) == 286 and [0.2, 0.2, 0.3, 0.3] in grid.tolist()     # best fold-0 arm (e07_report §4.1)
+    assert grid[equal_index(grid)].tolist() in ([0.2, 0.2, 0.3, 0.3], [0.3, 0.3, 0.2, 0.2], [0.2, 0.3, 0.2, 0.3],
+                                                 [0.3, 0.2, 0.3, 0.2], [0.2, 0.3, 0.3, 0.2], [0.3, 0.2, 0.2, 0.3])
