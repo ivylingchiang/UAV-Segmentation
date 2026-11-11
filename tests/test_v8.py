@@ -6,7 +6,7 @@ import torch
 import torch.nn.functional as F
 
 from src.config import load_config
-from src.engine.distill import TeacherEnsemble, distill_weight, load_teachers, resolve_teachers
+from src.engine.distill import TeacherEnsemble, distill_ramp, distill_weight, load_teachers, resolve_teachers
 from src.losses.seg_losses import consistency_kl, kd_kl
 from src.models.factory import build_model
 
@@ -91,6 +91,8 @@ def test_teacher_ensemble_probs_and_student_gradient(tmp_path):
 
 @pytest.mark.parametrize("path, epochs, sec_per_epoch", [
     ("configs/v8/e31_kd_convnext_tiny.yaml", 40, 500),   # estimate: student 243 s + three teachers
+    ("configs/v8/e31b_kd_a05_t1.yaml", 40, 387),         # measured for E31 in v8-c26
+    ("configs/v8/e31c_kd_a025_t2.yaml", 40, 387),
     ("configs/v7/e12b_60ep.yaml", 60, 311),              # measured in v7-c17
 ])
 def test_kaggle_budgets(path, epochs, sec_per_epoch):
@@ -147,3 +149,15 @@ def test_stage2_members():
     assert len(grid) == 286 and [0.2, 0.2, 0.3, 0.3] in grid.tolist()     # best fold-0 arm (e07_report §4.1)
     assert grid[equal_index(grid)].tolist() in ([0.2, 0.2, 0.3, 0.3], [0.3, 0.3, 0.2, 0.2], [0.2, 0.3, 0.2, 0.3],
                                                  [0.3, 0.2, 0.3, 0.2], [0.2, 0.3, 0.3, 0.2], [0.3, 0.2, 0.2, 0.3])
+
+
+def test_e31b_e31c_weaker_kd_with_warmup():
+    """Only alpha, T and the warmup differ from E31; E31 itself keeps no warmup."""
+    e31 = load_config(str(ROOT / "configs/v8/e31_kd_convnext_tiny.yaml"))
+    assert distill_ramp(e31, 0.0) == 1.0
+    for name, alpha, t in (("e31b_kd_a05_t1", 0.5, 1.0), ("e31c_kd_a025_t2", 0.25, 2.0)):
+        cfg = load_config(str(ROOT / f"configs/v8/{name}.yaml"))
+        assert cfg.exp_name == name and distill_weight(cfg) == alpha and cfg.distill.t == t
+        assert cfg.distill.members == e31.distill.members and cfg.model.encoder == e31.model.encoder
+        assert [distill_ramp(cfg, e) for e in (0.0, 2.5, 5.0, 30.0)] == [0.0, 0.5, 1.0, 1.0]
+        assert resolve_teachers(cfg, 0) == resolve_teachers(e31, 0)
