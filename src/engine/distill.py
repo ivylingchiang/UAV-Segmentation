@@ -14,6 +14,7 @@ Config:
       t: 2.0                                        # temperature (low T: smoothing is not a benefit, §0.1.2 #9)
       members: configs/v7/ensemble_members.json     # {arch: {fold: "config.yaml:best.pt"}}
       teachers: {B4: 0.3, SegFormer: 0.3, ConvNeXt: 0.4}
+      warmup_epochs: 0                              # optional: alpha ramps linearly from 0 over these epochs
 """
 import json
 
@@ -28,6 +29,12 @@ from src.models.factory import build_model
 def distill_weight(cfg) -> float:
     d = cfg.get("distill")
     return float(d.weight) if d else 0.0
+
+
+def distill_ramp(cfg, epochs_done: float) -> float:
+    """Multiplier on alpha after `epochs_done` (fractional) epochs; 1 without `distill.warmup_epochs` (E31)."""
+    warmup = float(cfg.distill.get("warmup_epochs", 0) or 0)
+    return 1.0 if warmup <= 0 else min(1.0, epochs_done / warmup)
 
 
 def resolve_teachers(cfg, fold: int) -> list[tuple[str, str, float]]:

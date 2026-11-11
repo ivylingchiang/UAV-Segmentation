@@ -19,7 +19,7 @@ from src.data.transforms import build_transforms
 from src.data.weather import WeatherAug
 from src.engine.common import ModelEMA, autocast, get_device, save_checkpoint
 from src.engine.evaluate import evaluate, format_per_class, summarize
-from src.engine.distill import distill_weight, load_teachers
+from src.engine.distill import distill_ramp, distill_weight, load_teachers
 from src.losses.seg_losses import build_loss, consistency_kl, kd_kl
 from src.models.factory import build_model, encoder_parameters
 from src.utils.logger import get_logger
@@ -197,7 +197,8 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
     lam_kd = distill_weight(cfg)
     teachers = load_teachers(cfg, fold, device, log) if lam_kd else None
     if lam_kd:
-        log.info(f"distillation (E31): weight {lam_kd}, T {cfg.distill.t}, {len(teachers.models)} teachers")
+        log.info(f"distillation (E31): weight {lam_kd}, T {cfg.distill.t}, {len(teachers.models)} teachers, "
+                 f"warmup {cfg.distill.get('warmup_epochs', 0) or 0} epochs")
 
     metrics_csv = out_dir / "metrics.csv"
     for epoch in range(start_epoch, cfg.train.epochs + 1):
@@ -228,7 +229,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                 if lam_kd:
                     # online teacher ensemble on the same augmented crop (src/engine/distill.py)
                     kd = kd_kl(out["logits"], teachers.probs(images, cfg.distill.t), masks, cfg.distill.t)
-                    loss = loss + lam_kd * kd
+                    loss = loss + lam_kd * distill_ramp(cfg, epoch - 1 + step / len(train_loader)) * kd
                     kd_sum += kd.item()
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()

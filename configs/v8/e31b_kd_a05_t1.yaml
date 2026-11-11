@@ -1,0 +1,9 @@
+# E31b (v8): E31 with weaker KD. E31 (alpha 1, T 2, no warmup) lost 0.0091 vs the control; the KD term was
+# 74% of the loss in epoch 1 (dev/e08_report.md §2). Here alpha 0.5, T 1 (no smoothing; T^2 factor 1 instead
+# of 4), and alpha ramps from 0 over the first 5 epochs. Same student, teachers, seed and split as E31.
+_base_: e31_kd_convnext_tiny.yaml
+exp_name: e31b_kd_a05_t1
+distill:
+  weight: 0.5
+  t: 1.0
+  warmup_epochs: 5
