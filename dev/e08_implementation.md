@@ -98,7 +98,7 @@ python scripts/package_kaggle.py --name v8-c26 \
 
 | 項目 | 內容 | 預估額度 | 優先度 |
 | --- | --- | --- | --- |
-| v7-c24、c25 | 第 7 版第二階段（e07_implementation.md §4） | 約 7 小時 | 最高：直接影響最終提交 |
+| v7-c24、c25 | 第 7 版第二階段（e07_implementation.md §4） | 7.33 小時 | 完成（11/11）：S22 public 0.67780 |
 | E31b、E31c（一個 session） | 減弱 KD：E31b α = 0.5、T = 1；E31c α = 0.25、T = 2；兩者都在前 5 個 epoch 把 KD 權重由 0 線性增加（需加 `distill.warmup_epochs`，做法同 E25 的 `consistency.warmup_epochs`） | 約 4.3 小時 | 中：報告用。回答 E31 的下降來自「KD 主導前期梯度」還是蒸餾本身 |
-| Small 60 epochs fold 1 – 4 | 若 c25 確認四架構有效，以 Small 60 取代 Small 40，或作為第五個架構 | 約 21 小時（下週額度） | 中：ensemble 的增加未知；依第 7 版「單一模型的增加在 ensemble 中約剩一半」粗估 +0.003 ~ +0.004 |
+| Small 60 epochs fold 1 – 4 | c25 已確認四架構有效（e07_report.md §8.3）；以 Small 60 取代 Small 40，或作為第五個架構 | 約 21 小時（下週額度） | 中：ensemble 的增加未知；依第 7 版「單一模型的增加在 ensemble 中約剩一半」粗估 +0.003 ~ +0.004 |
 | student 加回 ensemble | 若 E31b / c 追上對照組，在 fold 0 上以 `arms` 比較 | 約 0.5 小時 | 低 |

@@ -1,8 +1,8 @@
 # e07 實作文件（第 7 版）：更大的 ConvNeXt encoder 與訓練長度
 
-> 文件建立日期：2026-11-03（規劃）；2026-11-04 更新：第一階段（v7-c17 – c20）完成，加入 §3.1、§3.2 與第二階段的 session；2026-11-10 更新：第二階段 c21 – c23 完成、c24 執行中、c25 已準備（§4）
+> 文件建立日期：2026-11-03（規劃）；2026-11-04 更新：第一階段（v7-c17 – c20）完成，加入 §3.1、§3.2 與第二階段的 session；2026-11-10 更新：第二階段 c21 – c23 完成、c24 執行中、c25 已準備（§4）；2026-11-11 更新：c24、c25 完成
 > 前一版：[e06_report.md](e06_report.md)（S19：三個架構 × 五折、OOF 權重與門檻，public 0.66673）
-> 結果：[e07_report.md](e07_report.md)（第一階段：S20 public **0.66723**；fold 0 上 Tiny 60 + Small 的 ensemble +0.0111；第二階段見 §8）
+> 結果：[e07_report.md](e07_report.md)（第一階段：S20 public **0.66723**；fold 0 上 Tiny 60 + Small 的 ensemble +0.0111；第二階段：S22 五折 0.7174、public **0.67780**，見 §8）
 > 下一版：[e08_implementation.md](e08_implementation.md)（蒸餾 E31、ConvNeXt-Small 60 epochs）
 
 ---
@@ -172,8 +172,8 @@ python scripts/package_kaggle.py --name v7-c20 --ensemble arms \
 | v7-c21 | E12a-60ep fold 1 | E12a-60ep fold 2 | 約 4.0 小時 | 4.28 小時（11/9） |
 | v7-c22 | E12a-60ep fold 3 | E12a-60ep fold 4 | 約 4.0 小時 | 4.15 小時（11/9） |
 | v7-c23 | E12b fold 1 | E12b fold 2 | 約 3.6 小時 | 3.62 小時（11/9） |
-| v7-c24 | E12b fold 3 | E12b fold 4 | 約 3.6 小時 | 執行中（11/10） |
-| v7-c25 | 四個架構（B4、SegFormer、E12a-60ep、E12b）的 OOF 收集、選參、精確評估與 test 預測 | | 約 3.5 小時（修正，見 §4.1） | 未執行 |
+| v7-c24 | E12b fold 3 | E12b fold 4 | 約 3.6 小時 | 3.54 小時（11/10 – 11/11） |
+| v7-c25 | 四個架構（B4、SegFormer、E12a-60ep、E12b）的 OOF 收集、選參、精確評估與 test 預測 | | 約 3.5 小時（修正，見 §4.1） | 3.79 小時（11/11） |
 
 - c21、c22 同時執行；c23 與 v8-c26（e08_implementation.md）同時執行。每個 run 都在時間預算內完成，沒有被縮短（Tiny 60 每個 epoch 250 – 254 秒）。
 - c24 第一次推送（11/9 23:10）後在 Kaggle 上停在 QUEUED 約 16 小時，沒有 log、沒有使用額度；11/10 推送第二個版本後立即開始執行。之後若 kernel 長時間停在 QUEUED，以重新推送處理。
