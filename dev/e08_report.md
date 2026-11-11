@@ -1,8 +1,8 @@
-# e08 實驗報告（第 8 版）：teacher ensemble 蒸餾（E31）與 ConvNeXt-Small 60 epochs
+# e08 實驗報告（第 8 版）：teacher ensemble 蒸餾（E31、E31b、E31c）與 ConvNeXt-Small 60 epochs
 
-> 文件建立日期：2026-11-10（v8-c26 完成）
+> 文件建立日期：2026-11-10（v8-c26 完成）；2026-11-11 加入 E31b、E31c（v8-c27，§2.3）
 > 對應文件：[e08_implementation.md](e08_implementation.md)（設計與實作）、[e07_report.md](e07_report.md)（第 7 版，含第二階段 §8）、[02_experiment_log.md](02_experiment_log.md)
-> 原始數字：`outputs/kaggle/v8_c26/outputs/`（`e31_kd_convnext_tiny/fold0`、`e12b_60ep/fold0` 的 `val_summary.json`、`metrics.csv`、`train.log`）；對照組：`outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0`、`e12b_convnext_small/fold0`，`outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0`
+> 原始數字：`outputs/kaggle/v8_c26/outputs/`、`outputs/kaggle/v8_c27/outputs/`（E31b、E31c）（`e31_kd_convnext_tiny/fold0`、`e12b_60ep/fold0` 的 `val_summary.json`、`metrics.csv`、`train.log`）；對照組：`outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0`、`e12b_convnext_small/fold0`，`outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0`
 > 本版沒有產生圖；所有數字都是表格。沒有提交。
 
 ---
@@ -12,9 +12,10 @@
 | 項目 | 結果 |
 | --- | --- |
 | E31：ConvNeXt-Tiny student ← 三架構 teacher（α = 1、T = 2），fold 0 | 0.6586 vs 對照組 0.6677，**−0.0091** |
+| E31b（α = 0.5、T = 1）、E31c（α = 0.25、T = 2），兩者前 5 個 epoch warmup | 0.6661 / 0.6656：**−0.0015 / −0.0021**，在雜訊內 |
 | ConvNeXt-Small 60 epochs，fold 0 | **0.6903**：vs Small 40 **+0.0122**、vs Tiny 60 **+0.0076**；目前最高的單一模型 |
 
-**結論**：以目前的設定，蒸餾讓 student 變差，而且在整個訓練過程中都落後對照組；KD 項在訓練初期占 loss 的大部分。更大的 encoder 與更長的訓練可以在同一個模型中疊加。
+**結論**：E31 的設定（KD 權重過高）讓 student 變差；減弱 KD 並加 warmup 後不再變差，但也沒有超過對照組。三組設定中沒有一組讓單一模型變好，蒸餾以 negative result 寫入報告。更大的 encoder 與更長的訓練可以在同一個模型中疊加。
 
 ---
 
@@ -55,9 +56,37 @@
 2. **teacher 不比 student 強多少**：最強的 teacher 與 student 是同一個架構、同一個分數（0.6677）；三個 teacher 平均後只高約 0.019（0.6864，含 TTA）。較弱的 B4、SegFormer 合計占 60% 權重。
 3. **T = 2 的平滑與 metric 方向相反**：per-image mIoU 對小類別的存在與否敏感，平滑的 soft label 不利於小類別。
 
-### 2.3 後續（e08_implementation.md §6）
+### 2.3 E31b、E31c：減弱 KD 並加 warmup（v8-c27）
 
-E31b（α = 0.5、T = 1）與 E31c（α = 0.25、T = 2），兩者都在前 5 個 epoch 把 KD 權重由 0 線性增加。如果兩者都追不上對照組，E31 以 negative result 寫入報告；若追上，再把 student 加回 fold 0 的 ensemble 比較。
+兩者都在前 5 個 epoch 把 α 由 0 線性增加；其餘與 E31 相同（e08_implementation.md §2.4）。
+
+| Run | α | T | 分數 | vs 對照組 | 最佳 epoch | 誤報 / 漏報 | 每個 epoch |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 對照組（Tiny 40，無 KD） | — | — | 0.6677 | — | 40 | 0.29 / 1.15 | 243 秒 |
+| E31 | 1.0 | 2 | 0.6586 | −0.0091 | 40 | 0.27 / 1.28 | 380 秒 |
+| E31b | 0.5 | 1 | 0.6661 | −0.0015 | 40 | 0.29 / 1.16 | 389 秒 |
+| E31c | 0.25 | 2 | 0.6656 | −0.0021 | 40 | 0.27 / 1.21 | 420 秒 |
+
+| Epoch | 對照組 | E31 | E31b | E31c |
+| --- | --- | --- | --- | --- |
+| 1 | 0.4228 | 0.4100 | 0.4203 | 0.4275 |
+| 5 | 0.5379 | 0.5205 | 0.5265 | 0.5296 |
+| 10 | 0.5921 | 0.5716 | 0.5834 | 0.5800 |
+| 20 | 0.6430 | 0.6251 | 0.6396 | 0.6373 |
+| 30 | 0.6633 | 0.6520 | 0.6618 | 0.6595 |
+| 40 | 0.6677 | 0.6586 | 0.6661 | 0.6656 |
+
+- E31b、E31c 與對照組的差距都在 seed 雜訊（約 0.005）內：把 KD 減弱後，E31 的下降消失，但沒有增加。E31 的 −0.0091 主要來自 KD 權重過高。
+- 兩者在整個訓練過程中仍略低於對照組（第 10 個 epoch 約 −0.009 / −0.012，之後縮小）。
+- E31b 的 GT loss（總 loss − α · KD）從第 10 個 epoch 起與對照組相差不到 0.005；T = 1 時 KD 項很小（第 20 個 epoch 後約 0.03 – 0.06），對 student 的影響有限。
+- E31c 的漏報（1.21）仍高於對照組（1.15），與 E31 同方向：T = 2 的平滑 soft label 可能不利於小類別（未驗證）。E31b（T = 1）的漏報與對照組相同。
+- 每個 epoch 比對照組慢 60 – 70%，主要是三個 teacher 的推論。
+
+### 2.4 結論與未做的部分
+
+- 三組設定（α、T、warmup）都沒有讓 student 超過對照組。可能的原因是 teacher 不比 student 強多少（§2.2 第 2 點）：最強的 teacher 與 student 同架構、同分數。
+- 因為 student 沒有變好，「student 加回 ensemble」的比較不再執行。
+- 沒有測試：更強的 teacher（第 7 版第二階段的四架構 ensemble）、只用最強的單一 teacher、更長的訓練。
 
 ---
 
@@ -86,5 +115,5 @@ E31b（α = 0.5、T = 1）與 E31c（α = 0.25、T = 2），兩者都在前 5 �
 ## 4. 限制
 
 - 兩個實驗都只在 fold 0，且只有一個訓練 seed。
-- E31 只測試一組超參數（α = 1、T = 2、無 warmup），不足以判斷蒸餾本身是否無效。
+- 蒸餾只測試三組超參數（E31、E31b、E31c），而且只用第 7 版第一階段的三架構 teacher。
 - Teacher ensemble 的分數（0.6864）含 hflip TTA，student 的分數不含，兩者不完全可比；student 與對照組的比較不受影響。
