@@ -4,7 +4,7 @@
 > 目的：記錄每個版本改了什麼、為什麼改、分數變化多少，便於對照。
 > 相關文件：[00_implementation_plan.md](00_implementation_plan.md)、[03_results_summary.md](03_results_summary.md)（結果總覽）；各版本 [e01_report.md](e01_report.md)、[e02_report.md](e02_report.md)、[e03_report.md](e03_report.md)、[e04_report.md](e04_report.md)、[e05_report.md](e05_report.md)、[e06_report.md](e06_report.md)、[e07_report.md](e07_report.md)（實作見對應的 `eNN_implementation.md`）
 > 圖表：`dev/figures/e02/`，由 [src/analysis/compare_runs.py](../src/analysis/compare_runs.py) 產生，數字存於 [comparison.json](figures/e02/comparison.json)；第 3、4 版的圖在 `dev/figures/e03/`、`dev/figures/e04/`
-> 提交紀錄：`submissions/log.csv`（S1–S21）
+> 提交紀錄：`submissions/log.csv`（S1–S23）
 
 **命名規則**
 
@@ -563,11 +563,24 @@ F0 的五個模型以 hflip TTA 重新評估（本機計算），門檻以 TTA �
 | 0 | 0.6677 | 0.6827 | +0.0150 | 0.6781 | +0.0104 |
 | 1 | 0.6909 | 0.7012 | +0.0103 | 0.6991 | +0.0082 |
 | 2 | 0.6569 | 0.6732 | +0.0163 | 0.6674 | +0.0105 |
-| 3 | 0.7275 | 0.7370 | +0.0095 | 執行中（v7-c24） | |
-| 4 | 0.6921 | 0.7040 | +0.0119 | 執行中（v7-c24） | |
-| 平均 | 0.6870 | 0.6996 | +0.0126 | | |
+| 3 | 0.7275 | 0.7370 | +0.0095 | 0.7356 | +0.0081 |
+| 4 | 0.6921 | 0.7040 | +0.0119 | 0.7017 | +0.0096 |
+| 平均 | 0.6870 | 0.6996 | +0.0126 | 0.6964 | +0.0094 |
 
-60 epochs 在五個 fold 都超過 seed 雜訊；Small 40 在已完成的三個 fold 都約 +0.01，但都低於 Tiny 60（e07_report.md §8）。
+60 epochs 與 Small 在五個 fold 都超過 seed 雜訊；Small 40 在每個 fold 都略低於 Tiny 60（e07_report.md §8）。
+
+四架構 ensemble（v7-c25，留一折精確評估）：
+
+| Fold | S20 | S22（四架構） | 差 |
+| --- | --- | --- | --- |
+| 0 | 0.6905 | 0.7018 | +0.0113 |
+| 1 | 0.7071 | 0.7185 | +0.0114 |
+| 2 | 0.6789 | 0.6906 | +0.0117 |
+| 3 | 0.7442 | 0.7544 | +0.0102 |
+| 4 | 0.7107 | 0.7217 | +0.0110 |
+| 平均 | 0.7063 | 0.7174 | +0.0111 |
+
+權重 B4 0.2 / SegFormer 0.1 / Tiny 60 0.4 / Small 40 0.3（五次留一折都相同）。S22 public **0.67780**（S20 +0.0106）；等權重 + 舊門檻的 S23 為 0.67223（本地 0.7142）。
 
 ### 5.8 第 8 版：E31 蒸餾與 ConvNeXt-Small 60 epochs（fold 0）
 
@@ -650,7 +663,7 @@ E31 在整個訓練過程中都落後對照組；第 1 個 epoch 的 KD 項約�
 | 跨架構 ensemble 擴展到五個 fold、並以 OOF 重調權重與門檻，能否超過 S17？ | 第 5 版的模型都只有 fold 0，門檻是為 B4 單一模型調整的 | 三個架構 fold 1–4（第 6 版）；留一折選參 | **完成：可以**，S18 public 0.66249、S19 0.66673（§5.5、e06_report.md） |
 | 更大的 encoder、更長的訓練能否再提高最強的單一模型？ | 第 6 版的最佳 epoch 都在最後；ConvNeXt 每個 fold 最高 | E12b、E12a-60ep（fold 0） | **完成：可以**，+0.0104 / +0.0150（e07_report.md §2） |
 | 放大的多尺度 TTA 是否有效？ | 第 1 版規劃列為必做 | fold 0，S20 的成員（v7-c20） | **完成：無效**，−0.010 ~ −0.025（e07_report.md §4.2） |
-| E12a-60ep 與 E12b 加入 ensemble 後能否在五個 fold 上維持 fold 0 的 +0.0111？ | 決定最終提交 | 第 7 版第二階段：兩者的 fold 1–4（v7-c21 – c24）與四架構重調（c25） | 進行中：單一模型在已完成的 fold 上都與 fold 0 一致（§5.7）；c24 執行中，c25 未執行 |
+| E12a-60ep 與 E12b 加入 ensemble 後能否在五個 fold 上維持 fold 0 的 +0.0111？ | 決定最終提交 | 第 7 版第二階段：兩者的 fold 1–4（v7-c21 – c24）與四架構重調（c25） | **完成：能**。五折 0.7063 → 0.7174（+0.0111，每個 fold +0.010 ~ +0.012）；S22 public 0.67780（§5.7） |
 | teacher ensemble 蒸餾能否讓單一模型變好？ | 原始規劃的 Layer 4；報告中的比較 | E31（fold 0，v8-c26） | **α = 1、T = 2 時變差 −0.0091**（§5.8）；E31b、E31c（減弱 KD、加 warmup）待執行 |
 | 更大的 encoder 與更長的訓練能否在同一個模型中疊加？ | 決定下一批成員 | Small 60 epochs（fold 0，v8-c26） | **完成：可以**，0.6903（§5.8） |
 
@@ -677,6 +690,7 @@ E31 在整個訓練過程中都落後對照組；第 1 個 epoch 的 KD 項約�
 | 2026-11-03 | 第 6 版：三個架構的 fold 1–4（40 epochs，§5.5）；15 個模型的 ensemble S18 public 0.66249；OOF 權重與門檻 S19 public **0.66673（目前最佳）**；§7 更新 S10、S11、TTA 與第 6 版的問題（e06_report.md） |
 | 2026-11-04 | 第 7 版第一階段：E12b 0.6781、E12a-60ep 0.6827、fold 0 的 E10-40ep / E12a-40ep；S20 public **0.66723（目前最佳）**、S21 0.66712（§5.6）；放大的 TTA 無效；fold 0 的四架構 ensemble +0.0111（e07_report.md） |
 | 2026-11-10 | 第 7 版第二階段：Tiny 60 fold 1–4（平均 +0.0126）、Small 40 fold 1–2（§5.7）；第 8 版：E31 蒸餾 −0.0091、Small 60 epochs 0.6903（§5.8，e08_report.md） |
+| 2026-11-11 | 第 7 版第二階段完成：Small 40 fold 3–4（五折平均 +0.0094）；四架構 ensemble 五折 0.7174（+0.0111）；S22 public **0.67780（目前最佳）**、S23 0.67223（§5.7、e07_report.md §8） |
 | 2026-10-26 | E10、E12a 各微調 10 epochs（0.6462、0.6641）；S17 public 0.65336（目前最佳）；各文件中「目前最高」的敘述改為註明時間；新增 03_results_summary.md |
 | 2026-10-26 | 第 5 版：E10 SegFormer-B2 0.6422、E12a ConvNeXt-Tiny 0.6572；跨架構 ensemble fold 0 0.6810；S14 0.63326、**S15 0.64927（目前最佳）**、S16 0.64820（e05_report.md） |
 | 2026-10-26 | S10（五折 F0）public 0.63795；E40 五折 hflip TTA（§5.3）與 S11 public 0.64159（目前最佳）；F0-20（0.6473）、E08-40ep（0.6491）fold 0 完成（§5.4）；修正 v4 sampler 的描述（實作為 `CurriculumSampler`，以 sampler 傳遞進度 t）；S12 0.62620、S13 0.63324（單一模型最高） |
