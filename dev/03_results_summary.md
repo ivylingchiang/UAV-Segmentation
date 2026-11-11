@@ -27,7 +27,7 @@
 | 第 6 版 | 跨架構五折 ensemble；OOF 重調權重與門檻 | 三個架構 fold 1–4（40 epochs）；15 個模型的 ensemble；OOF 權重與門檻（留一折評估） | S18 public 0.66249；S19 public 0.66673 | [e06_implementation](e06_implementation.md) / [e06_report](e06_report.md) |
 | 第 7 版（第一階段） | 更大的 encoder、更長的訓練；fold 0 統一 | E12b ConvNeXt-Small；E12a-60ep；fold 0 改為 40 epochs 並重調 ensemble；fold 0 的 ensemble 比較 | E12b +0.0104、60 epochs +0.0150；S20 public **0.66723**；放大的 TTA 無效 | [e07_implementation](e07_implementation.md) / [e07_report](e07_report.md) |
 | 第 7 版（第二階段） | 兩個改動擴展到五折；四架構 ensemble | E12a-60ep fold 1–4；E12b fold 1–4；四架構 OOF 重調（c25） | 60 epochs 五折平均 +0.0126；E12b 五折平均 +0.0094；五折 0.7174（+0.0111）；S22 public **0.67780** | 同上（e07_report §8） |
-| 第 8 版 | 蒸餾；更大 + 更長 | E31 teacher ensemble → ConvNeXt-Tiny student；ConvNeXt-Small 60 epochs | E31 −0.0091；Small 60 0.6903（單一模型最高） | [e08_implementation](e08_implementation.md) / [e08_report](e08_report.md) |
+| 第 8 版 | 蒸餾；更大 + 更長 | E31 teacher ensemble → ConvNeXt-Tiny student；ConvNeXt-Small 60 epochs | E31 −0.0091；減弱 KD 的 E31b / E31c −0.0015 / −0.0021（雜訊內）；Small 60 0.6903（單一模型最高） | [e08_implementation](e08_implementation.md) / [e08_report](e08_report.md) |
 
 ---
 
@@ -105,7 +105,8 @@
 | UNet + ConvNeXt-Tiny 單一模型（vs B4 40 epochs） | 本地 +0.0037，public 相同（S14 vs S13） | 第 5 版 |
 | S11 與 S15 的模型合併（8 個模型） | public 比 S15 低 0.0011（S16） | 第 5 版 |
 | 放大的多尺度 TTA（1.25、1.5 倍） | fold 0 的 ensemble −0.010 ~ −0.025（過濾後）；原始分數同樣下降 | 第 7 版 |
-| Teacher ensemble 蒸餾（E31，α = 1、T = 2，無 warmup） | fold 0 −0.0091（vs 同設定不加 KD）；漏報增加；只測一組超參數 | 第 8 版 |
+| Teacher ensemble 蒸餾（E31，α = 1、T = 2，無 warmup） | fold 0 −0.0091（vs 同設定不加 KD）；漏報增加 | 第 8 版 |
+| 減弱的蒸餾（E31b α = 0.5、T = 1；E31c α = 0.25、T = 2；兩者 warmup 5 epochs） | fold 0 −0.0015 / −0.0021，在雜訊內；沒有超過對照組 | 第 8 版 |
 
 ### 4.3 Fog / Dust
 
@@ -154,7 +155,7 @@ S20 及更早的提交在本地與 public 都低於 S23，不再列為選擇。
 
 第 6 版列出的「fold 0 以 40 epochs 重訓並重調」已在第 7 版第一階段完成（S20）。第一階段共用 9.55 小時額度（e07_implementation.md §3）。
 
-**2026-11-11 的狀態**：第 7 版第二階段（c21–c25）與 v8-c26 完成；S22 public 0.67780。本週額度剩約 5.4 小時（11/14 08:00 重置）。之後：E31b / E31c（e08_implementation.md §6，約 4.3 小時），以及下週額度的 Small 60 fold 1–4。
+**2026-11-11 的狀態**：第 7 版第二階段（c21–c25）與 v8-c26 完成；S22 public 0.67780。v8-c27（E31b、E31c）完成，蒸餾沒有讓單一模型變好。本週額度剩約 0.6 小時（11/14 08:00 重置）。下週額度：Small 60 fold 1–4（約 21 小時）。
 
 第 7 版第二階段（11/7 額度重置後，e07_report.md §7）：
 
