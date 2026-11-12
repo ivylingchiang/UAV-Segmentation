@@ -71,6 +71,16 @@ We use $T=1$, because softened targets would encourage smoother outputs, which t
 and add $\lambda\,\mathcal{L}_{\text{cons}}$ to \cref{eq:seg-loss} with $\lambda$ increased linearly from 0 to 1.0 over the first three epochs, while the EMA teacher is still close to its initialization.
 With this weight, the training loss remained higher than without the constraint (0.47 vs.\ 0.38) and all evaluation scores decreased; smaller weights were not tested.
 
+\subsection{Distillation Loss}
+For E31 (\cref{sec:distill}), the target is the weighted average of the tempered teacher distributions, $p^T_i = \sum_m w_m\,\sigma(z^m_i/T)$ with $\sum_m w_m = 1$, and
+\begin{equation}
+  \mathcal{L}_{\text{KD}} = \frac{T^2}{|\Omega|}\sum_{i\in\Omega}\mathrm{KL}\bigl(p^T_i\,\big\|\,\sigma(z^s_i/T)\bigr),
+  \label{eq:kd}
+\end{equation}
+where $\Omega$ are the labeled pixels of the batch.
+The student minimizes \cref{eq:seg-loss} $+\,\alpha\,\mathcal{L}_{\text{KD}}$, so the ground-truth loss keeps weight 1.
+We tested $(\alpha, T) = (1, 2)$ without warm-up, and $(0.5, 1)$ and $(0.25, 2)$ with $\alpha$ increased linearly from 0 over the first five epochs.
+
 \begin{table}[t]
   \centering
   \caption{Loss comparison on fold 0 (30 epochs, no post-processing). R34 / B4: ResNet-34 / EfficientNet-B4 encoder. Rare / Freq.: mean IoU of classes 8--15 / 0--7. FP: false-positive classes per image.}
