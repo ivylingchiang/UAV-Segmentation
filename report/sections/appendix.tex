@@ -28,27 +28,29 @@ code/
 \end{lstlisting}
 
 \paragraph{Commands}
-The best public submission (S20) is reproduced as follows; \code{<k>} denotes a fold index.
-All training, inference, and tuning for S18--S21 were run on Kaggle; \code{configs/v7/ensemble_members.json} lists the 15 member checkpoints.
+The best public submission (S22) is reproduced as follows; \code{<k>} denotes a fold index.
+All training, inference, and tuning for S18--S23 were run on Kaggle; \code{configs/v7/ensemble_members_s2.json} lists the 20 member checkpoints.
 \begin{lstlisting}[language=bash]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
 # members: all folds, 40 epochs from scratch
 python main.py train --fold <k> \
     --config configs/e08_effb4_lovasz_40ep.yaml
 python main.py train --fold <k> --config configs/v6/e10_40ep.yaml
-python main.py train --fold <k> --config configs/v6/e12a_40ep.yaml
+python main.py train --fold <k> --config configs/v7/e12a_60ep.yaml
+python main.py train --fold <k> \
+    --config configs/v7/e12b_convnext_small.yaml
 # OOF statistics, weight/threshold selection, exact check
 python -m src.engine.ensemble_tune collect|select|exact ...
-# 15-model weighted average + hflip TTA + presence filter
-# (weights 0.3/0.3/0.4 per architecture, /5 per fold model)
+# 20-model weighted average + hflip TTA + presence filter
+# (weights 0.2/0.1/0.4/0.3 per architecture, /5 per fold)
 python main.py ensemble --config configs/e08a_effb4_lovasz.yaml \
-    --ckpts <cfg>:<best.pt> ... (15 checkpoints) \
-    --weights 0.06 ... 0.06 0.06 ... 0.06 0.08 ... 0.08 \
-    --tta hflip --presence configs/presence/v7_ens.json \
+    --ckpts <cfg>:<best.pt> ... (20 checkpoints) \
+    --weights 0.04 ... 0.02 ... 0.08 ... 0.06 ... \
+    --tta hflip --presence configs/presence/v7s2_ens.json \
     --out test_masks
 python main.py submit --masks test_masks --out submission.zip
 \end{lstlisting}
-The presence thresholds and weights in \code{v7_ens.json} were selected on the five-fold OOF statistics of the per-fold three-model ensembles.
+The presence thresholds and weights in \code{v7s2_ens.json} were selected on the five-fold OOF statistics of the per-fold four-model ensembles.
 
 \begin{figure}[t]
   \centering
@@ -75,7 +77,8 @@ The selection threshold was derived from the training set only and was not tuned
 Apart from the color statistics in (i), which affect the synthetic weather of S5 and S7, submissions S1--S7 do not use test images; S1--S4 and S6 use no test information at all.
 Inference never uses the file name or any weather information; the same model and post-processing are applied to all 1000 test images.
 Model selection used the public leaderboard only for a small number of single-factor comparisons, and no hyperparameter was tuned on it.
-Submissions S10--S21, including the final submission S20, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
+Submissions S10--S23, including the final submission S22, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
+The distillation teachers of E31--E31c are fold models trained on the training set only.
 
 \paragraph{Third-party resources}
 ImageNet-1k pretrained weights for ResNet-34, EfficientNet-B4, and MiT-B2 as distributed with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (MIT license), and for ConvNeXt-Tiny and ConvNeXt-Small via \code{timm} (Apache-2.0);

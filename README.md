@@ -12,7 +12,7 @@ Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentatio
 
 ## Approach and results
 
-The work was done in seven versions, each changing a small number of factors and comparing against the previous best. Scores below are the official metric; "local" is fold 0 (800 validation images), "public" is the Kaggle public leaderboard (about 80% of the test set).
+The work was done in eight versions, each changing a small number of factors and comparing against the previous best. Scores below are the official metric; "local" is fold 0 (800 validation images), "public" is the Kaggle public leaderboard (about 80% of the test set).
 
 | Version | Focus | Outcome |
 | --- | --- | --- |
@@ -22,7 +22,8 @@ The work was done in seven versions, each changing a small number of factors and
 | v4 | Curriculum fine-tuning with real degraded test images (FDA, pseudo-labels); longer training; horizontal-flip TTA | degraded-image methods did not improve public; longer training and TTA did: public 0.6416 (S11) |
 | v5 | Other architectures (SegFormer-B2, U-Net + ConvNeXt-Tiny) and cross-architecture ensembles | public 0.6534 (S17) |
 | v6 | The three architectures on all five folds (15 models); ensemble weights and presence thresholds fitted on out-of-fold predictions | 5-fold leakage-free 0.7050, public 0.6667 (S19) |
-| v7 | Fold-0 members retrained with the same 40-epoch schedule; ConvNeXt-Small and 60-epoch ConvNeXt-Tiny on fold 0; upscaled multi-scale TTA | 5-fold leakage-free 0.7063, public 0.6672 (S20, current best); multi-scale TTA −0.010 to −0.025, not adopted |
+| v7 | Fold-0 members retrained with the same 40-epoch schedule; 60-epoch ConvNeXt-Tiny and ConvNeXt-Small on all five folds as a four-architecture ensemble (20 models); upscaled multi-scale TTA | 5-fold leakage-free 0.7174, public **0.6778** (S22, current best); multi-scale TTA −0.010 to −0.025, not adopted |
+| v8 | Online distillation of the three-architecture ensemble into one ConvNeXt-Tiny; ConvNeXt-Small trained 60 epochs (fold 0) | distillation −0.009 to −0.002 vs. the same model without KD, not adopted; ConvNeXt-Small 60 epochs 0.6903, the best single model |
 
 Changes that improved both local and public scores:
 
@@ -36,8 +37,9 @@ Changes that improved both local and public scores:
 | Cross-architecture ensemble (B4 + SegFormer + ConvNeXt) | +0.016 over the best single model |
 | Ensemble members on all five folds | +0.009 |
 | Ensemble weights and presence thresholds fitted on out-of-fold predictions | +0.004 |
+| Four architectures: 60-epoch ConvNeXt-Tiny and ConvNeXt-Small added (+0.011 on every fold, leakage-free) | +0.011 |
 
-Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, and upscaled multi-scale TTA. The current best submission (S20) is a 15-model ensemble (EfficientNet-B4, SegFormer-B2, ConvNeXt-Tiny, each on five folds, all trained 40 epochs) with hflip TTA and the class-presence filter. On fold 0, replacing ConvNeXt-Tiny by its 60-epoch version and adding ConvNeXt-Small raised the ensemble by +0.011; training these on the other folds is the next step. A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
+Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, upscaled multi-scale TTA, and teacher-ensemble distillation. The current best submission (S22) is a 20-model ensemble with hflip TTA and the class-presence filter: EfficientNet-B4 U-Net (40 epochs, weight 0.2), SegFormer-B2 (40 epochs, 0.1), ConvNeXt-Tiny U-Net (60 epochs, 0.4) and ConvNeXt-Small U-Net (40 epochs, 0.3), each on five folds, with weights and thresholds fitted on out-of-fold predictions (`configs/v7/ensemble_members_s2.json`, `configs/presence/v7s2_ens.json`). S23, the same models with equal weights and the single-model thresholds (public 0.6722), is the fallback that does not rely on the out-of-fold tuning. A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
 
 ## Repository structure
 
@@ -46,18 +48,18 @@ main.py                 # CLI: train / eval / predict / ensemble / submit / oof 
 configs/                # YAML configs with _base_ inheritance (one file per experiment)
   presence/             # fitted class-presence thresholds
   weather/              # synthetic-weather calibration (v3)
-  v4/, v5/              # fine-tuning and architecture experiments
+  v4/ ... v8/           # experiments per version; v7/ensemble_members_s2.json lists the final 20 models
 src/
   data/                 # datasets, memmap cache, fold split, augmentations, weather synthesis, FDA, curriculum sampler
   models/factory.py     # smp models (U-Net, U-Net++, SegFormer) with a common output dict, padding and TTA
-  losses/               # cross-entropy, per-image Lovász (all classes), presence BCE, consistency KL
-  engine/               # training loop, evaluation, OOF statistics, prediction, ensembles, pseudo-labels, submission
+  losses/               # cross-entropy, per-image Lovász (all classes), presence BCE, consistency / distillation KL
+  engine/               # training loop, evaluation, OOF statistics, ensemble tuning, distillation, prediction, submission
   postprocess/          # class-presence filtering
   utils/                # official metric, RLE encoding, plots, logging, seeding
   analysis/, eda/       # figure and report scripts
 kaggle/run_experiment.py  # Kaggle kernel entry: runs one experiment per T4 GPU
 scripts/package_kaggle.py # packages the code as a private Kaggle dataset and builds the kernel
-tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, v4/v5 components)
+tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, components of v4-v8)
 dev/                    # design documents, experiment logs and reports (Chinese)
 report/                 # LaTeX report (English)
 ```
@@ -93,7 +95,7 @@ Training was run on Kaggle (2× T4 per session, one experiment per GPU) via `scr
 ## Notes
 
 - Code and Kaggle datasets/kernels are kept private, as required by the competition rules.
-- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The recommended submissions (S20, S18) do not use test images.
+- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The recommended submissions (S22, S23) do not use test images.
 
 ## Documentation
 
@@ -103,4 +105,4 @@ Training was run on Kaggle (2× T4 per session, one experiment per GPU) via `scr
 | [dev/01_dataset.md](dev/01_dataset.md) | Dataset analysis and statistics |
 | [dev/02_experiment_log.md](dev/02_experiment_log.md) | Every experiment: change, motivation, result |
 | [dev/03_results_summary.md](dev/03_results_summary.md) | Summary of all versions and submissions |
-| `dev/eNN_implementation.md` / `dev/eNN_report.md` | Design and results of version N (e01–e07) |
+| `dev/eNN_implementation.md` / `dev/eNN_report.md` | Design and results of version N (e01–e08) |

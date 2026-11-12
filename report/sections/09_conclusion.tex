@@ -6,8 +6,9 @@
 We addressed 16-class segmentation of synthetic UAV images under a per-image metric and a test set that contains two unseen weather conditions.
 The analysis of the data and the metric led to full-resolution decoding, a per-image Lov\'asz loss over all classes, and a class-level presence filter, which together raised the fold-0 score of the baseline from 0.5542 to 0.6442.
 Longer training, horizontal-flip TTA, and an ensemble of three architecture families raised it further to 0.6850, and each of these steps was followed by a public-leaderboard gain of similar size.
-Training the three families on all five folds and fitting the ensemble weights and presence thresholds on out-of-fold predictions led to the final 15-model ensemble; after retraining the fold-0 members with the same 40-epoch schedule as the other folds, it reaches a leakage-free five-fold score of 0.7063 and a public score of 0.66723, without using test images.
-A 60-epoch schedule and a larger ConvNeXt encoder each improved single models on fold 0, and together raised the fold-0 ensemble by 0.011, which has yet to be confirmed on all folds.
+Training the families on all five folds and fitting the ensemble weights and presence thresholds on out-of-fold predictions led to a 15-model ensemble (leakage-free 0.7063, public 0.66723);
+adding a 60-epoch ConvNeXt-Tiny and a ConvNeXt-Small as a fourth family raised every fold by about 0.011, and the final 20-model ensemble reaches a leakage-free five-fold score of 0.7174 and a public score of 0.67780, without using test images.
+Distilling the ensemble into a single model did not improve the student in three settings.
 For Fog and Dust, neither calibrated synthetic weather, appearance transfer from real degraded test images, nor pseudo-labels improved the public score measurably, although they improved a synthetic validation set; synthetic validation therefore did not predict performance on the real unseen weather.
-The main limitations are the remaining gap on unseen weather (an estimated 0.14--0.17 below seen weather), presence thresholds fitted on three-model rather than 15-model ensembles, and a single training seed.
+The main limitations are the remaining gap on unseen weather (an estimated 0.14--0.17 below seen weather), presence thresholds fitted on four-model rather than 20-model ensembles, and a single training seed.
 \todo{Add the private score once available.}

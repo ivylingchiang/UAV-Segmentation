@@ -150,19 +150,21 @@ In round 7 we also evaluated ConvNeXt-Small (E12b) with the same decoder; it dif
 
 \subsection{Final Model: Cross-architecture Ensemble}
 \label{sec:final-model}
-\guide{Describes S20, the best public submission so far; update if the final submission changes.}
-The final model is a weighted softmax average of 15 models: three architecture families, each trained on all five folds,
+\guide{Describes S22, the best public submission; update if the final submission changes.}
+The final model (S22) is a weighted softmax average of 20 models: four architectures, each trained on all five folds,
 evaluated with horizontal-flip TTA and followed by the class-presence filter (\cref{sec:presence}):
 \begin{itemize}
-  \item U-Net with EfficientNet-B4, 40 epochs (weight 0.3);
-  \item SegFormer-B2, 40 epochs (weight 0.3);
-  \item U-Net with ConvNeXt-Tiny, 40 epochs (weight 0.4).
+  \item U-Net with EfficientNet-B4, 40 epochs (weight 0.2);
+  \item SegFormer-B2, 40 epochs (weight 0.1);
+  \item U-Net with ConvNeXt-Tiny, 60 epochs (weight 0.4);
+  \item U-Net with ConvNeXt-Small, 40 epochs (weight 0.3).
 \end{itemize}
-All 15 models are trained from scratch with the same 40-epoch schedule, and each architecture weight is divided equally among its five fold models.
-The architecture weights and the presence thresholds were selected on out-of-fold predictions, in which every training image is predicted by the three models that did not see it (\cref{sec:v6-results,sec:v7-results}).
-The ensemble totals about 384M parameters and requires 30 forward passes per image (15 models, two flips).
-The design follows two observations: averaging models of different families improved the score on fold 0 whereas averaging two models of the same family did not (\cref{sec:ensemble-results}),
-and extending each family to all folds improved the public score further (\cref{sec:v6-results}).
+All models are trained from scratch, and each architecture weight is divided equally among its five fold models.
+The architecture weights and the presence thresholds were selected on out-of-fold predictions, in which every training image is predicted by the four models that did not see it (\cref{sec:v6-results,sec:v7s2-results}).
+The ensemble totals about 650M parameters and requires 40 forward passes per image (20 models, two flips).
+The design follows three observations: averaging models of different families improved the score on fold 0 whereas averaging two models of the same family did not (\cref{sec:ensemble-results}),
+extending each family to all folds improved the public score further (\cref{sec:v6-results}),
+and stronger ConvNeXt members (longer schedule, larger encoder) improved the ensemble on every fold (\cref{sec:v7s2-results}).
 
 \paragraph{Presence head (evaluated, not adopted)}
 Because false-positive classes are the largest source of error of the baseline (\cref{sec:presence-errors}),
@@ -179,3 +181,11 @@ For each training crop to which fog or dust was applied, the teacher predicts on
 and the student, which sees the adverse version under identical geometric augmentation, is trained to match the teacher's class distribution (\cref{eq:consistency}).
 Clean samples do not contribute to this term.
 In our setting the constraint lowered the score under every condition (\cref{tab:aug-ablation}), so it is not part of the final model.
+
+\subsection{Teacher-ensemble Distillation (evaluated, not adopted)}
+\label{sec:distill}
+To test whether a single model can absorb part of the ensemble gain, E31 distills the three-architecture ensemble of S20 into a ConvNeXt-Tiny U-Net with the 40-epoch recipe.
+The teachers are the fold-$k$ members of the three families, so for the student of fold $k$ no teacher has seen the validation fold; this is checked when the teachers are loaded.
+The teachers are frozen and run online on the same augmented crop as the student (cached full-resolution soft labels would take about 30\,GB),
+their tempered softmax outputs are averaged with the ensemble weights (0.3 / 0.3 / 0.4), and the student adds a KL term to its loss (\cref{eq:kd}).
+No setting of the KD term improved the student (\cref{sec:distill-results}).

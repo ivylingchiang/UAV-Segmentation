@@ -6,8 +6,9 @@ Two properties make the task difficult: 20\% of the test images depict Fog and D
 and the per-image metric is sensitive to pixel-level detail and to spurious predictions of absent classes.
 In one-factor-at-a-time experiments with leakage-free grouped cross-validation, the largest gains come from changes that address the metric:
 a class-level presence filter fitted on out-of-fold predictions ($+0.057$ on the baseline) and a per-image Lov\'asz-Softmax loss over all classes ($+0.058$).
-Further gains that were confirmed on both local validation and the public leaderboard come from an EfficientNet-B4 U-Net with full-resolution output, longer training, horizontal-flip test-time augmentation, and an ensemble of three architectures (EfficientNet-B4 U-Net, SegFormer-B2, ConvNeXt-Tiny U-Net) trained on all five folds, whose weights and presence thresholds are fitted on out-of-fold predictions.
-The final 15-model ensemble reaches a leakage-free five-fold score of 0.7063 (fold 0 of the ResNet-34 baseline: 0.5542) and 0.66723 on the public leaderboard (baseline: 0.51930), without using test images.
-On fold 0, a 60-epoch schedule ($+0.015$) and a ConvNeXt-Small encoder ($+0.010$) improve single models further, whereas upscaled multi-scale test-time augmentation lowers the score.
+Further gains that were confirmed on both local validation and the public leaderboard come from an EfficientNet-B4 U-Net with full-resolution output, longer training, horizontal-flip test-time augmentation, and an ensemble of four architectures (EfficientNet-B4 U-Net, SegFormer-B2, and ConvNeXt-Tiny and ConvNeXt-Small U-Nets) trained on all five folds, whose weights and presence thresholds are fitted on out-of-fold predictions.
+The final 20-model ensemble reaches a leakage-free five-fold score of 0.7174 (fold 0 of the ResNet-34 baseline: 0.5542) and 0.67780 on the public leaderboard (baseline: 0.51930), without using test images;
+a 60-epoch ConvNeXt-Tiny and the larger ConvNeXt-Small encoder contribute $+0.011$ over the three-architecture ensemble on every fold.
+Distillation of the ensemble into a single ConvNeXt-Tiny did not improve it, and upscaled multi-scale test-time augmentation lowered the score.
 For the unseen weather, calibrated synthetic fog and dust, Fourier domain adaptation with real degraded test images, and pseudo-labels improved a synthetic validation set by up to $+0.056$, but none of them measurably improved the public score. \todo{private score}
 \end{abstract}
