@@ -4,8 +4,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# unet / unetplusplus decode to full resolution; segformer predicts at 1/4 and upsamples (v5, E10)
-ARCHS = {"unet": smp.Unet, "unetplusplus": smp.UnetPlusPlus, "segformer": smp.Segformer}
+# unet / unetplusplus decode to full resolution; segformer predicts at 1/4 and upsamples (v5, E10);
+# dpt reassembles the tokens of a timm ViT (patch 16) at strides 4-32 and fuses them (v9, E50)
+ARCHS = {"unet": smp.Unet, "unetplusplus": smp.UnetPlusPlus, "segformer": smp.Segformer, "dpt": smp.DPT}
 
 
 class SegModel(nn.Module):
@@ -46,6 +47,9 @@ def build_model(cfg) -> SegModel:
     aux = {"classes": m.num_classes, "pooling": "avg", "dropout": 0.2, "activation": None} if presence else None
     net = ARCHS[m.name](encoder_name=m.encoder, encoder_weights=m.pretrained, classes=m.num_classes,
                         aux_params=aux)
+    if m.get("grad_checkpointing", False):
+        # v9: recompute encoder activations in backward to fit large timm encoders in memory
+        net.encoder.model.set_grad_checkpointing(True)
     return SegModel(net, presence)
 
 

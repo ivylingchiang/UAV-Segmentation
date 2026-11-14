@@ -1,0 +1,6 @@
+# E53 (v9, optional): E50 with the DINOv3 ViT-H+/16 encoder (0.84B); only if E50 beats the ConvNeXt
+# runs and fits in 24 GB with gradient checkpointing.
+_base_: e50_dpt_vitl_dinov3.yaml
+exp_name: e53_dpt_vithp_dinov3
+model:
+  encoder: tu-vit_huge_plus_patch16_dinov3.lvd1689m

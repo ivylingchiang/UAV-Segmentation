@@ -1,0 +1,111 @@
+# e09 實作文件（第 9 版）：DINOv3 encoder（lab A5000）
+
+> 文件建立日期：2026-11-14（規劃）
+> 前一版：[e08_implementation.md](e08_implementation.md)、[e08_report.md](e08_report.md)；最佳提交 S22（public 0.67780，五折無洩漏 0.7174，e07_report.md §8）
+> 結果：e09_report.md（尚未建立）
+
+---
+
+## 1. 動機
+
+| 項目 | 依據 |
+| --- | --- |
+| 目前的 SOTA | 通用語意分割的最佳結果來自 foundation model encoder 加 mask decoder：DINOv3 ViT-7B + Mask2Former 在 ADE20K 為 63.0 mIoU（arXiv 2508.10104）。第 7 版也顯示 encoder 越大越好（Tiny → Small 五個 fold 平均 +0.0094） |
+| 完整的 SOTA 不能直接用 | ViT-7B 只有權重就約 14 GB（fp16），24 GB 無法 fine-tune；Mask2Former 輸出 1/4 解析度，而 GT 縮到 1/4 再放大的上限只有約 0.738（00_implementation_plan.md §0.1.2 第 3 點）；類別定義不同，必須重新 fine-tune |
+| 可以用的部分 | DINOv3 的 ViT-L / ViT-H+ 與由 ViT-7B 蒸餾出的 ConvNeXt（Tiny – Large）權重，timm 1.0.30 都有（`*.dinov3_lvd1689m`），接上全解析度輸出的 decoder 即可 |
+| 為什麼用 lab 機器 | Kaggle 的 T4 只有 16 GB、session 最多 12 小時，ViT-L 與 ConvNeXt-Large 都很吃緊；lab 的 RTX A5000 有 24 GB、支援 bf16、沒有每週額度。Kaggle 的額度繼續用於 Small 60 的五折（e08_implementation.md §6） |
+
+---
+
+## 2. 實驗
+
+所有實驗都在 fold 0、同一切分與 seed，loss（CE + 0.5 per-image Lovász）、資料增強、EMA、cosine schedule 都與 E12a / E12b 相同，60 epochs。比較對象：Tiny 60（0.6827）、Small 60（0.6903，目前最強的單一模型）、fold 0 的四架構 ensemble（過濾後 0.7018）。
+
+| ID | 模型 | encoder 權重 | 參數 | 改動 | 用途 | 順序 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **E50** | DPT | DINOv3 ViT-L/16 | 343M | encoder LR × 0.1、bf16、gradient checkpointing | 最接近 SOTA、能放進 24 GB 的模型 | 1 |
+| **E51** | UNet | DINOv3 ConvNeXt-Large | 203M | bf16 | 全解析度 decoder 的最大 encoder | 2 |
+| **E52** | UNet | DINOv3 ConvNeXt-Small | 約 54M | bf16 | 與 Small 60（in12k 權重）只差預訓練權重，分離「權重」與「模型大小」的效果 | 3 |
+| E53（選做） | DPT | DINOv3 ViT-H+/16 | 886M | 同 E50 | 只有 E50 超過 ConvNeXt 且放得進 24 GB 時才做 | 4 |
+
+設定檔：`configs/v9/e50_dpt_vitl_dinov3.yaml`、`e51_unet_convnext_large_dinov3.yaml`、`e52_unet_convnext_small_dinov3.yaml`、`e53_dpt_vithp_dinov3.yaml`。
+
+### 2.1 E50：DPT + DINOv3 ViT-L
+
+- DPT（smp 0.5 的 `smp.DPT`）把 ViT 第 5、12、18、24 層的 token 重組為 stride 4、8、16、32 的特徵，再由粗到細融合，最後上採樣到原尺寸。ViT 的 patch 是 16，最細的資訊來自 stride 16 的 token 加上反卷積，能否保住 1 – 4 px 的碎片是這個實驗的主要問題。
+- DINOv3 使用 RoPE 位置編碼，不需要固定輸入尺寸：訓練時 512 × 512 的 crop（1024 個 token），驗證時整張 608 × 800（1900 個 token）。本機已確認輸出為全解析度（`tests/test_v9.py`）。
+- encoder 的學習率為 decoder 的 0.1 倍（3 × 10⁻⁵），是 ViT fine-tune 的常見設定；layer-wise LR decay 不做。
+- bf16 autocast（A5000 是 Ampere，不需要 loss scaling）；encoder 使用 gradient checkpointing。若 batch 8 仍放不下，改為 batch 4（學習率不變），並在報告中註明。
+
+### 2.2 E51、E52：UNet + DINOv3 ConvNeXt
+
+- 與 E12a / E12b 相同的 UNet decoder，只換 encoder 名稱。ConvNeXt 沒有 stride 2 的特徵，與 E12a 相同。
+- DINOv3 的 ConvNeXt 權重沒有在 ImageNet 上做監督式 fine-tune（`lvd1689m` 為自監督預訓練加蒸餾），與目前的 `in12k_ft_in1k` 不同；E52 用來確認這個差別本身的效果。
+
+---
+
+## 3. 執行環境（lab A5000）
+
+| 項目 | 內容 |
+| --- | --- |
+| 機器 | `ssh lab-gpu`（帳號 labuser），1 張 RTX A5000 24 GB、16 核心、31 GB RAM；與其他實驗室成員共用 |
+| 規則 | 只使用 `~/uav-seg` 底下的檔案；不使用 sudo、不更動系統環境 |
+| Python 環境 | `~/uav-seg/.venv`（系統 Python 3.10 建立的 venv）：torch 2.11（cu128）、smp 0.5.0、timm 1.0.30、albumentations 2.0.8 |
+| 資料 | 由本機 rsync 到 `~/uav-seg/datasets/UAV_dataset`（3.6 GB）；第一次執行時建立 memmap 快取 |
+| 程式 | 由本機 rsync（不含 `outputs/`、`datasets/`、`.venv/`）；commit 後同步，log 中記錄 commit |
+| 執行 | `nohup .venv/bin/python main.py train --config <cfg> --fold 0 --set data.cache_dir=<cache>`，一次一個 run；開始前以 `nvidia-smi` 確認沒有其他人使用 GPU |
+| 結果 | `~/uav-seg/outputs/<exp>/fold0/`，完成後 rsync 回本機 `outputs/lab/` |
+
+### 3.1 目前的問題（2026-11-14）
+
+GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit` 回傳 999（`CUDA_ERROR_UNKNOWN`），PyTorch 因此看不到 GPU。這是系統層級的問題，與 labuser 的 venv 無關（直接以 `libcuda.so.1` 測試也是同樣結果）。機器已開機 41 天；常見的原因是 `nvidia_uvm` 模組的狀態異常，需要管理員重新載入模組或重新開機，無法在不使用 sudo 的情況下處理。
+
+在 GPU 恢復之前：
+
+- 可以先做不需要 GPU 的準備：同步程式、建立資料快取、下載 DINOv3 權重到 labuser 的快取目錄。
+- E52（ConvNeXt-Small，約 54M）可以改在 Kaggle 的 T4 上執行；E50、E51 需要 24 GB，等 lab GPU 恢復。
+
+---
+
+## 4. 時間估計
+
+需要以冒煙測試（1 個 epoch）實測。以參數量與 token 數粗估（A5000 的 bf16 約為 T4 fp16 的 2 – 3 倍）：
+
+| 實驗 | 每個 epoch（估計） | 60 epochs |
+| --- | --- | --- |
+| E50（ViT-L，含 gradient checkpointing） | 6 – 10 分鐘 | 6 – 10 小時 |
+| E51（ConvNeXt-Large） | 5 – 8 分鐘 | 5 – 8 小時 |
+| E52（ConvNeXt-Small） | 2 – 3 分鐘 | 2 – 3 小時 |
+
+lab 機器一次只跑一個 run，三個實驗依序約 1 – 1.5 天。若 E50 的 epoch 超過 15 分鐘，改為 40 epochs 先比較。
+
+---
+
+## 5. 判斷與後續
+
+| 結果 | 下一步 |
+| --- | --- |
+| E50 或 E51 比 Small 60（0.6903）高超過 0.005 | 在 fold 0 上加入四架構 ensemble 比較（`arms`）；若 ensemble 也增加，再決定五折的訓練方式（lab 一次一個 fold，或在 Kaggle 上以較小的 batch） |
+| E52 比 Small 60 高超過 0.005 | DINOv3 權重本身有效：Kaggle 上的 Small 60 五折改用 DINOv3 權重 |
+| 都沒有超過 | 以 negative result 寫入報告；最終提交維持 S22 的架構 |
+
+五折訓練需要 4 個 fold 的額外時間（E50 約 1 – 2 天），12/4 前要決定是否放入最終 ensemble（03_results_summary.md 的每週規劃）。
+
+---
+
+## 6. 程式變更
+
+| 檔案 | 變更 |
+| --- | --- |
+| `src/models/factory.py` | `ARCHS` 加入 `dpt`（`smp.DPT`）；`model.grad_checkpointing: true` 時對 timm encoder 開啟 gradient checkpointing |
+| `src/engine/common.py` | `autocast`：`train.amp: bf16` 時使用 bfloat16 |
+| `src/engine/train.py` | 只有 fp16（`train.amp: true`）時使用 GradScaler |
+| `configs/base.yaml` | `model.grad_checkpointing: false`；`train.amp` 的說明 |
+| `configs/v9/*.yaml`（新增） | §2 的四個實驗 |
+| `tests/test_v9.py`（新增） | 設定檔只改 encoder；DPT（ViT）與 UNet（ConvNeXt）在 600 × 800 上輸出全解析度；bf16 不使用 GradScaler |
+
+---
+
+## 7. 授權
+
+DINOv3 的權重使用 Meta 的 DINOv3 License，不是 OSI 認可的授權（00_implementation_plan.md §12.7 記錄的規則要求 OSI 授權）。依使用者決定先使用；報告的附錄（Third-party resources）要列出權重來源與授權。若最後不能使用，替代方案是 Apache-2.0 的 ImageNet-22k ConvNeXt 權重（`convnext_*.fb_in22k_ft_in1k`）。
