@@ -56,28 +56,25 @@
 | 執行 | `nohup .venv/bin/python main.py train --config <cfg> --fold 0 --set data.cache_dir=<cache>`，一次一個 run；開始前以 `nvidia-smi` 確認沒有其他人使用 GPU |
 | 結果 | `~/uav-seg/outputs/<exp>/fold0/`，完成後 rsync 回本機 `outputs/lab/` |
 
-### 3.1 目前的問題（2026-11-14）
+### 3.1 CUDA 初始化失敗（2026-11-14，已恢復）
 
 GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit` 回傳 999（`CUDA_ERROR_UNKNOWN`），PyTorch 因此看不到 GPU。這是系統層級的問題，與 ivy2 的 venv 無關（直接以 `libcuda.so.1` 測試也是同樣結果）。機器已開機 41 天；常見的原因是 `nvidia_uvm` 模組的狀態異常，需要管理員重新載入模組或重新開機，無法在不使用 sudo 的情況下處理。
 
-在 GPU 恢復之前：
-
-- 可以先做不需要 GPU 的準備：同步程式、建立資料快取、下載 DINOv3 權重到 ivy2 的快取目錄。
-- E52（ConvNeXt-Small，約 54M）可以改在 Kaggle 的 T4 上執行；E50、E51 需要 24 GB，等 lab GPU 恢復。
+同日 16:40 再測試時 `cuInit` 回傳 0，PyTorch 可以使用 GPU（原因不明，沒有做任何系統操作）。之後每次開始 run 前仍先以 `cuInit` 與 `nvidia-smi` 確認。
 
 ---
 
 ## 4. 時間估計
 
-需要以冒煙測試（1 個 epoch）實測。以參數量與 token 數粗估（A5000 的 bf16 約為 T4 fp16 的 2 – 3 倍）：
+冒煙測試（batch 8、512 × 512、bf16，隨機輸入，2026-11-14）：
 
-| 實驗 | 每個 epoch（估計） | 60 epochs |
-| --- | --- | --- |
-| E50（ViT-L，含 gradient checkpointing） | 6 – 10 分鐘 | 6 – 10 小時 |
-| E51（ConvNeXt-Large） | 5 – 8 分鐘 | 5 – 8 小時 |
-| E52（ConvNeXt-Small） | 2 – 3 分鐘 | 2 – 3 小時 |
+| 實驗 | 每步 | 記憶體峰值 | 訓練一個 epoch（400 步） | 60 epochs（含驗證，估計） |
+| --- | --- | --- | --- | --- |
+| E50（ViT-L，gradient checkpointing） | 0.72 秒（實際訓練約 0.83 秒） | 9.5 GB | 約 5.5 分鐘 | 約 6.5 小時 |
+| E51（ConvNeXt-Large） | 0.31 秒 | 12.3 GB | 約 2 分鐘 | 約 3 小時 |
+| E52（ConvNeXt-Small） | — | — | — | 約 1.5 小時 |
 
-lab 機器一次只跑一個 run，三個實驗依序約 1 – 1.5 天。若 E50 的 epoch 超過 15 分鐘，改為 40 epochs 先比較。
+三個實驗以 `~/uav-seg/run_queue.sh` 依序執行（11/14 16:42 開始，log 在 `~/uav-seg/logs/`），預計 11/15 清晨完成。
 
 ---
 
