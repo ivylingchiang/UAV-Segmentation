@@ -14,10 +14,10 @@ def get_device() -> torch.device:
     return torch.device("cpu")
 
 
-def autocast(device: torch.device, enabled: bool):
-    """fp16 autocast on CUDA only; MPS and CPU run in fp32 for numerical safety."""
+def autocast(device: torch.device, enabled):
+    """fp16 autocast on CUDA only (bf16 with train.amp: bf16, v9); MPS and CPU run in fp32 for numerical safety."""
     if enabled and device.type == "cuda":
-        return torch.autocast("cuda", dtype=torch.float16)
+        return torch.autocast("cuda", dtype=torch.bfloat16 if enabled == "bf16" else torch.float16)
     return contextlib.nullcontext()
 
 

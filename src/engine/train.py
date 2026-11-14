@@ -172,7 +172,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
     criterion = build_loss(cfg)
     optimizer = build_optimizer(cfg, model)
     scheduler = build_scheduler(cfg, optimizer, len(train_loader))
-    use_scaler = cfg.train.amp and device.type == "cuda"
+    use_scaler = cfg.train.amp is True and device.type == "cuda"     # bf16 (v9) needs no loss scaling
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
     start_epoch, best = 1, -1.0

@@ -31,6 +31,7 @@ model:
   pretrained: imagenet
   num_classes: 16
   presence_head: false                # v2 (E44): 16-way presence classifier on the deepest encoder feature
+  grad_checkpointing: false           # v9: recompute timm encoder activations in backward (large DINOv3 encoders)
 
 loss:
   ce: 1.0
@@ -44,7 +45,7 @@ train:
   weight_decay: 1.0e-4
   warmup_epochs: 1
   scheduler: cosine
-  amp: true                           # used on CUDA only; MPS/CPU train in fp32
+  amp: true                           # used on CUDA only; MPS/CPU train in fp32; "bf16" for bfloat16 (v9)
   ema_decay: 0.999
   grad_clip: 1.0
   consistency: null                   # v3 (E25): {weight, t, warmup_epochs}; clean-to-adverse KL with the EMA teacher
