@@ -617,6 +617,27 @@ E31 在整個訓練過程中都落後對照組；第 1 個 epoch 的 KD 項約�
 - 額度：c28 5.33、c29 5.08、c30 3.94、c31 2.61 小時，合計 17.0 小時。
 - 細節：e08_report.md §5。
 
+### 5.10 第 9 版：DINOv3 encoder（lab A5000，fold 0；E50 五折進行中）
+
+**改動**：encoder 換成 DINOv3 的權重（timm `*.dinov3_lvd1689m`），在 lab 的 RTX A5000 上以 bf16 訓練 60 epochs。E50 是 DPT + ViT-L/16，encoder 學習率 × 0.1，加 gradient checkpointing。E51 是 UNet + ConvNeXt-L。E52 是 UNet + ConvNeXt-S，與 Small 60 只差在權重。其他設定都與 Small 60 相同（e09_implementation.md §2）。
+
+**原因**：目前的 SOTA 是 foundation model encoder。第 7、8 版顯示 encoder 越大越好，但 Kaggle 的 T4 放不下 ViT-L。
+
+| 模型 | fold 0 | vs Small 60（0.6903） | 誤報 / 張 | 漏報 / 張 | fold 1 |
+| --- | --- | --- | --- | --- | --- |
+| **E50** DPT + ViT-L | **0.7223** | **+0.0320** | 0.08 | 0.92 | **0.7373**（Small 60 0.7114，+0.0259） |
+| E51 UNet + ConvNeXt-L | 0.6811 | −0.0092 | 0.27 | 1.10 | — |
+| E52 UNet + ConvNeXt-S | 0.6748 | −0.0155 | 0.23 | 1.14 | — |
+
+**結果**：
+- E50 單一模型就比 fold 0 的 S24 ensemble（0.7057）高 +0.0166。誤報與漏報都明顯減少。
+- DINOv3 的 ConvNeXt 權重接 UNet 比監督式 fine-tune 過的權重差（E52 −0.0155）。模型加大到 Large 也補不回來。
+- E50 加 hflip TTA 是 0.7238，再加 `v7s2_ens.json` 門檻是 0.7252（門檻有洩漏）。
+- 提交：S26（E50 fold 0）public **0.69988**，比 S24 高 +0.0158，是目前最佳。S27（E51 fold 0）是 0.65528。
+- E50 的 fold 2 – 4 在 lab 上依序訓練，預計 11/16 清晨完成。
+- 時間（lab，不占 Kaggle 額度）：E50 每個 fold 6.45 小時，E51 3.3 小時，E52 1.8 小時。
+- 細節：e09_report.md。
+
 ---
 
 ## 6. 圖表
@@ -693,6 +714,7 @@ E31 在整個訓練過程中都落後對照組；第 1 個 epoch 的 KD 項約�
 | teacher ensemble 蒸餾能否讓單一模型變好？ | 原始規劃的 Layer 4；報告中的比較 | E31（fold 0，v8-c26） | **完成：不能**。α = 1、T = 2 時 −0.0091；減弱 KD 並加 warmup（E31b、E31c）為 −0.0015 / −0.0021，在雜訊內（§5.8） |
 | 更大的 encoder 與更長的訓練能否在同一個模型中疊加？ | 決定下一批成員 | Small 60 epochs（fold 0，v8-c26） | **完成：可以**，0.6903（§5.8） |
 | Small 60 放進 ensemble 後能否超過 S22？取代 Small 40 還是加為第五個架構較好？ | 決定最終提交 | Small 60 fold 1 – 4（v8-c28、c29）；swap / add 兩種 ensemble（v8-c30、c31） | **完成：能**，兩種都是五折 0.7227（+0.0053），無法區分；S24 public 0.68404、S25 0.68377（§5.9） |
+| foundation model encoder（DINOv3）能否超過 ConvNeXt？哪一種 encoder 與 decoder 的組合有效？ | 目前的 SOTA；Kaggle 放不下 ViT-L | E50 – E52（lab A5000，fold 0） | **完成：ViT-L + DPT 有效**（fold 0 +0.0320、fold 1 +0.0259；S26 public 0.69988）；DINOv3 ConvNeXt + UNet 比監督式權重差（§5.10） |
 
 ---
 
@@ -720,6 +742,7 @@ E31 在整個訓練過程中都落後對照組；第 1 個 epoch 的 KD 項約�
 | 2026-11-11 | 第 7 版第二階段完成：Small 40 fold 3–4（五折平均 +0.0094）；四架構 ensemble 五折 0.7174（+0.0111）；S22 public **0.67780（目前最佳）**、S23 0.67223（§5.7、e07_report.md §8） |
 | 2026-11-11 | 第 8 版：E31b、E31c（減弱 KD + warmup）−0.0015 / −0.0021，蒸餾沒有讓單一模型變好（§5.8、e08_report.md §2.3） |
 | 2026-11-15 | 第 8 版：Small 60 fold 1 – 4（五折平均 0.7091）；swap / add 兩種 ensemble 都是五折 0.7227（+0.0053）；S24 public **0.68404（目前最佳）**、S25 0.68377（§5.9、e08_report.md §5） |
+| 2026-11-15 | 第 9 版（lab A5000）：E50 DPT + DINOv3 ViT-L fold 0 0.7223（+0.0320）、fold 1 0.7373；E51 0.6811、E52 0.6748；S26（E50 fold 0）public **0.69988（目前最佳）**、S27 0.65528（§5.10、e09_report.md） |
 | 2026-10-26 | E10、E12a 各微調 10 epochs（0.6462、0.6641）；S17 public 0.65336（目前最佳）；各文件中「目前最高」的敘述改為註明時間；新增 03_results_summary.md |
 | 2026-10-26 | 第 5 版：E10 SegFormer-B2 0.6422、E12a ConvNeXt-Tiny 0.6572；跨架構 ensemble fold 0 0.6810；S14 0.63326、**S15 0.64927（目前最佳）**、S16 0.64820（e05_report.md） |
 | 2026-10-26 | S10（五折 F0）public 0.63795；E40 五折 hflip TTA（§5.3）與 S11 public 0.64159（目前最佳）；F0-20（0.6473）、E08-40ep（0.6491）fold 0 完成（§5.4）；修正 v4 sampler 的描述（實作為 `CurriculumSampler`，以 sampler 傳遞進度 t）；S12 0.62620、S13 0.63324（單一模型最高） |

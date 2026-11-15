@@ -1,8 +1,8 @@
 # e09 實作文件（第 9 版）：DINOv3 encoder（lab A5000）
 
-> 文件建立日期：2026-11-14（規劃）
+> 文件建立日期：2026-11-14（規劃）；2026-11-15 加入實際時間與 fold 0 的結果（§4、§5）
 > 前一版：[e08_implementation.md](e08_implementation.md)、[e08_report.md](e08_report.md)；最佳提交 S22（public 0.67780，五折無洩漏 0.7174，e07_report.md §8）
-> 結果：e09_report.md（尚未建立）
+> 結果：[e09_report.md](e09_report.md)；lab 機器上的目錄、腳本與操作流程：[e09_lab_a5000.md](e09_lab_a5000.md)
 
 ---
 
@@ -74,7 +74,15 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | E51（ConvNeXt-Large） | 0.31 秒 | 12.3 GB | 約 2 分鐘 | 約 3 小時 |
 | E52（ConvNeXt-Small） | — | — | — | 約 1.5 小時 |
 
-三個實驗以 `~/uav-seg/run_queue.sh` 依序執行（11/14 16:42 開始，log 在 `~/uav-seg/logs/`），預計 11/15 清晨完成。
+三個實驗以 `~/uav-seg/run_queue.sh` 依序執行（11/14 16:42 開始，log 在 `~/uav-seg/logs/`）。實際時間如下：
+
+| 實驗 | 開始 | 結束 | 時間 |
+| --- | --- | --- | --- |
+| E50 fold 0 | 11/14 16:42 | 11/14 23:09 | 6.45 小時（每個 epoch 約 380 秒） |
+| E51 fold 0 | 11/14 23:09 | 11/15 02:25 | 3.3 小時（每個 epoch 約 185 秒） |
+| E52 fold 0 | 11/15 02:25 | 11/15 04:15 | 1.8 小時 |
+| E50 fold 1 | 11/15 04:16 | 11/15 10:44 | 6.45 小時 |
+| E50 fold 2 – 4 | 11/15 10:44 | 預計 11/16 06:00 前後 | `run_queue2.sh`（e09_lab_a5000.md §4.2） |
 
 ---
 
@@ -87,6 +95,8 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | 都沒有超過 | 以 negative result 寫入報告；最終提交維持 S22 的架構 |
 
 五折訓練需要 4 個 fold 的額外時間（E50 約 1 – 2 天），12/4 前要決定是否放入最終 ensemble（03_results_summary.md 的每週規劃）。
+
+**fold 0 的結果（2026-11-15，e09_report.md）**：E50 0.7223（+0.0320），符合第一列，所以 E50 的 fold 1 – 4 排在 lab 上依序訓練。E51 是 0.6811，E52 是 0.6748，都比 Small 60 低，符合第三列；E51、E52 不做五折，Kaggle 上的 Small 60 也維持原本的權重。E53 的條件已經成立，等 E50 五折完成後，先做冒煙測試。
 
 ---
 

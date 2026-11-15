@@ -1,6 +1,6 @@
-# 03 結果總覽（第 1–8 版）
+# 03 結果總覽（第 1–9 版）
 
-> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）
+> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）；同日加入第 9 版 DINOv3 encoder 的 fold 0 結果（S26、S27）
 > 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
 > 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
 
@@ -28,6 +28,7 @@
 | 第 7 版（第一階段） | 更大的 encoder、更長的訓練；fold 0 統一 | E12b ConvNeXt-Small；E12a-60ep；fold 0 改為 40 epochs 並重調 ensemble；fold 0 的 ensemble 比較 | E12b +0.0104、60 epochs +0.0150；S20 public **0.66723**；放大的 TTA 無效 | [e07_implementation](e07_implementation.md) / [e07_report](e07_report.md) |
 | 第 7 版（第二階段） | 兩個改動擴展到五折；四架構 ensemble | E12a-60ep fold 1–4；E12b fold 1–4；四架構 OOF 重調（c25） | 60 epochs 五折平均 +0.0126；E12b 五折平均 +0.0094；五折 0.7174（+0.0111）；S22 public **0.67780** | 同上（e07_report §8） |
 | 第 8 版 | 蒸餾；更大 + 更長 | E31 teacher ensemble → ConvNeXt-Tiny student；ConvNeXt-Small 60 epochs；Small 60 五折與 ensemble（swap / add） | E31 −0.0091；減弱 KD 的 E31b / E31c −0.0015 / −0.0021（雜訊內）；Small 60 五折平均 0.7091（單一模型最高）；ensemble 五折 0.7227（+0.0053）；S24 public **0.68404** | [e08_implementation](e08_implementation.md) / [e08_report](e08_report.md) |
+| 第 9 版 | DINOv3 encoder（lab A5000） | E50 DPT + ViT-L/16；E51 UNet + ConvNeXt-L；E52 UNet + ConvNeXt-S；E50 五折（進行中） | E50 fold 0 0.7223（+0.0320）、fold 1 0.7373；E51 / E52 比 Small 60 低；S26（E50 fold 0 單一模型）public **0.69988** | [e09_implementation](e09_implementation.md) / [e09_report](e09_report.md) / [e09_lab_a5000](e09_lab_a5000.md) |
 
 ---
 
@@ -61,12 +62,14 @@
 | S21 | S20 的模型、S19 的權重與門檻 | — | 0.66712 | 否 |
 | S22 | 四個架構（B4、SegFormer、Tiny 60、Small 40）× 五折（20 個模型）、OOF 權重（0.2 / 0.1 / 0.4 / 0.3）與門檻 | 五折 0.7174 | 0.67780 | 否 |
 | S23 | S22 的模型、等權重、舊門檻 | 五折 0.7142 | 0.67223 | 否 |
-| **S24** | swap：B4、SegFormer、Tiny 60、Small 60 × 五折（20 個模型）、OOF 權重（0.2 / 0.1 / 0.3 / 0.4）與門檻 | **五折 0.7227** | **0.68404** | 否 |
+| S24 | swap：B4、SegFormer、Tiny 60、Small 60 × 五折（20 個模型）、OOF 權重（0.2 / 0.1 / 0.3 / 0.4）與門檻 | 五折 0.7227 | 0.68404 | 否 |
 | S25 | add：S22 的四個架構 + Small 60（25 個模型）、OOF 權重（0.2 / 0 / 0.2 / 0.2 / 0.4，格點 0.2）與門檻 | 五折 0.7227 | 0.68377 | 否 |
+| **S26** | E50（DPT + DINOv3 ViT-L）fold 0 單一模型 + TTA + v7s2_ens 門檻（lab A5000） | 0.7252（門檻有洩漏） | **0.69988** | 否 |
+| S27 | E51（UNet + DINOv3 ConvNeXt-L）fold 0 單一模型 + TTA + v7s2_ens 門檻（lab A5000） | 0.6811（原始） | 0.65528 | 否 |
 
 ![Submissions](figures/e05/submissions.png)
 
-> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18–S25 尚未加入。
+> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18–S27 尚未加入。S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。
 
 ---
 
@@ -147,10 +150,10 @@
 
 | 選擇 | 提交 | Public | 理由 |
 | --- | --- | --- | --- |
-| 1 | **S24** | 0.68404 | public 最高；本地五折無洩漏估計最高（0.7227，與 S25 相同）；未使用 test 影像 |
-| 2 | **S25** | 0.68377 | 本地與 public 都與 S24 相近，但成員不同（多 Small 40、SegFormer 權重 0、格點 0.2），兩者的錯誤不完全相同；未使用 test 影像 |
+| 1 | **S26** | 0.69988 | public 最高；只用了 E50 fold 0 一個模型，fold 0、fold 1 都比 S24 的 ensemble 高；未使用 test 影像 |
+| 2 | **S24** | 0.68404 | 五折無洩漏估計 0.7227；成員（CNN 與 SegFormer 的 ensemble）與 S26 的 ViT-L 不同，兩者的錯誤不完全相同；未使用 test 影像 |
 
-S22（0.67780）、S23（0.67223）在本地與 public 都低於 S24、S25，不再列為選擇。（2026-11-15 以前的建議為 S22、S23。）
+E50 的五折完成後（預計 11/16），S26 會由 E50 的五折平均，或 E50 加入 ensemble 的版本取代。（11/15 以前的建議為 S24、S25；11/11 以前為 S22、S23。）
 
 使用 test 影像的提交（S8、S9）不列入。最終提交需要在 Kaggle 網頁上手動選定。
 
@@ -160,7 +163,9 @@ S22（0.67780）、S23（0.67223）在本地與 public 都低於 S24、S25，不
 
 第 6 版列出的「fold 0 以 40 epochs 重訓並重調」已在第 7 版第一階段完成（S20）。第一階段共用 9.55 小時額度（e07_implementation.md §3）。
 
-**2026-11-15 的狀態**：v8-c28 – c31 完成（Small 60 fold 1 – 4、swap / add 兩種 ensemble，共 17.0 小時，e08_report.md §5）；S24 public **0.68404（目前最佳）**、S25 0.68377。本週額度約剩 13 小時（11/21 重置）。待辦：LaTeX 報告與 README 的最佳提交改為 S24。
+**2026-11-15 的狀態（第 9 版）**：lab A5000 上完成 E50、E51、E52 的 fold 0 與 E50 的 fold 1（e09_report.md）；S26 public **0.69988（目前最佳）**。E50 fold 2 – 4 進行中，預計 11/16 清晨完成；之後做 E50 的五折平均與 OOF 門檻，並試著把 E50 加入 S24 的 ensemble。lab 的訓練不占 Kaggle 額度。
+
+**2026-11-15 的狀態（第 8 版）**：v8-c28 – c31 完成（Small 60 fold 1 – 4、swap / add 兩種 ensemble，共 17.0 小時，e08_report.md §5）；S24 public 0.68404、S25 0.68377。本週額度約剩 13 小時（11/21 重置）。待辦：LaTeX 報告與 README 的最佳提交改為 S24。
 
 **2026-11-11 的狀態**：第 7 版第二階段（c21–c25）與 v8-c26 完成；S22 public 0.67780。v8-c27（E31b、E31c）完成，蒸餾沒有讓單一模型變好。本週額度剩約 0.6 小時（11/14 08:00 重置）。下週額度：Small 60 fold 1–4（約 21 小時）。
 
@@ -183,7 +188,7 @@ S22（0.67780）、S23（0.67223）在本地與 public 都低於 S24、S25，不
 | [00_implementation_plan.md](00_implementation_plan.md) | 整體規劃、related work、實驗清單（含 §0.x 依結果的修正） | 規劃文件；部分方向已依結果修正 |
 | [01_dataset.md](01_dataset.md) | 資料集分析與統計 | 完成 |
 | [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
-| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S25 |
-| e01–e08 `_implementation.md` | 各版本的設計與實作 | 第 1–8 版（第 7 版含第二階段） |
-| e01–e08 `_report.md` | 各版本的結果與分析 | 第 1–8 版（第 8 版含 Small 60 五折與 ensemble） |
+| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S27 |
+| e01–e09 `_implementation.md` | 各版本的設計與實作 | 第 1–9 版（第 7 版含第二階段）；第 9 版另有 [e09_lab_a5000.md](e09_lab_a5000.md)（lab 的腳本與流程） |
+| e01–e09 `_report.md` | 各版本的結果與分析 | 第 1–9 版（第 9 版為 fold 0 與 E50 fold 1，五折進行中） |
 | `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | 第 6、7 版沒有圖 |
