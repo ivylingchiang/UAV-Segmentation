@@ -1,7 +1,7 @@
 # e09 實作文件（第 9 版）：DINOv3 encoder（lab A5000）
 
 > 文件建立日期：2026-11-14（規劃）；2026-11-15 加入實際時間與 fold 0 的結果（§4、§5）
-> 前一版：[e08_implementation.md](e08_implementation.md)、[e08_report.md](e08_report.md)；最佳提交 S22（public 0.67780，五折無洩漏 0.7174，e07_report.md §8）
+> 前一版：[e08_implementation.md](e08_implementation.md)、[e08_report.md](e08_report.md)；規劃時（11/14）的最佳提交為 S22（public 0.67780，五折無洩漏 0.7174，e07_report.md §8），11/15 由第 8 版的 S24（public 0.68404，五折 0.7227，e08_report.md §5）取代
 > 結果：[e09_report.md](e09_report.md)；lab 機器上的目錄、腳本與操作流程：[e09_lab_a5000.md](e09_lab_a5000.md)
 
 ---
@@ -19,7 +19,7 @@
 
 ## 2. 實驗
 
-所有實驗都在 fold 0、同一切分與 seed，loss（CE + 0.5 per-image Lovász）、資料增強、EMA、cosine schedule 都與 E12a / E12b 相同，60 epochs。比較對象：Tiny 60（0.6827）、Small 60（0.6903，目前最強的單一模型）、fold 0 的四架構 ensemble（過濾後 0.7018）。
+所有實驗都在 fold 0、同一切分與 seed，loss（CE + 0.5 per-image Lovász）、資料增強、EMA、cosine schedule 都與 E12a / E12b 相同，60 epochs。比較對象：Tiny 60（0.6827）、Small 60（0.6903，規劃時最強的單一模型）、fold 0 的四架構 ensemble（過濾後 0.7018；11/15 起改以 S24 的 fold 0 ensemble 0.7057 比較，e08_report.md §5.2）。
 
 | ID | 模型 | encoder 權重 | 參數 | 改動 | 用途 | 順序 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | --- | --- |
 | E50 或 E51 比 Small 60（0.6903）高超過 0.005 | 在 fold 0 上加入四架構 ensemble 比較（`arms`）；若 ensemble 也增加，再決定五折的訓練方式（lab 一次一個 fold，或在 Kaggle 上以較小的 batch） |
 | E52 比 Small 60 高超過 0.005 | DINOv3 權重本身有效：Kaggle 上的 Small 60 五折改用 DINOv3 權重 |
-| 都沒有超過 | 以 negative result 寫入報告；最終提交維持 S22 的架構 |
+| 都沒有超過 | 以 negative result 寫入報告；最終提交維持 S24 的架構（規劃時為 S22） |
 
 五折訓練需要 4 個 fold 的額外時間（E50 約 1 – 2 天），12/4 前要決定是否放入最終 ensemble（03_results_summary.md 的每週規劃）。
 
