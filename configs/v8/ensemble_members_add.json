@@ -1,0 +1,37 @@
+{
+ "B4": {
+  "0": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v4_c7/outputs/e08_effb4_lovasz_40ep/fold0/best.pt",
+  "1": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v6_c14/outputs/e08_effb4_lovasz_40ep/fold1/best.pt",
+  "2": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v6_c14/outputs/e08_effb4_lovasz_40ep/fold2/best.pt",
+  "3": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v6_c15/outputs/e08_effb4_lovasz_40ep/fold3/best.pt",
+  "4": "configs/e08_effb4_lovasz_40ep.yaml:outputs/kaggle/v6_c15/outputs/e08_effb4_lovasz_40ep/fold4/best.pt"
+ },
+ "SegFormer": {
+  "0": "configs/v6/e10_40ep.yaml:outputs/kaggle/v7_c18/outputs/e10_40ep/fold0/best.pt",
+  "1": "configs/v6/e10_40ep.yaml:outputs/kaggle/v6_c12/outputs/e10_40ep/fold1/best.pt",
+  "2": "configs/v6/e10_40ep.yaml:outputs/kaggle/v6_c12/outputs/e10_40ep/fold2/best.pt",
+  "3": "configs/v6/e10_40ep.yaml:outputs/kaggle/v6_c13/outputs/e10_40ep/fold3/best.pt",
+  "4": "configs/v6/e10_40ep.yaml:outputs/kaggle/v6_c13/outputs/e10_40ep/fold4/best.pt"
+ },
+ "ConvNeXtT60": {
+  "0": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0/best.pt",
+  "1": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c21/outputs/e12a_60ep/fold1/best.pt",
+  "2": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c21/outputs/e12a_60ep/fold2/best.pt",
+  "3": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c22/outputs/e12a_60ep/fold3/best.pt",
+  "4": "configs/v7/e12a_60ep.yaml:outputs/kaggle/v7_c22/outputs/e12a_60ep/fold4/best.pt"
+ },
+ "ConvNeXtS40": {
+  "0": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c17/outputs/e12b_convnext_small/fold0/best.pt",
+  "1": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c23/outputs/e12b_convnext_small/fold1/best.pt",
+  "2": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c23/outputs/e12b_convnext_small/fold2/best.pt",
+  "3": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c24/outputs/e12b_convnext_small/fold3/best.pt",
+  "4": "configs/v7/e12b_convnext_small.yaml:outputs/kaggle/v7_c24/outputs/e12b_convnext_small/fold4/best.pt"
+ },
+ "ConvNeXtS60": {
+  "0": "configs/v7/e12b_60ep.yaml:outputs/kaggle/v8_c26/outputs/e12b_60ep/fold0/best.pt",
+  "1": "configs/v7/e12b_60ep.yaml:outputs/kaggle/v8_c28/outputs/e12b_60ep/fold1/best.pt",
+  "2": "configs/v7/e12b_60ep.yaml:outputs/kaggle/v8_c28/outputs/e12b_60ep/fold2/best.pt",
+  "3": "configs/v7/e12b_60ep.yaml:outputs/kaggle/v8_c29/outputs/e12b_60ep/fold3/best.pt",
+  "4": "configs/v7/e12b_60ep.yaml:outputs/kaggle/v8_c29/outputs/e12b_60ep/fold4/best.pt"
+ }
+}

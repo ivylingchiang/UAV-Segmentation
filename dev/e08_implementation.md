@@ -96,6 +96,38 @@ python scripts/package_kaggle.py --name v8-c26 \
 - teacher 的 checkpoint 來自掛載的 kernel 輸出（v4-c7：B4 fold 0；v7-c17：ConvNeXt-Tiny 40 fold 0；v7-c18：SegFormer fold 0）。runner 只解析該 fold 的 teacher，所以只需要掛載這三個 kernel。
 - 與 v7-c23 同時執行（帳號同時最多 2 個 GPU session）。
 
+### 4.1 Small 60 的 fold 1 – 4 與 ensemble（11/14 額度重置後）
+
+| Session | GPU 0 | GPU 1 | 預估 | 實際 |
+| --- | --- | --- | --- | --- |
+| v8-c28 | Small 60 fold 1 | Small 60 fold 2 | 約 5.3 小時 | 5.33 小時（11/14） |
+| v8-c29 | Small 60 fold 3 | Small 60 fold 4 | 約 5.3 小時 | 5.08 小時（11/14） |
+| v8-c30 | swap：Small 60 取代 Small 40（四架構、20 個模型、格點 0.1） | | 約 3.8 小時 | 3.94 小時（11/14 – 11/15） |
+| v8-c31 | add：Small 60 加為第五個架構（25 個模型、格點 0.2） | | 約 3.3 小時 | 2.61 小時（11/14 – 11/15） |
+
+```bash
+python scripts/package_kaggle.py --name v8-c28 --exp configs/v7/e12b_60ep.yaml:1:e12b60 --exp configs/v7/e12b_60ep.yaml:2:e12b60
+python scripts/package_kaggle.py --name v8-c29 --exp configs/v7/e12b_60ep.yaml:3:e12b60 --exp configs/v7/e12b_60ep.yaml:4:e12b60
+
+python scripts/package_kaggle.py --name v8-c30 --ensemble full --members configs/v8/ensemble_members_swap.json \
+    --previous configs/presence/v7s2_ens.json \
+    --kernel-source uav-seg-v4-c7 --kernel-source uav-seg-v6-c12 --kernel-source uav-seg-v6-c13 \
+    --kernel-source uav-seg-v6-c14 --kernel-source uav-seg-v6-c15 --kernel-source uav-seg-v7-c18 \
+    --kernel-source uav-seg-v7-c21 --kernel-source uav-seg-v7-c22 \
+    --kernel-source uav-seg-v8-c26 --kernel-source uav-seg-v8-c28 --kernel-source uav-seg-v8-c29
+python scripts/package_kaggle.py --name v8-c31 --ensemble full --members configs/v8/ensemble_members_add.json --steps 5 \
+    --kernel-source uav-seg-v4-c7 --kernel-source uav-seg-v6-c12 --kernel-source uav-seg-v6-c13 \
+    --kernel-source uav-seg-v6-c14 --kernel-source uav-seg-v6-c15 --kernel-source uav-seg-v7-c17 --kernel-source uav-seg-v7-c18 \
+    --kernel-source uav-seg-v7-c21 --kernel-source uav-seg-v7-c22 --kernel-source uav-seg-v7-c23 --kernel-source uav-seg-v7-c24 \
+    --kernel-source uav-seg-v8-c26 --kernel-source uav-seg-v8-c28 --kernel-source uav-seg-v8-c29
+```
+
+- c28、c29 不需要新的程式碼；c30、c31 推送前先上傳新版 `uav-seg-code`（含 `configs/v8/ensemble_members_*.json`）。
+- swap 的第二個提交用 `--previous configs/presence/v7s2_ens.json`：S22 的權重與門檻，Small 40 的位置換成 Small 60。add 有五個架構，S22 的四個權重不適用，第二個提交為等權重 + `v4_f0_tta.json`。
+- add 用 `--steps 5`（權重以 0.2 為單位，126 點）：五個架構在 0.1 格點上有 1001 點。依 c25 的 log，`collect` 每個 fold 約 57 分鐘（286 點），其中大部分是每個權重點的統計；1001 點估計每個 fold 約 3 小時、整個 session 9 小時以上。0.2 格點上等權重（0.2 × 5）在格點上。
+- 輸出檔名前綴由成員檔名決定：`v8swap_`、`v8add_`。
+- 結果見 e08_report.md §5。
+
 ---
 
 ## 5. 程式變更
@@ -111,7 +143,10 @@ python scripts/package_kaggle.py --name v8-c26 \
 | `kaggle/run_experiment.py` | 設定檔有 `distill` 時，`attach_teachers` 把該 fold 的 teacher 路徑換成 `/kaggle/input` 中的位置，寫成新的成員清單，以 `--set distill.members=...` 傳給訓練 |
 | `src/engine/distill.py`、`src/engine/train.py`（v8-c27） | `distill_ramp`：`distill.warmup_epochs` 內 α 由 0 線性增加；未設定時為 1（E31 不受影響） |
 | `configs/v8/e31b_kd_a05_t1.yaml`、`e31c_kd_a025_t2.yaml`（新增） | §2.4 |
-| `tests/test_v8.py`（新增） | `kd_kl` 在相同分布時為 0；`consistency_kl` 數值不變；E31 每個 fold 的 teacher；teacher 的 fold 不符時報錯；teacher 的機率總和為 1、凍結且維持 eval 模式、梯度只流向 student；時間預算；runner 只解析該 fold 的 teacher |
+| `kaggle/run_experiment.py`、`scripts/package_kaggle.py`（v8-c31） | `STEPS` / `--steps`：ensemble `collect` 的權重格點（預設 None，即 0.1）；c31 用 5 |
+| `configs/v8/ensemble_members_swap.json`、`ensemble_members_add.json`（新增） | §4.1 |
+| `configs/presence/v8swap_ens.json`、`v8add_ens.json`（新增） | c30、c31 以全部 OOF 擬合的權重與門檻 |
+| `tests/test_v8.py`（新增） | `kd_kl` 在相同分布時為 0；`consistency_kl` 數值不變；E31 每個 fold 的 teacher；teacher 的 fold 不符時報錯；teacher 的機率總和為 1、凍結且維持 eval 模式、梯度只流向 student；時間預算；runner 只解析該 fold 的 teacher；（c30、c31）swap / add 的成員與輸出前綴、S22 的權重數與 swap 相符、0.2 格點的點數與等權重、`STEPS` 的替換 |
 
 ---
 
@@ -121,5 +156,5 @@ python scripts/package_kaggle.py --name v8-c26 \
 | --- | --- | --- | --- |
 | v7-c24、c25 | 第 7 版第二階段（e07_implementation.md §4） | 7.33 小時 | 完成（11/11）：S22 public 0.67780 |
 | E31b、E31c（v8-c27，完成：−0.0015 / −0.0021，在雜訊內，e08_report.md §2.3） | 減弱 KD：E31b α = 0.5、T = 1；E31c α = 0.25、T = 2；兩者都在前 5 個 epoch 把 KD 權重由 0 線性增加（需加 `distill.warmup_epochs`，做法同 E25 的 `consistency.warmup_epochs`） | 約 4.3 小時 | 中：報告用。回答 E31 的下降來自「KD 主導前期梯度」還是蒸餾本身 |
-| Small 60 epochs fold 1 – 4 | c25 已確認四架構有效（e07_report.md §8.3）；以 Small 60 取代 Small 40，或作為第五個架構 | 約 21 小時（下週額度） | 中：ensemble 的增加未知；依第 7 版「單一模型的增加在 ensemble 中約剩一半」粗估 +0.003 ~ +0.004 |
+| Small 60 epochs fold 1 – 4（v8-c28 – c31，完成：五折 0.7227，S24 public 0.68404，e08_report.md §5） | c25 已確認四架構有效（e07_report.md §8.3）；以 Small 60 取代 Small 40，或作為第五個架構 | 原估約 21 小時；實際 17.0 小時（含兩個 ensemble session） | 完成：ensemble +0.0053（粗估 +0.003 ~ +0.004 偏低） |
 | student 加回 ensemble | 若 E31b / c 追上對照組，在 fold 0 上以 `arms` 比較 | 約 0.5 小時 | 不執行：student 沒有超過對照組 |
