@@ -12,6 +12,9 @@ Usage (from the repo root):
     # v7: other members; the second submission uses the previous fitted weights and thresholds
     python scripts/package_kaggle.py --name v7-c19 --ensemble full --members configs/v7/ensemble_members.json \
         --previous configs/presence/v6_ens.json --kernel-source uav-seg-v4-c7 ...
+    # v8: five architectures on a 0.2 weight grid
+    python scripts/package_kaggle.py --name v8-c31 --ensemble full --members configs/v8/ensemble_members_add.json \
+        --steps 5 --kernel-source uav-seg-v4-c7 ...
 
 The legacy single-experiment form (--config/--fold/--tag) still builds the E01 kernel.
 Both the dataset and the kernels are private: code must not be shared with other participants.
@@ -62,7 +65,7 @@ def parse_exp(spec: str) -> dict:
 
 def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: list[str] = (),
                  ensemble: str | None = None, kernel_sources: list[str] = (), members: str | None = None,
-                 previous: str | None = None) -> Path:
+                 previous: str | None = None, steps: int | None = None) -> Path:
     out = BUILD / "kernel"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -76,6 +79,8 @@ def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: 
         script = re.sub(r"\nMEMBERS = .*\n", f"\nMEMBERS = {members!r}\n", script, count=1)
     if previous:
         script = script.replace("\nPREVIOUS = None\n", f"\nPREVIOUS = {previous!r}\n")
+    if steps:
+        script = script.replace("\nSTEPS = None\n", f"\nSTEPS = {steps!r}\n")
     (out / "run_experiment.py").write_text(script)
     meta = {
         "id": f"{user}/{slug}",
@@ -112,6 +117,8 @@ def main():
     ap.add_argument("--members", default=None, help="v7: ensemble members JSON (default configs/v6/ensemble_members.json)")
     ap.add_argument("--previous", default=None,
                     help="v7: thresholds JSON whose meta.weights give the second submission (instead of equal weights)")
+    ap.add_argument("--steps", type=int, default=None,
+                    help="v8: weight grid of the ensemble collect step in multiples of 1/steps (default 10)")
     args = ap.parse_args()
 
     if args.ensemble:
@@ -127,7 +134,7 @@ def main():
     user = kaggle_username()
     code = build_code_dataset(user)
     kernel = build_kernel(user, slug.replace("_", "-"), experiments, args.extra_dataset, args.ensemble, args.kernel_source,
-                          args.members, args.previous)
+                          args.members, args.previous, args.steps)
     print(f"code dataset: {code}\nkernel: {kernel} ({slug})")
     for e in experiments:
         print(f"  {e}")

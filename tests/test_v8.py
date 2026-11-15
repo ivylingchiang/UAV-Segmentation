@@ -161,3 +161,34 @@ def test_e31b_e31c_weaker_kd_with_warmup():
         assert cfg.distill.members == e31.distill.members and cfg.model.encoder == e31.model.encoder
         assert [distill_ramp(cfg, e) for e in (0.0, 2.5, 5.0, 30.0)] == [0.0, 0.5, 1.0, 1.0]
         assert resolve_teachers(cfg, 0) == resolve_teachers(e31, 0)
+
+
+def test_v8_ensemble_members_swap_and_add():
+    """swap: Small 60 replaces Small 40 (four architectures); add: Small 60 as a fifth architecture."""
+    runner = _runner()
+    swap = json.loads((ROOT / "configs/v8/ensemble_members_swap.json").read_text())
+    add = json.loads((ROOT / "configs/v8/ensemble_members_add.json").read_text())
+    s2 = json.loads((ROOT / "configs/v7/ensemble_members_s2.json").read_text())
+    assert list(swap) == ["B4", "SegFormer", "ConvNeXtT60", "ConvNeXtS60"]
+    assert list(add) == list(s2) + ["ConvNeXtS60"]
+    assert swap["ConvNeXtS60"] == add["ConvNeXtS60"] and {k: add[k] for k in s2} == s2
+    for f, entry in add["ConvNeXtS60"].items():
+        cfg_path, ckpt = entry.split(":", 1)
+        assert cfg_path == "configs/v7/e12b_60ep.yaml" and ckpt.endswith(f"e12b_60ep/fold{f}/best.pt")
+    assert sorted(add["ConvNeXtS60"]) == ["0", "1", "2", "3", "4"]
+    assert runner.run_version("configs/v8/ensemble_members_swap.json") == "v8swap"
+    assert runner.run_version("configs/v8/ensemble_members_add.json") == "v8add"
+    # PREVIOUS (S22) has one weight per architecture of swap, in the same slot order
+    prev = json.loads((ROOT / "configs/presence/v7s2_ens.json").read_text())["meta"]
+    assert len(prev["weights"]) == len(swap)
+    from src.engine.ensemble_tune import equal_index, weight_grid
+    assert len(weight_grid(5)) == 1001 and len(weight_grid(5, 5)) == 126
+    g = weight_grid(5, 5)
+    assert g[equal_index(g)].tolist() == [0.2] * 5
+
+
+def test_package_sets_steps():
+    import re
+    src = (ROOT / "kaggle/run_experiment.py").read_text()
+    assert "\nSTEPS = None\n" in src          # package_kaggle.py replaces exactly this line
+    assert re.search(r'\["--steps", str\(STEPS\)\] if STEPS', src)

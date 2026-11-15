@@ -15,6 +15,8 @@ kernels attached as kernel_sources. "check" scores the fold-0 ensemble with the 
 submissions of the 15-model ensemble with the fitted and with the previous settings: equal weights and
 BASELINE_TH, or (v7) the weights and thresholds of PREVIOUS. MEMBERS and PREVIOUS are set by
 package_kaggle.py; output names start with run_version(MEMBERS) (v6, v7, v7s2).
+STEPS (v8, set by package_kaggle.py --steps) is the weight-grid resolution of collect; None keeps the
+default 0.1 grid. Five architectures need a coarser grid (1001 points at 0.1, 126 at 0.2).
 "arms" (v7) scores the fixed fold variants of ARMS (other members, upscaled TTA; ensemble_tune.py arms),
 one job per GPU, and writes no submission.
 """
@@ -32,6 +34,7 @@ EXPERIMENTS = [{"config": "configs/e01_unet_r34.yaml", "fold": 0, "tag": "e01", 
 ENSEMBLE = None
 MEMBERS = "configs/v6/ensemble_members.json"
 PREVIOUS = None
+STEPS = None
 ARMS = "configs/v7/fold0_arms.json"
 BASELINE_TH = "configs/presence/v4_f0_tta.json"
 
@@ -222,8 +225,10 @@ def run_ensemble(common: list[str], n_gpus: int) -> list[str]:
     def on_gpu(cmd: list, gpu: int, prefix: str):
         run(cmd, cwd=CODE, env={**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}, prefix=f"[gpu{gpu} {prefix}] ")
 
+    steps = ["--steps", str(STEPS)] if STEPS else []
     errors = run_queue(folds, lambda f, g: on_gpu(tune + ["collect", "--members", str(members), "--folds", str(f),
-                                                          "--out", str(oof), "--set", *common], g, f"collect f{f}"), n_gpus)
+                                                          *steps, "--out", str(oof), "--set", *common],
+                                                  g, f"collect f{f}"), n_gpus)
     if errors:
         return errors
     version = run_version(MEMBERS)
