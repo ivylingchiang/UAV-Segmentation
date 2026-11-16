@@ -278,7 +278,8 @@ def main():
     print(f"code: {src_code}\ndata: {data_root}", flush=True)
     shutil.copytree(src_code, CODE, dirs_exist_ok=True)   # input datasets are read-only
     copy_assets()
-    run([sys.executable, "-m", "pip", "install", "-q", "segmentation-models-pytorch>=0.3.4"])
+    run([sys.executable, "-m", "pip", "install", "-q", "segmentation-models-pytorch>=0.3.4",
+         "timm>=1.0.20"])                                  # v9: DINOv3 weights (ConvNeXt, ViT) need timm 1.0.20
 
     common = [f"data.root={data_root}", f"output_dir={WORK / 'outputs'}", f"data.num_workers={WORKERS_PER_RUN}"]
     try:
