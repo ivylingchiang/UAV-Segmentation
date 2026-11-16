@@ -13,6 +13,7 @@ data:
 
 input:
   train_crop: [512, 512]              # H, W; random crop at native resolution
+  scale: 1.0                          # v9 (E54): fixed upscaling of the input for training and inference
   pad_multiple: 32                    # val/test images are padded (reflect) to a multiple of this
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
