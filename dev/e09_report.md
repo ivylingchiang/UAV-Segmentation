@@ -1,8 +1,8 @@
 # e09 實驗報告（第 9 版）：DINOv3 encoder（lab A5000）
 
-> 文件建立日期：2026-11-15（fold 0 的 E50、E51、E52 完成；提交 S26、S27）；2026-11-16 加入 E50 五折、OOF 門檻與提交 S28、S29（§4、§5）
+> 文件建立日期：2026-11-15（fold 0 的 E50、E51、E52 完成；提交 S26、S27）；2026-11-16 加入 E50 五折、OOF 門檻與提交 S28、S29（§4、§5）；同日晚間加入 encoder 學習率的對照（E52b，§2.1）、E50 加 CNN 成員的 ensemble（§4.2）與提交 S30
 > 對應文件：[e09_implementation.md](e09_implementation.md)（設計與時間估計）、[e09_lab_a5000.md](e09_lab_a5000.md)（lab 上的腳本與流程）、[e08_report.md](e08_report.md)（第 8 版）、[02_experiment_log.md](02_experiment_log.md)
-> 原始數字：`outputs/lab/<exp>/fold<k>/`；E50 五折的 OOF 選參在 `outputs/lab/ensemble_v9e50/`（`exact.json`、`oof/select.json`、`v9e50_ens.json`，後者也複製到 `configs/presence/`）；（`val_summary.json`、`metrics.csv`、`train.log`，由 lab rsync 回本機，不含 checkpoint）；lab 上的 stdout 在 `~/uav-seg/logs/`；提交見 `submissions/log.csv`
+> 原始數字：`outputs/lab/<exp>/fold<k>/`；E52b 與對照組在 `outputs/kaggle/v9_c32/`；25 個模型的 ensemble 在 `outputs/lab/ensemble_v9e50add/`；E50 五折的 OOF 選參在 `outputs/lab/ensemble_v9e50/`（`exact.json`、`oof/select.json`、`v9e50_ens.json`，後者也複製到 `configs/presence/`）；（`val_summary.json`、`metrics.csv`、`train.log`，由 lab rsync 回本機，不含 checkpoint）；lab 上的 stdout 在 `~/uav-seg/logs/`；提交見 `submissions/log.csv`
 > 本版沒有產生圖。
 
 ---
@@ -14,9 +14,11 @@
 | E50（DPT + DINOv3 ViT-L/16） | fold 0 **0.7223**，比 Small 60（0.6903）高 **+0.0320**，也比 fold 0 的 S24 ensemble（0.7057）高 +0.0166；fold 1 0.7373（Small 60 為 0.7114，+0.0259） |
 | E51（UNet + DINOv3 ConvNeXt-L） | fold 0 0.6811，比 Small 60 低 −0.0092 |
 | E52（UNet + DINOv3 ConvNeXt-S） | fold 0 0.6748，比 Small 60（同架構、同大小，`in12k_ft_in1k` 權重）低 −0.0155 |
+| E52b（E52，encoder 學習率 × 0.1） | fold 0 **0.7127**，比 E52 高 +0.0379，比 Small 60 高 +0.0224；同樣學習率的監督式權重（對照組）是 0.6996。E52 比較差的原因是學習率，不是權重（§2.1） |
 | E50 五折 | 平均 **0.7367**（Small 60 0.7091，+0.0276），五個 fold 都比 S24 ensemble 的同一個 fold 高；加 TTA 與 OOF 門檻的無洩漏估計 **0.7393**（S24 0.7227，+0.0166） |
-| 提交 | S28（E50 五折 + OOF 門檻）public **0.70720**，目前最佳，比 S24（0.68404）高 +0.0232；S29（舊門檻）0.70490；S26（E50 fold 0 單一模型）0.69988；S27（E51 fold 0）0.65528 |
-| 結論 | 有效的是 DINOv3 的 ViT-L 搭配 DPT。DINOv3 的 ConvNeXt 權重接 UNet 反而比監督式 fine-tune 過的 ConvNeXt 差，模型加大也補不回來。E50 繼續做五折；E51、E52 不再擴展 |
+| E50 加入 CNN 成員 | 25 個模型的 ensemble，OOF 選出的權重是 E50 0.6、Tiny 60 0.2、Small 60 0.2、B4 0、SegFormer 0；五折無洩漏 **0.7476**，比 S28 高 +0.0083，五個 fold 都增加（§4.2） |
+| 提交 | **S30（E50 + Tiny 60 + Small 60）public 0.71245，目前最佳**，比 S28 高 +0.0053；S28（E50 五折 + OOF 門檻）public 0.70720，比 S24（0.68404）高 +0.0232；S29（舊門檻）0.70490；S26（E50 fold 0 單一模型）0.69988；S27（E51 fold 0）0.65528 |
+| 結論 | 有效的是 DINOv3 的 ViT-L 搭配 DPT。DINOv3 的 ConvNeXt 權重在 encoder 學習率與 decoder 相同時比監督式權重差，降到 0.1 倍後反而比較好（E52b）。E50 做了五折，再加上 CNN 成員是目前最好的提交；E52b 的 fold 1 – 4 正在 lab 上訓練；E51、E52 不再擴展 |
 
 ---
 
@@ -46,14 +48,35 @@
 - 原本擔心 ViT 的 patch 大小 16 會失去 1 – 4 px 的碎片。從 sparse（稀疏像素的指標）看，E50 是 0.9342，E51 是 0.8961，結果正好相反，ViT 反而更好。
 - 各類別 IoU：E50 每個類別都比 E51 高，差距最大的是 driveway（+0.082）、house-B（+0.097）、roof-D（+0.088）。
 
-### 2.1 為什麼 DINOv3 的 ConvNeXt 比較差
+### 2.1 E52 比較差的原因：encoder 學習率（E52b，11/16）
 
-E52 與 Small 60 只差在 encoder 權重，結果低了 0.0155，超過 seed 雜訊（約 0.005）三倍。DINOv3 的 ConvNeXt 是由 ViT-7B 蒸餾而來，用的是自監督的 `lvd1689m`，沒有在 ImageNet 上做監督式 fine-tune。可能的原因有兩個，這次沒有進一步分開確認：
+E52 與 Small 60 只差在 encoder 權重，結果低了 0.0155，超過 seed 雜訊（約 0.005）三倍。原本的兩個猜測是：(1) encoder 的學習率與 decoder 相同（沿用 E12b 的設定），蒸餾出來的特徵在訓練初期被破壞；(2) 蒸餾的目標是 ViT 的 patch 特徵，不適合 UNet 的 skip connection。
 
-1. encoder 的學習率與 decoder 相同（沿用 E12b 的設定），蒸餾出來的特徵可能在訓練初期被破壞。E50 的 encoder 用的是 0.1 倍學習率。
-2. 蒸餾的目標是 ViT 的 patch 特徵，ConvNeXt 高解析度層的特徵可能不如監督式權重適合 UNet 的 skip connection。
+為了分開這兩個原因，在 Kaggle（v9-c32，T4，fp16）上跑了兩個 fold 0 的實驗，都只把 encoder 的學習率改成 0.1 倍（與 E50 相同）：
 
-E51（Large）比 E52（Small）高 0.0063，所以模型加大仍然有效，但補不回權重造成的差距。
+| 模型 | encoder 權重 | encoder 學習率 | val_official | dataset mIoU | 誤報 / 張 | 漏報 / 張 | 最佳 epoch |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Small 60（第 8 版） | 監督式 `in12k_ft_in1k` | × 1 | 0.6903 | 0.7076 | 0.23 | 1.09 | 53 |
+| `e12b_60ep_enclr01`（對照） | 監督式 `in12k_ft_in1k` | × 0.1 | 0.6996 | 0.7208 | 0.21 | 1.03 | 60 |
+| E52 | DINOv3 | × 1 | 0.6748 | 0.6997 | 0.23 | 1.14 | 59 |
+| **E52b** | DINOv3 | × 0.1 | **0.7127** | **0.7470** | **0.15** | **0.96** | 58 |
+
+驗證曲線（val_official）：
+
+| epoch | 對照（監督式，× 0.1） | E52b（DINOv3，× 0.1） |
+| --- | --- | --- |
+| 20 | 0.6736 | 0.6813 |
+| 40 | 0.6955 | 0.7086 |
+| 60 | 0.6996 | 0.7126 |
+
+觀察：
+
+- **原因是學習率**。E52b 比 E52 高 +0.0379，第一個猜測成立。DINOv3 的權重在高學習率下被破壞，降低後反而比同學習率的監督式權重高 +0.0131。
+- **監督式權重也受益**，但幅度小得多：+0.0093，約是 seed 雜訊的兩倍。兩種權重對學習率的敏感度差了四倍。
+- E52b 的誤報（0.15）與漏報（0.96）都比其他 ConvNeXt 少，方向與 E50 相同。
+- E52b 是目前最好的 CNN 單一模型，比 Small 60 高 +0.0224，但仍比 E50（0.7223）低 0.0096。
+- 限制：E52 在 lab 上用 bf16，E52b 在 Kaggle 上用 fp16，兩者除了學習率還差在混合精度的型別與硬體。對照組與 Small 60 則是相同環境。只有 fold 0、一個 seed。
+- E51（Large，encoder 學習率 × 1）比 E52 高 0.0063，但比 E52b 低 0.0316；Large 沒有用 0.1 倍學習率重跑。
 
 ---
 
@@ -101,13 +124,33 @@ E50 是原始分數（不加 TTA、不過濾），S24 ensemble 是加 TTA 並過
 - 五個 fold 的 OOF 門檻都比舊門檻高 +0.0010 – +0.0019。增加的幅度比 CNN ensemble 小很多（S22 對 S23 為 +0.0032，其中也包含權重的效果），原因是 E50 的誤報本來就少（每張 0.06 – 0.08）。
 - 最終的門檻用全部五個 fold 擬合：`configs/presence/v9e50_ens.json`。
 
+### 4.2 E50 加入 CNN 成員（25 個模型，11/16）
+
+把 S24 的 20 個 checkpoint 傳到 lab，與 E50 的五個 fold 一起跑 `run_ens.sh`（成員檔 `configs/v9/ensemble_members_e50add.json`）。五個架構，權重格點 0.2（126 個點），做法與第 6 – 8 版相同：每個 fold 的權重與門檻都用另外四個 fold 的 OOF 選，再在留下的 fold 上精確評估。
+
+| fold | 等權重 + 舊門檻 | 等權重 + OOF 門檻 | OOF 權重 + OOF 門檻 | S28（E50 單獨） | 差 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0.7121 | 0.7160 | 0.7338 | 0.7251 | +0.0088 |
+| 1 | 0.7290 | 0.7325 | 0.7485 | 0.7402 | +0.0083 |
+| 2 | 0.7011 | 0.7040 | 0.7222 | 0.7142 | +0.0080 |
+| 3 | 0.7632 | 0.7663 | 0.7797 | 0.7717 | +0.0079 |
+| 4 | 0.7336 | 0.7366 | 0.7538 | 0.7454 | +0.0084 |
+| **平均** | 0.7278 | 0.7311 | **0.7476** | 0.7393 | **+0.0083** |
+
+- **選出的權重**：E50 0.6、ConvNeXt-Tiny 60 0.2、ConvNeXt-Small 60 0.2、B4 0、SegFormer 0。五次留一折選到的權重都相同。
+- **等權重不行**：五個架構等權重只有 0.7278，比 E50 單獨（0.7379）還低，因為較弱的成員合計占了 0.8。權重一定要由 OOF 選。
+- **B4 與 SegFormer 的權重是 0**：實際上是 15 個模型（E50、Tiny 60、Small 60 各五折）的 ensemble。提交檔仍然載入 25 個模型，權重 0 的成員不影響結果。
+- 最終的權重與門檻用全部五個 fold 擬合：`configs/presence/v9e50add_ens.json`。
+- 時間：collect 每個 fold 約 17 分鐘，全部（含兩份 test 預測）2 小時 25 分（13:56 – 16:20）。
+
 ---
 
 ## 5. 提交
 
 | 提交 | 內容 | 本地 | Public |
 | --- | --- | --- | --- |
-| **S28** | E50 × 五折 + hflip TTA + `v9e50_ens.json`（OOF 門檻） | 五折無洩漏 **0.7393** | **0.70720** |
+| **S30** | E50 + Tiny 60 + Small 60，各五折（權重 0.6 / 0.2 / 0.2）+ hflip TTA + `v9e50add_ens.json` | 五折無洩漏 **0.7476** | **0.71245** |
+| S28 | E50 × 五折 + hflip TTA + `v9e50_ens.json`（OOF 門檻） | 五折無洩漏 0.7393 | 0.70720 |
 | S29 | E50 × 五折 + hflip TTA + `v4_f0_tta.json` | 五折 0.7379 | 0.70490 |
 | S26 | E50 fold 0 單一模型 + hflip TTA + `v7s2_ens.json` | fold 0 0.7252（門檻有洩漏，§3） | 0.69988 |
 | S27 | E51 fold 0 單一模型 + hflip TTA + `v7s2_ens.json` | fold 0 0.6811（原始） | 0.65528 |
@@ -115,8 +158,9 @@ E50 是原始分數（不加 TTA、不過濾），S24 ensemble 是加 TTA 並過
 - **五折平均**：S26 → S29 +0.0050，S26 → S28 +0.0073。比第 4 版的經驗（約 +0.015）小，可能是 E50 的單一模型已經比較穩定。
 - **OOF 門檻**：S29 → S28 的 public +0.0023，與本地的 +0.0014 同方向。
 - **與第 8 版比較**：S28 比 S24 高，本地 +0.0166，public +0.0232。public 的增加比本地大，一部分可能來自 test 有 20% 是訓練集沒有的天氣（Fog / Dust），foundation model 的特徵在這類影像上比較穩。這只是推測，沒有另外驗證。
-- **編號**：S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。S28、S29 的描述是正確的。
-- 所有提交檔都在 lab 上產生（S26、S27 用 `make_sub.sh`，S28、S29 用 `run_ens.sh`），都沒有使用 test 影像。
+- **加入 CNN 成員**：S28 → S30 的 public +0.0053，本地 +0.0083，方向相同。ViT 與 CNN 的錯誤不完全相同，所以雖然 CNN 單一模型比 E50 低 0.03 – 0.05，合計 0.4 的權重仍然有幫助。等權重的那一份（`v9e50add_ens25_equal.zip`，本地 0.7278）沒有提交。
+- **編號**：S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。S28 – S30 的描述是正確的。
+- 所有提交檔都在 lab 上產生（S26、S27 用 `make_sub.sh`，S28 – S30 用 `run_ens.sh`），都沒有使用 test 影像。
 
 ---
 
@@ -124,7 +168,9 @@ E50 是原始分數（不加 TTA、不過濾），S24 ensemble 是加 TTA 並過
 
 | 項目 | 狀態與做法 |
 | --- | --- |
-| E50 加入 S24 的四個架構 | 進行中（11/16 13:56 開始，預計 17:30 左右完成）：S24 的 20 個 checkpoint 傳到 lab，以 `configs/v9/ensemble_members_e50add.json` 跑 `run_ens.sh`。共 25 個模型、五個架構、權重格點 0.2（126 個點）。要比 S28 的 0.7393 高才有意義 |
+| E50 加入 S24 的四個架構 | 完成（§4.2）：五折無洩漏 0.7476，S30 public 0.71245 |
+| E52b 五折 | 進行中：fold 1 – 4 在 lab 上訓練（`run_queue3.sh`，11/16 19:29 開始，每個 fold 約 1.9 小時，預計 11/17 03:00 左右完成）；fold 0 在 Kaggle v9-c32。完成後把 fold 0 的 checkpoint 傳到 lab，用 E52b 取代或加入 Small 60 重跑 `run_ens.sh` |
+| Small 60、Tiny 60 以 0.1 倍 encoder 學習率重訓 | 對照組在 fold 0 是 +0.0093；優先度低於 E52b，視時間決定 |
 | E53（ViT-H+/16） | 條件已成立（E50 比所有 ConvNeXt 都好）。886M 參數，一個 fold 估計 15 小時以上；先在 fold 0 做冒煙測試，確認放得進 24 GB 再決定 |
 | E50 的第二個 seed | 如果 E53 放不進 24 GB，五折約 32 小時；和 E50 平均可以降低變異 |
 | E51、E52 | 不擴展到五折 |

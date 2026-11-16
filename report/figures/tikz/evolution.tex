@@ -1,0 +1,70 @@
+% Composition of the reference submission of each round (rounds 1-9; S28 and S30 for round 9)
+\begin{tikzpicture}[arch]
+  \tikzset{chip/.style={#1, minimum width=2.5cm, minimum height=6.6mm, inner sep=1pt},
+           new/.style={line width=1.1pt},
+           dot/.style={circle, fill=black!75, inner sep=0pt, minimum size=1.6mm},
+           nodot/.style={font=\tiny, text=black!50}}
+  \newcommand{\chipt}[2]{#1\\[-1.5pt]{\tiny #2}}
+  \def\rowh{0.84}
+  % header
+  \node[coltitle] at (0.4, 0.8) {Round};
+  \node[coltitle] at (1.2, 0.8) {Subm.};
+  \node[coltitle] at (6.9, 0.8)  {Models averaged (one box per architecture, trained on every fold used)};
+  \node[coltitle] at (12.6, 0.8) {Models};
+  \node[coltitle] at (13.4, 0.8) {Filter};
+  \node[coltitle] at (14.1, 0.8) {TTA};
+  \node[coltitle] at (14.8, 0.8) {OOF};
+  \node[coltitle] at (16.3, 0.8) {Public score};
+  \draw[black!60] (0, 0.5) -- (17.4, 0.5);
+  % highlight of the final round
+  \fill[cVit!45] (0, -9*\rowh-0.42) rectangle (17.4, -9*\rowh+0.42);
+  % rows: round / submission / number of models / filter / TTA / OOF / public score
+  \foreach \r/\rd/\s/\n/\fa/\fb/\fc/\p in {
+      1/1/S1/{1}/0/0/0/0.5193, 2/2/S4/{5}/1/0/0/0.6303, 3/3/S5/{1}/1/0/0/0.6127, 4/4/S11/{5}/1/1/0/0.6416,
+      5/5/S17/{3}/1/1/0/0.6534, 6/6/S19/{15}/1/1/1/0.6667, 7/7/S22/{20}/1/1/1/0.6778, 8/8/S24/{20}/1/1/1/0.6840,
+      9/9/S28/{5}/1/1/1/0.7072, 10/9/S30/{15}/1/1/1/0.7125} {
+    \pgfmathsetmacro{\y}{-(\r-1)*\rowh}
+    \node at (0.4, \y) {\rd};
+    \node at (1.2, \y) {\s};
+    \node at (12.6, \y) {\n};
+    \foreach \v/\x in {\fa/13.4, \fb/14.1, \fc/14.8}
+      {\ifnum\v=1 \node[dot] at (\x, \y) {}; \else \node[nodot] at (\x, \y) {--}; \fi}
+    \pgfmathsetmacro{\w}{(\p-0.50)*5.5}
+    \ifnum\r=10 \def\barc{cVitL} \else \ifnum\r=3 \def\barc{black!22} \else \def\barc{black!45} \fi\fi
+    \fill[\barc] (15.35, \y-0.16) rectangle (15.35+\w, \y+0.16);
+    \node[anchor=west, inner sep=1.5pt] at (15.35+\w, \y) {\ifnum\r=10 \textbf{\p}\else \p\fi};
+    \ifnum\r<10 \draw[black!15] (0, \y-0.42) -- (17.4, \y-0.42); \fi
+  }
+  \draw[black!40] (15.35, 0.3) -- (15.35, -9*\rowh-0.3);
+  % members
+  \def\xa{3.0} \def\xb{5.6} \def\xc{8.2} \def\xd{10.8}
+  \node[chip=op,  new] at (\xa, 0)        {\chipt{U-Net, ResNet-34}{CE, 40 ep}};
+  \node[chip=enc, new] at (\xa, -1*\rowh) {\chipt{U-Net, EfficientNet-B4}{CE + Lov\'asz, 30 ep}};
+  \node[chip=enc, new, densely dashed] at (\xa, -2*\rowh) {\chipt{U-Net, EfficientNet-B4}{+ synthetic fog / dust}};
+  \node[note, anchor=west] at (4.4, -2*\rowh) {not adopted (public $-0.003$ against the same model without synthetic weather)};
+  \node[chip=enc, new] at (\xa, -3*\rowh) {\chipt{U-Net, EfficientNet-B4}{30 + 10 ep}};
+  % round 5
+  \node[chip=enc, new] at (\xa, -4*\rowh) {\chipt{U-Net, EfficientNet-B4}{40 ep}};
+  \node[chip=seg, new] at (\xb, -4*\rowh) {\chipt{SegFormer-B2}{30 + 10 ep}};
+  \node[chip=dec, new] at (\xc, -4*\rowh) {\chipt{U-Net, ConvNeXt-T}{30 + 10 ep}};
+  % round 6
+  \node[chip=enc]      at (\xa, -5*\rowh) {\chipt{U-Net, EfficientNet-B4}{40 ep, $w=0.3$}};
+  \node[chip=seg, new] at (\xb, -5*\rowh) {\chipt{SegFormer-B2}{40 ep, $w=0.3$}};
+  \node[chip=dec, new] at (\xc, -5*\rowh) {\chipt{U-Net, ConvNeXt-T}{40 ep, $w=0.4$}};
+  % round 7
+  \node[chip=enc]       at (\xa, -6*\rowh) {\chipt{U-Net, EfficientNet-B4}{40 ep, $w=0.2$}};
+  \node[chip=seg]       at (\xb, -6*\rowh) {\chipt{SegFormer-B2}{40 ep, $w=0.1$}};
+  \node[chip=dec, new]  at (\xc, -6*\rowh) {\chipt{U-Net, ConvNeXt-T}{60 ep, $w=0.4$}};
+  \node[chip=decd, new] at (\xd, -6*\rowh) {\chipt{U-Net, ConvNeXt-S}{40 ep, $w=0.3$}};
+  % round 8
+  \node[chip=enc]       at (\xa, -7*\rowh) {\chipt{U-Net, EfficientNet-B4}{40 ep, $w=0.2$}};
+  \node[chip=seg]       at (\xb, -7*\rowh) {\chipt{SegFormer-B2}{40 ep, $w=0.1$}};
+  \node[chip=dec]       at (\xc, -7*\rowh) {\chipt{U-Net, ConvNeXt-T}{60 ep, $w=0.3$}};
+  \node[chip=decd, new] at (\xd, -7*\rowh) {\chipt{U-Net, ConvNeXt-S}{60 ep, $w=0.4$}};
+  % round 9
+  \node[chip=vit, new, minimum width=5.1cm] at (4.3, -8*\rowh) {\chipt{DPT, DINOv3 ViT-L/16}{60 ep, encoder LR $\times0.1$}};
+  % round 9, final submission
+  \node[chip=vit]  at (\xa, -9*\rowh) {\chipt{DPT, DINOv3 ViT-L/16}{60 ep, $w=0.6$}};
+  \node[chip=dec]  at (\xb, -9*\rowh) {\chipt{U-Net, ConvNeXt-T}{60 ep, $w=0.2$}};
+  \node[chip=decd] at (\xc, -9*\rowh) {\chipt{U-Net, ConvNeXt-S}{60 ep, $w=0.2$}};
+\end{tikzpicture}

@@ -114,9 +114,10 @@ For evaluation we keep an exponential moving average (EMA) of the weights~\cite{
 whose effective decay is ramped up as $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ after $n$ updates,
 so that early validation is not dominated by the random initialization.
 Mixed-precision training~\cite{micikevicius2018amp} with dynamic loss scaling is enabled on CUDA devices.
-All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with two exceptions.
+All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with three exceptions.
 First, SegFormer-B2 uses $0.2\times$ the base learning rate for its encoder ($6\times10^{-5}$, the AdamW learning rate of the SegFormer paper~\cite{xie2021segformer}), because Transformer encoders are commonly trained with smaller learning rates; its decoder keeps $3\times10^{-4}$.
-Second, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}).
+Second, the DINOv3 models (\cref{sec:dinov3-arch}) are trained in bfloat16 on an Ampere GPU (no loss scaling) with gradient checkpointing in the encoder, and the ViT-L encoder uses $0.1\times$ the base learning rate ($3\times10^{-5}$), a common setting for fine-tuning pretrained ViTs; the DINOv3 ConvNeXt encoders use the full learning rate.
+Third, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}).
 The schedule length affects the score: shortening it from 40 to 30 epochs reduced the score by 0.0105, and extending it by 10 epochs, either from scratch or by fine-tuning, increased the score by 0.007--0.010 (\cref{sec:training-length}).
 
 \begin{table}[t]
@@ -130,11 +131,11 @@ The schedule length affects the score: shortening it from 40 to 30 epochs reduce
     \multicolumn{2}{@{}l}{Training from scratch (all models)} \\
     \midrule
     Optimizer       & AdamW, $\beta{=}(0.9, 0.999)$, wd $10^{-4}$ \\
-    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$) \\
+    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$, ViT-L encoder $3\times10^{-5}$) \\
     Warmup          & linear, 1 epoch (400 iters) \\
     Schedule        & cosine to $0.01\times$ base LR over 30 or 40 epochs \\
     Gradient clipping & $\ell_2$ norm 1.0 \\
-    Mixed precision & AMP fp16 (CUDA) \\
+    Mixed precision & AMP fp16 (Kaggle T4); bf16 (DINOv3 models, RTX A5000) \\
     EMA             & decay 0.999 (with warm-up ramp) \\
     \midrule
     \multicolumn{2}{@{}l}{Fine-tuning (F0, E21, E27, E42, E10-ft10, E12a-ft10)} \\

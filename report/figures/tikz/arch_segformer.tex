@@ -1,0 +1,20 @@
+% SegFormer-B2 (E10): MiT-B2 encoder and all-MLP decoder
+\begin{tikzpicture}[arch]
+  \node[io, minimum width=1.9cm] (in) at (1.0, 1.05) {Input\\$3\times800\times608$};
+  \node[note, anchor=west, align=left] at (2.2, 1.05) {Mix Transformer B2 encoder: 3, 4, 6, 3 blocks per stage,\\overlapping patch embeddings, Mix-FFN (no positional encoding)};
+  \foreach \i/\x/\c/\s in {1/1.0/64/4, 2/3.1/128/8, 3/5.2/320/16, 4/7.3/512/32} {
+    \node[seg, minimum width=1.85cm] (s\i) at (\x, 0)    {Stage \i\\\c\ ch, stride \s};
+    \node[dec, minimum width=1.85cm] (m\i) at (\x, -1.1) {Linear: 256\\resize to stride 4};
+    \draw[flow] (s\i) -- (m\i);
+    \draw[flow] (m\i.south) -- ++(0, -0.34);
+  }
+  \draw[flow] (in) -- (s1);
+  \foreach \a/\b in {s1/s2, s2/s3, s3/s4} \draw[flow] (\a) -- (\b);
+  \node[dec, minimum width=8.15cm] (fu) at (4.15, -2.05) {Concatenate ($4\times256$), $1\times1$ conv--BN--ReLU: 256 channels at $200\times152$};
+  \node[head, minimum width=2.6cm] (hd) at (1.375, -3.0) {$1\times1$ conv: 16 logits};
+  \node[op,   minimum width=1.9cm] (up) at (4.15, -3.0)  {Bilinear $\times4$};
+  \node[io,   minimum width=2.6cm] (out) at (6.925, -3.0) {Logits $16\times800\times608$};
+  \draw[flow] (fu.south -| hd) -- (hd);
+  \draw[flow] (hd) -- (up);
+  \draw[flow] (up) -- (out);
+\end{tikzpicture}
