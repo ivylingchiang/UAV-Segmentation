@@ -42,3 +42,31 @@ def test_bf16_autocast_and_no_scaler():
             assert torch.get_autocast_dtype("cuda") == torch.bfloat16
     src = (ROOT / "src/engine/train.py").read_text()
     assert 'cfg.train.amp is True' in src             # GradScaler only for fp16
+
+
+def test_input_scale_train_transform_and_inference():
+    """E54: input.scale upscales training crops (labels kept exact) and forward_padded returns the input size."""
+    import numpy as np
+    from src.data.transforms import build_transforms
+    cfg = load_config(str(ROOT / "configs/v9/e54_e50_hr15_ft10.yaml"))
+    assert cfg.input.scale == 1.5 and cfg.input.train_crop == [768, 768] and "{fold}" in cfg.train.init_from
+    rng = np.random.default_rng(0)
+    image = rng.integers(0, 255, (600, 800, 3), dtype=np.uint8)
+    mask = rng.integers(0, 16, (600, 800), dtype=np.uint8)
+    out = build_transforms(cfg, "train")(image=image, mask=mask)
+    assert out["image"].shape == (3, 768, 768) and tuple(out["mask"].shape) == (768, 768)
+    assert int(np.asarray(out["mask"]).max()) < 16            # 900x1200 covers the crop: no padding, no blending
+
+    small = load_config(str(ROOT / "configs/e01_unet_r34.yaml"),
+                        ["model.name=dpt", "model.encoder=tu-vit_small_patch16_dinov3.lvd1689m",
+                         "model.pretrained=null", "input.scale=1.5"])
+    model = build_model(small).eval()
+    assert model.input_scale == 1.5
+    seen = []
+    model.net.register_forward_pre_hook(lambda m, args: seen.append(tuple(args[0].shape[-2:])))
+    with torch.no_grad():
+        out = forward_padded(model, torch.rand(1, 3, 600, 800))
+    assert seen == [(928, 1216)] and out["logits"].shape == (1, 16, 600, 800)
+    assert build_model(load_config(str(ROOT / "configs/v9/e50_dpt_vitl_dinov3.yaml"),
+                                   ["model.encoder=tu-vit_small_patch16_dinov3.lvd1689m",
+                                    "model.pretrained=null"])).input_scale == 1.0

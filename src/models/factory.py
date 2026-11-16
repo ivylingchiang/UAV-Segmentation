@@ -16,10 +16,13 @@ class SegModel(nn.Module):
     The optional presence head (v2, E44) is smp's classification head on the deepest
     encoder feature: global average pooling, dropout, linear layer to C outputs."""
 
-    def __init__(self, net: nn.Module, has_presence: bool):
+    def __init__(self, net: nn.Module, has_presence: bool, input_scale: float = 1.0):
         super().__init__()
         self.net = net
         self.has_presence = has_presence
+        # v9 (E54): forward_padded upscales full images by this factor before the model and resizes the
+        # logits back; forward() itself never rescales (training crops are already upscaled by the transform)
+        self.input_scale = float(input_scale)
 
     @property
     def encoder(self):
@@ -50,7 +53,7 @@ def build_model(cfg) -> SegModel:
     if m.get("grad_checkpointing", False):
         # v9: recompute encoder activations in backward to fit large timm encoders in memory
         net.encoder.model.set_grad_checkpointing(True)
-    return SegModel(net, presence)
+    return SegModel(net, presence, cfg.input.get("scale") or 1.0)
 
 
 def encoder_parameters(model: nn.Module):
@@ -63,13 +66,22 @@ def encoder_parameters(model: nn.Module):
 
 def forward_padded(model: nn.Module, images: torch.Tensor, multiple: int = 32) -> dict:
     """Reflect-pad H and W up to a multiple of `multiple` (600 -> 608), run the model,
-    and crop the logits back, so full-resolution images are never resized."""
+    and crop the logits back, so full-resolution images are never resized.
+
+    Models built with input.scale != 1 (v9, E54) see the image upscaled by that factor (bilinear, then
+    padded); their logits are resized back (bilinear), so callers always get the input size."""
+    size = images.shape[-2:]
+    scale = getattr(model, "input_scale", 1.0)
+    if scale != 1.0:
+        images = F.interpolate(images, scale_factor=scale, mode="bilinear", align_corners=False)
     h, w = images.shape[-2:]
     ph, pw = (-h) % multiple, (-w) % multiple
     if ph or pw:
         images = F.pad(images, (0, pw, 0, ph), mode="reflect")
     out = model(images)
     out["logits"] = out["logits"][..., :h, :w]
+    if scale != 1.0:
+        out["logits"] = F.interpolate(out["logits"].float(), size=size, mode="bilinear", align_corners=False)
     return out
 
 

@@ -42,6 +42,21 @@
 - 與 E12a / E12b 相同的 UNet decoder，只換 encoder 名稱。ConvNeXt 沒有 stride 2 的特徵，與 E12a 相同。
 - DINOv3 的 ConvNeXt 權重沒有在 ImageNet 上做監督式 fine-tune（`lvd1689m` 為自監督預訓練加蒸餾），與目前的 `in12k_ft_in1k` 不同；E52 用來確認這個差別本身的效果。
 
+### 2.3 E54：E50 以放大 1.5 倍的輸入微調（11/16 規劃）
+
+依據：E50 五折 OOF 的失分 0.263 中，78%（0.205）來自「類別有抓到但 IoU 不夠」，預測面積 500 px 以下的平均 IoU 只有 0.06 – 0.31；漏報占 20%（0.053），誤報只占 2%（0.004）。後處理已經沒有空間，剩下的要靠模型看得更細。ViT 的 patch 是 16，600 × 800 的影像只有 38 × 50 個 token。
+
+| 項目 | 內容 |
+| --- | --- |
+| 設定檔 | `configs/v9/e54_e50_hr15_ft10.yaml`（繼承 E50） |
+| 輸入 | `input.scale: 1.5`：訓練時影像先放大到 900 × 1200（影像 bilinear、mask nearest）再取 768 × 768 的 crop；推論時 `forward_padded` 以同樣倍率放大，logits 再縮回原尺寸。等效 patch 約 11 px |
+| 初始權重 | 同一個 fold 的 E50 `best.pt`（`train.init_from`，路徑以 lab 的 `code/` 為起點） |
+| 訓練 | 10 epochs、batch 4（每張影像的 token 數是 2.25 倍）、學習率 5 × 10⁻⁵（F0 微調的 1 × 10⁻⁴ 依 batch 減半）、encoder × 0.1、warmup 0.5 epoch |
+| 時間估計 | 每個 fold 約 2.5 – 3 小時（未實測）；記憶體估計約 11 GB |
+| 判斷 | fold 0 比 E50（0.7223）高 0.005 以上才擴展到五折 |
+
+先做的探針（不用訓練）：E50 fold 0 只在推論時放大（`configs/v9/e50_scale_arms.json`，`ensemble_tune arms`），比較原尺寸、只用 1.25 倍、只用 1.5 倍，以及與原尺寸平均的組合。第 7 版「放大的 TTA 無效」是在 CNN ensemble 上得到的，ViT 沒有測過。
+
 ---
 
 ## 3. 執行環境（lab A5000）
@@ -112,6 +127,10 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | `src/engine/train.py` | 只有 fp16（`train.amp: true`）時使用 GradScaler |
 | `configs/base.yaml` | `model.grad_checkpointing: false`；`train.amp` 的說明 |
 | `configs/v9/*.yaml`（新增） | §2 的四個實驗 |
+| `src/models/factory.py`（E54） | `SegModel.input_scale`（來自 `input.scale`）；`forward_padded` 依此放大輸入並把 logits 縮回原尺寸，所以 eval、predict、ensemble 都不用改 |
+| `src/data/transforms.py`（E54） | 訓練時先依 `input.scale` 放大再 crop；與 `augment.scale` 的範圍相乘 |
+| `configs/base.yaml`（E54） | `input.scale: 1.0` |
+| `configs/v9/e54_e50_hr15_ft10.yaml`、`configs/v9/e50_scale_arms.json`（新增） | §2.3 |
 | `tests/test_v9.py`（新增） | 設定檔只改 encoder；DPT（ViT）與 UNet（ConvNeXt）在 600 × 800 上輸出全解析度；bf16 不使用 GradScaler |
 
 ---
