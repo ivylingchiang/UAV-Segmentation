@@ -1,0 +1,30 @@
+% Inference pipeline of the final submission S30 (E50 + ConvNeXt-T + ConvNeXt-S on five folds, hflip TTA, class-presence filter)
+\begin{tikzpicture}[arch]
+  \node[io, minimum width=3.4cm] (img) at (4.15, 0)     {Test image $3\times800\times600$};
+  \node[op, minimum width=3.4cm] (pad) at (4.15, -0.8)  {Reflect-pad to $800\times608$};
+  \node[op, minimum width=2.6cm] (o)   at (2.3, -1.7)   {Original};
+  \node[op, minimum width=2.6cm] (f)   at (6.0, -1.7)   {Horizontal flip};
+  \node[vit,  minimum width=2.5cm, minimum height=10mm] (m0) at (1.45, -3.0) {E50: DPT,\\DINOv3 ViT-L/16\\[-1pt]{\tiny 5 folds, $w=0.6$}};
+  \node[dec,  minimum width=2.5cm, minimum height=10mm] (m2) at (4.15, -3.0) {U-Net,\\ConvNeXt-Tiny\\[-1pt]{\tiny 5 folds, $w=0.2$}};
+  \node[decd, minimum width=2.5cm, minimum height=10mm] (m4) at (6.85, -3.0) {U-Net,\\ConvNeXt-Small\\[-1pt]{\tiny 5 folds, $w=0.2$}};
+  \begin{scope}[on background layer]
+    \node[draw=black!55, densely dashed, rounded corners=2pt, inner sep=3pt, fit=(m0)(m4)] (grp) {};
+  \end{scope}
+  \node[op, minimum width=7.6cm] (avg) at (4.15, -4.35) {Softmax, flip back, weighted mean of the $15\times2$ probability maps};
+  \node[op, minimum width=7.6cm] (am)  at (4.15, -5.15) {Crop to $800\times600$, $\arg\max$: label map};
+  \node[head, minimum width=7.6cm, inner sep=3pt] (pf) at (4.15, -6.15)
+    {Class-presence filter: remove class $c$ if $a_c<\tau^{\text{area}}_c$ or $\bar{p}_c<\tau^{\text{prob}}_c$;\\reassign its pixels to the next most probable class};
+  \node[io, minimum width=3.4cm] (th)  at (1.9, -7.35)   {Weights $w$ and thresholds $\tau_c$\\fitted on five-fold OOF predictions};
+  \node[io, minimum width=3.0cm] (out) at (6.4, -7.35)   {Final mask, RLE-encoded\\submission};
+  \draw[flow] (img) -- (pad);
+  \draw[flow] (pad.south) -- ++(0, -0.2) -| (o.north);
+  \draw[flow] (pad.south) -- ++(0, -0.2) -| (f.north);
+  \draw[flow] (o.south) -- (o.south |- grp.north);
+  \draw[flow] (f.south) -- (f.south |- grp.north);
+  \draw[flow] (grp.south -| avg) -- (avg);
+  \draw[flow] (avg) -- (am);
+  \draw[flow] (am) -- (pf);
+  \draw[skip] (th.north) -- (th.north |- pf.south);
+  \draw[skip] (th.west) -- ++(-0.12, 0) |- (avg.west);
+  \draw[flow] (out.north |- pf.south) -- (out.north);
+\end{tikzpicture}

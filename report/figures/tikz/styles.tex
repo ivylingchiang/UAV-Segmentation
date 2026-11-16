@@ -1,0 +1,26 @@
+% Shared TikZ setup for the architecture diagrams (figures/tikz/*.tex); loaded from preamble.tex
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds}
+\definecolor{cEnc}{RGB}{222,235,247}  \definecolor{cEncL}{RGB}{49,104,160}    % CNN encoder / EfficientNet-B4
+\definecolor{cDec}{RGB}{226,240,217}  \definecolor{cDecL}{RGB}{84,130,53}     % decoder / ConvNeXt-Tiny
+\definecolor{cDecD}{RGB}{190,220,170} \definecolor{cDecDL}{RGB}{56,96,36}     % ConvNeXt-Small
+\definecolor{cHead}{RGB}{252,228,214} \definecolor{cHeadL}{RGB}{190,90,20}    % head / post-processing
+\definecolor{cSeg}{RGB}{255,242,204}  \definecolor{cSegL}{RGB}{176,128,0}     % SegFormer
+\definecolor{cVit}{RGB}{232,222,240}  \definecolor{cVitL}{RGB}{110,60,150}    % ViT / DPT
+\definecolor{cOp}{RGB}{242,242,242}   \definecolor{cOpL}{RGB}{110,110,110}    % operations / ResNet-34
+\tikzset{
+  arch/.style={font=\scriptsize, >={Stealth[length=1.6mm, width=1.3mm]}, line width=0.5pt},
+  blk/.style={draw, rounded corners=1.2pt, align=center, inner sep=2pt, minimum height=5.5mm, line width=0.5pt},
+  enc/.style={blk, fill=cEnc, draw=cEncL},
+  dec/.style={blk, fill=cDec, draw=cDecL},
+  decd/.style={blk, fill=cDecD, draw=cDecDL},
+  head/.style={blk, fill=cHead, draw=cHeadL},
+  seg/.style={blk, fill=cSeg, draw=cSegL},
+  vit/.style={blk, fill=cVit, draw=cVitL},
+  op/.style={blk, fill=cOp, draw=cOpL},
+  io/.style={blk, fill=white, draw=black!60},
+  flow/.style={->, draw=black!75},
+  skip/.style={->, draw=black!55, densely dashed},
+  note/.style={font=\tiny, text=black!70, align=center, inner sep=1pt},
+  coltitle/.style={font=\scriptsize\bfseries, align=center, inner sep=1pt},
+}

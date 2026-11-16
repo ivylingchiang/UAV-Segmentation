@@ -28,7 +28,7 @@
 | 第 7 版（第一階段） | 更大的 encoder、更長的訓練；fold 0 統一 | E12b ConvNeXt-Small；E12a-60ep；fold 0 改為 40 epochs 並重調 ensemble；fold 0 的 ensemble 比較 | E12b +0.0104、60 epochs +0.0150；S20 public **0.66723**；放大的 TTA 無效 | [e07_implementation](e07_implementation.md) / [e07_report](e07_report.md) |
 | 第 7 版（第二階段） | 兩個改動擴展到五折；四架構 ensemble | E12a-60ep fold 1–4；E12b fold 1–4；四架構 OOF 重調（c25） | 60 epochs 五折平均 +0.0126；E12b 五折平均 +0.0094；五折 0.7174（+0.0111）；S22 public **0.67780** | 同上（e07_report §8） |
 | 第 8 版 | 蒸餾；更大 + 更長 | E31 teacher ensemble → ConvNeXt-Tiny student；ConvNeXt-Small 60 epochs；Small 60 五折與 ensemble（swap / add） | E31 −0.0091；減弱 KD 的 E31b / E31c −0.0015 / −0.0021（雜訊內）；Small 60 五折平均 0.7091（單一模型最高）；ensemble 五折 0.7227（+0.0053）；S24 public **0.68404** | [e08_implementation](e08_implementation.md) / [e08_report](e08_report.md) |
-| 第 9 版 | DINOv3 encoder（lab A5000） | E50 DPT + ViT-L/16；E51 UNet + ConvNeXt-L；E52 UNet + ConvNeXt-S；E50 五折與 OOF 門檻 | E50 五折平均 0.7367（+0.0276）；E51 / E52 比 Small 60 低；無洩漏 0.7393；S28 public **0.70720** | [e09_implementation](e09_implementation.md) / [e09_report](e09_report.md) / [e09_lab_a5000](e09_lab_a5000.md) |
+| 第 9 版 | DINOv3 encoder（lab A5000） | E50 DPT + ViT-L/16；E51 UNet + ConvNeXt-L；E52 UNet + ConvNeXt-S；E50 五折與 OOF 門檻；E52b（encoder 學習率 × 0.1）；E50 加 CNN 成員的 ensemble | E50 五折平均 0.7367（+0.0276）；無洩漏 0.7393，S28 public 0.70720；E52b 0.7127（E52 0.6748，原因是學習率）；E50 + Tiny 60 + Small 60 無洩漏 0.7476，S30 public **0.71245** | [e09_implementation](e09_implementation.md) / [e09_report](e09_report.md) / [e09_lab_a5000](e09_lab_a5000.md) |
 
 ---
 
@@ -66,12 +66,13 @@
 | S25 | add：S22 的四個架構 + Small 60（25 個模型）、OOF 權重（0.2 / 0 / 0.2 / 0.2 / 0.4，格點 0.2）與門檻 | 五折 0.7227 | 0.68377 | 否 |
 | S26 | E50（DPT + DINOv3 ViT-L）fold 0 單一模型 + TTA + v7s2_ens 門檻（lab A5000） | 0.7252（門檻有洩漏） | 0.69988 | 否 |
 | S27 | E51（UNet + DINOv3 ConvNeXt-L）fold 0 單一模型 + TTA + v7s2_ens 門檻（lab A5000） | 0.6811（原始） | 0.65528 | 否 |
-| **S28** | E50 × 五折 + TTA + E50 自己的 OOF 門檻（v9e50_ens） | **五折 0.7393** | **0.70720** | 否 |
+| S28 | E50 × 五折 + TTA + E50 自己的 OOF 門檻（v9e50_ens） | 五折 0.7393 | 0.70720 | 否 |
 | S29 | E50 × 五折 + TTA + 舊門檻（v4_f0_tta） | 五折 0.7379 | 0.70490 | 否 |
+| **S30** | E50 + Tiny 60 + Small 60 × 五折（載入 25 個模型，B4 與 SegFormer 權重 0）、OOF 權重（0.6 / 0.2 / 0.2）與門檻（v9e50add_ens） | **五折 0.7476** | **0.71245** | 否 |
 
 ![Submissions](figures/e05/submissions.png)
 
-> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18–S29 尚未加入。S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。
+> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18–S30 尚未加入。S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。
 
 ---
 
@@ -102,6 +103,10 @@
 | ConvNeXt-Small 40 → 60 epochs，五個 fold | 原始分數 | 平均 +0.0127（每個 fold +0.0114 ~ +0.0150） | — | 第 8 版 |
 | ensemble 中 Small 40 換成 Small 60（swap） | S22 → S24 | +0.0053（五折，留一折精確評估；每個 fold +0.0039 ~ +0.0067） | +0.0062 | 第 8 版 |
 | Small 60 加為第五個架構（add） | S22 → S25 | +0.0053（同上；與 swap 無法區分） | +0.0060 | 第 8 版 |
+| DPT + DINOv3 ViT-L/16 五折取代 CNN / SegFormer ensemble | S24 → S28 | +0.0166（五折，留一折精確評估） | +0.0232 | 第 9 版 |
+| E50 的 OOF 門檻（vs 舊門檻） | S29 → S28 | +0.0014（五個 fold +0.0010 ~ +0.0019） | +0.0023 | 第 9 版 |
+| E50 加入 Tiny 60 與 Small 60（OOF 權重 0.6 / 0.2 / 0.2） | S28 → S30 | +0.0083（五折，留一折精確評估；每個 fold +0.0079 ~ +0.0088） | +0.0053 | 第 9 版 |
+| ConvNeXt-S 的 encoder 學習率 × 0.1（DINOv3 權重，E52 → E52b） | 原始分數，fold 0 | +0.0379（監督式權重同樣的改動 +0.0093） | — | 第 9 版 |
 
 ### 4.2 沒有確認效果的改動
 
@@ -117,6 +122,8 @@
 | 放大的多尺度 TTA（1.25、1.5 倍） | fold 0 的 ensemble −0.010 ~ −0.025（過濾後）；原始分數同樣下降 | 第 7 版 |
 | Teacher ensemble 蒸餾（E31，α = 1、T = 2，無 warmup） | fold 0 −0.0091（vs 同設定不加 KD）；漏報增加 | 第 8 版 |
 | 減弱的蒸餾（E31b α = 0.5、T = 1；E31c α = 0.25、T = 2；兩者 warmup 5 epochs） | fold 0 −0.0015 / −0.0021，在雜訊內；沒有超過對照組 | 第 8 版 |
+| DINOv3 ConvNeXt 權重、encoder 學習率與 decoder 相同（E51 Large、E52 Small） | fold 0 比 Small 60 低 −0.0092 / −0.0155；學習率降到 0.1 倍後反而較高（E52b，§4.1） | 第 9 版 |
+| 五個架構等權重的 ensemble（E50 + S24 的四個架構） | 五折 0.7278，比 E50 單獨（0.7379）低；未提交 | 第 9 版 |
 
 ### 4.3 Fog / Dust
 
@@ -152,10 +159,10 @@
 
 | 選擇 | 提交 | Public | 理由 |
 | --- | --- | --- | --- |
-| 1 | **S28** | 0.70720 | public 最高；五折無洩漏估計最高（0.7393）；未使用 test 影像 |
-| 2 | **S24** | 0.68404 | 五折無洩漏 0.7227；成員（CNN 與 SegFormer 的 ensemble）與 S28 的 ViT-L 完全不同，兩者的錯誤不完全相同；未使用 test 影像 |
+| 1 | **S30** | 0.71245 | public 最高；五折無洩漏估計最高（0.7476）；未使用 test 影像 |
+| 2 | **S28** | 0.70720 | 五折無洩漏 0.7393；只有 E50 一個架構，不依賴 ensemble 權重的選擇；未使用 test 影像 |
 
-第二個選擇也可以考慮 S29（0.70490）：它和 S28 的模型相同，只差在門檻。選 S24 是為了分散風險：如果 private 的分佈對 ViT 不利，S24 可以當作保險。E50 加入 S24 的 ensemble 跑完後（預計 11/16 傍晚），再重新評估這個選擇。（11/15 的建議為 S26、S24；11/15 以前為 S24、S25；11/11 以前為 S22、S23。）
+S30 與 S28 都以 E50 為主（S30 中 E50 占 0.6），所以兩者的風險相關。如果想要一個完全不含 ViT 的保險，可以把第二個選擇換成 S24（0.68404），代價是 public 低 0.023。E52b 五折完成後（預計 11/17 03:00 左右），會再用它重跑 ensemble 並重新評估。（11/16 下午的建議為 S28、S24；11/15 為 S26、S24；11/15 以前為 S24、S25；11/11 以前為 S22、S23。）
 
 使用 test 影像的提交（S8、S9）不列入。最終提交需要在 Kaggle 網頁上手動選定。
 
@@ -165,7 +172,9 @@
 
 第 6 版列出的「fold 0 以 40 epochs 重訓並重調」已在第 7 版第一階段完成（S20）。第一階段共用 9.55 小時額度（e07_implementation.md §3）。
 
-**2026-11-16 的狀態（第 9 版）**：E50 五折完成（平均 0.7367）；OOF 門檻的五折無洩漏估計 0.7393；S28 public **0.70720（目前最佳）**、S29 0.70490。E50 加入 S24 四個架構的 25 個模型 ensemble 正在 lab 上跑（預計 17:30 完成）。待辦：LaTeX 報告與 README 的最佳提交改為 S28，附錄加上 DINOv3 License。
+**2026-11-16 晚間的狀態（第 9 版）**：E50 加 CNN 成員的 25 個模型 ensemble 完成，五折無洩漏 0.7476，S30 public **0.71245（目前最佳）**。Kaggle v9-c32 完成：E52b（DINOv3 ConvNeXt-S，encoder 學習率 × 0.1）fold 0 0.7127，對照組 0.6996（e09_report.md §2.1）。E52b 的 fold 1 – 4 在 lab 上訓練中（預計 11/17 03:00 左右完成），之後重跑 ensemble。Kaggle 本週額度剩約 8 小時（11/21 重置）。README 與 LaTeX 報告已改為 S30。
+
+**2026-11-16 下午的狀態（第 9 版）**：E50 五折完成（平均 0.7367）；OOF 門檻的五折無洩漏估計 0.7393；S28 public 0.70720（當時最佳）、S29 0.70490。E50 加入 S24 四個架構的 25 個模型 ensemble 正在 lab 上跑（預計 17:30 完成）。待辦：LaTeX 報告與 README 的最佳提交改為 S28，附錄加上 DINOv3 License。
 
 **2026-11-15 的狀態（第 9 版）**：lab A5000 上完成 E50、E51、E52 的 fold 0 與 E50 的 fold 1（e09_report.md）；S26 public 0.69988。E50 fold 2 – 4 進行中，預計 11/16 清晨完成；之後做 E50 的五折平均與 OOF 門檻，並試著把 E50 加入 S24 的 ensemble。lab 的訓練不占 Kaggle 額度。
 
@@ -194,5 +203,5 @@
 | [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
 | 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S29 |
 | e01–e09 `_implementation.md` | 各版本的設計與實作 | 第 1–9 版（第 7 版含第二階段）；第 9 版另有 [e09_lab_a5000.md](e09_lab_a5000.md)（lab 的腳本與流程） |
-| e01–e09 `_report.md` | 各版本的結果與分析 | 第 1–9 版（第 9 版含 E50 五折；E50 + S24 的 ensemble 進行中） |
+| e01–e09 `_report.md` | 各版本的結果與分析 | 第 1–9 版（第 9 版含 E50 五折、E52b、E50 + CNN 的 ensemble；E52b 五折進行中） |
 | `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | 第 6、7 版沒有圖 |
