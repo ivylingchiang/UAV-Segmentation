@@ -605,7 +605,7 @@ Both gains are two to three times the seed noise but rest on a single fold and s
 \paragraph{Refitted five-fold ensemble}
 With the 40-epoch fold-0 members, the OOF statistics, weights, and thresholds were recomputed with the procedure of \cref{sec:v6-results}.
 All five leave-one-fold-out selections choose 0.3 / 0.3 / 0.4, and the refitted thresholds differ from the previous ones in three classes.
-The leakage-free estimate rises from 0.7050 to 0.7063 ($+0.0013$), almost entirely on fold 0 (0.6860 to 0.6905); the other folds change by at most $+0.0016$.
+The leakage-free estimate rises from 0.7050 to 0.7063 ($+0.0012$), almost entirely on fold 0 (0.6860 to 0.6905); the other folds change by at most $+0.0016$.
 On the public leaderboard, the refitted ensemble scores 0.66723 ($+0.0005$ over the previous one), and the same models with the previous weights and thresholds score 0.66712.
 The small public gain is expected, because the two retrained models carry only 14\% of the test-ensemble weight ($0.3/5 + 0.4/5$); the main value of this step is that all folds are now trained consistently.
 
@@ -922,7 +922,7 @@ The best epoch is 58--60 on all folds.
 
 \paragraph{TTA and presence thresholds}
 Horizontal-flip TTA and filtering add little to the ViT-L model: on fold 0, TTA raises the score from 0.7223 to 0.7238 and the single-model thresholds to 0.7241, both within the noise.
-Thresholds refitted on its own out-of-fold predictions improve every held-out fold by 0.0010--0.0019 over the single-model thresholds (five-fold mean 0.7379$\rightarrow$0.7393).
+Thresholds refitted on its own out-of-fold predictions improve every held-out fold by 0.0010--0.0018 over the single-model thresholds (five-fold mean 0.7379$\rightarrow$0.7393).
 The gain is smaller than for the convolutional ensembles because the ViT-L model predicts only 0.06--0.08 absent classes per image, leaving little for the filter to remove.
 \Cref{fig:ensemble-folds} summarizes the leakage-free estimates of all tuned ensembles: each step raises every fold, and the five-fold ViT-L ensemble is above all of them.
 
@@ -1106,7 +1106,7 @@ For the 30-epoch EfficientNet-B4, replacing the baseline thresholds by its own t
     Fine-tuning the ensemble members          & $+0.0040$ & $+0.0041$ \\
     Ensemble members on all five folds        & n/a       & $+0.0091$ \\
     OOF-fitted weights and thresholds         & $+0.0017^{c}$ & $+0.0042$ \\
-    40-epoch fold-0 members, refit            & $+0.0013^{c}$ & $+0.0005$ \\
+    40-epoch fold-0 members, refit            & $+0.0012^{c}$ & $+0.0005$ \\
     Four architectures (ConvNeXt-T 60, -S 40 added)       & $+0.0111^{c}$ & $+0.0106$ \\
     ConvNeXt-S 60 instead of 40 (swap)        & $+0.0053^{c}$ & $+0.0062$ \\
     DINOv3 ViT-L DPT, five folds (vs.\ CNN ensemble)   & $+0.0166^{c}$ & $+0.0232$ \\

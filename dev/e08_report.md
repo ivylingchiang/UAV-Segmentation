@@ -4,7 +4,7 @@
 > 對應文件：[e08_implementation.md](e08_implementation.md)（設計與實作）、[e07_report.md](e07_report.md)（第 7 版，含第二階段 §8）、[02_experiment_log.md](02_experiment_log.md)
 > 原始數字：`outputs/kaggle/v8_c26/outputs/`、`outputs/kaggle/v8_c27/outputs/`（E31b、E31c）（`e31_kd_convnext_tiny/fold0`、`e12b_60ep/fold0` 的 `val_summary.json`、`metrics.csv`、`train.log`）；對照組：`outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0`、`e12b_convnext_small/fold0`，`outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0`
 > Small 60 五折與 ensemble（§5）：`outputs/kaggle/v8_c28`、`v8_c29`（fold 1 – 4 的 `metrics.csv`），`outputs/kaggle/v8_c30/outputs/ensemble/`、`v8_c31/outputs/ensemble/`（`exact.json`、`oof/select.json`、`v8swap_ens.json`、`v8add_ens.json`），`submissions/log.csv`
-> 本版沒有產生圖；所有數字都是表格。提交：S24、S25（§5.3）。
+> 圖表：`dev/figures/e08/`，由 [src/analysis/dev_figures.py](../src/analysis/dev_figures.py) 產生（只讀 `outputs/` 與 `submissions/log.csv`）；2026-11-17 補上。提交：S24、S25（§5.3）。
 
 ---
 
@@ -14,7 +14,7 @@
 | --- | --- |
 | E31：ConvNeXt-Tiny student ← 三架構 teacher（α = 1、T = 2），fold 0 | 0.6586 vs 對照組 0.6677，**−0.0091** |
 | E31b（α = 0.5、T = 1）、E31c（α = 0.25、T = 2），兩者前 5 個 epoch warmup | 0.6661 / 0.6656：**−0.0015 / −0.0021**，在雜訊內 |
-| ConvNeXt-Small 60 epochs，fold 0 | **0.6903**：vs Small 40 **+0.0122**、vs Tiny 60 **+0.0076**；目前最高的單一模型 |
+| ConvNeXt-Small 60 epochs，fold 0 | **0.6903**：vs Small 40 **+0.0122**、vs Tiny 60 **+0.0075**；撰寫時最高的單一模型 |
 | Small 60 五折（v8-c28、c29） | 平均 **0.7091**：vs Small 40 **+0.0127**、vs Tiny 60 **+0.0095**；五個 fold 都增加 |
 | Ensemble 加入 Small 60（v8-c30 swap、c31 add） | 五折無洩漏估計兩者都是 **0.7227**（S22 0.7174，+0.0053）；S24 public **0.68404**（S22 +0.0062），S25 0.68377 |
 
@@ -32,13 +32,17 @@
 | Teacher：SegFormer 40 | 0.6524 | 40 | — | — |
 | Teacher：ConvNeXt-Tiny 40（即對照組） | 0.6677 | 40 | 0.29 / 1.15 | 243 秒 |
 | Teacher ensemble（S20 的 fold 0 成員，hflip TTA） | 0.6864（過濾後 0.6905） | — | — | — |
-| **E31：ConvNeXt-Tiny 40 + KD** | **0.6586** | 40 | 0.27 / **1.28** | 387 秒 |
+| **E31：ConvNeXt-Tiny 40 + KD** | **0.6586** | 40 | 0.27 / **1.28** | 380 秒 |
 
 - E31 比對照組低 0.0091，接近 seed 雜訊（約 0.005）的 2 倍。它高於 B4、SegFormer 兩個 teacher，但低於最強的 teacher。
 - 漏報增加（每張 1.15 → 1.28），誤報略減。teacher 的機率經過 ensemble 平均與 T = 2 後較平，小類別的機率被攤平，可能讓 student 更容易漏掉小類別（未驗證）。
-- 每個 epoch 慢約 60%（243 → 387 秒），比預估的 500 秒快。
+- 每個 epoch 慢約 56%（243 → 380 秒），比預估的 500 秒快。
 
 ### 2.1 訓練過程
+
+![KD curves](figures/e08/kd_curves.png)
+
+> 上圖左：三組蒸餾設定的 fold 0 分數減去對照組（同設定不加 KD），灰色帶是 seed 雜訊（約 ±0.005）。右：E31 的訓練 loss 拆成 KD 項與 GT 項，虛線是對照組的 loss（對數座標）。E31b、E31c 的結果在 §2.3。
 
 | Epoch | E31 分數 | 對照組分數 | 差 | E31 總 loss | 其中 KD | E31 的 GT loss（總 loss − KD） | 對照組 loss |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,7 +87,7 @@
 - 兩者在整個訓練過程中仍略低於對照組（第 10 個 epoch 約 −0.009 / −0.012，之後縮小）。
 - E31b 的 GT loss（總 loss − α · KD）從第 10 個 epoch 起與對照組相差不到 0.005；T = 1 時 KD 項很小（第 20 個 epoch 後約 0.03 – 0.06），對 student 的影響有限。
 - E31c 的漏報（1.21）仍高於對照組（1.15），與 E31 同方向：T = 2 的平滑 soft label 可能不利於小類別（未驗證）。E31b（T = 1）的漏報與對照組相同。
-- 每個 epoch 比對照組慢 60 – 70%，主要是三個 teacher 的推論。
+- 每個 epoch 比對照組慢 56 – 73%，主要是三個 teacher 的推論。
 
 ### 2.4 結論與未做的部分
 
@@ -95,6 +99,10 @@
 
 ## 3. ConvNeXt-Small 60 epochs
 
+![Small 60 curves](figures/e08/small60_curves.png)
+
+> 上圖：四個 ConvNeXt 設定的 fold 0 驗證曲線（原始分數，第 20 個 epoch 起）。
+
 | Epoch | 30 | 40 | 45 | 50 | 55 | 60 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Tiny 40 | 0.6633 | 0.6677 | — | — | — | — |
@@ -104,9 +112,9 @@
 
 | Run | 最佳分數 | 最佳 epoch | 誤報 / 漏報 | 每個 epoch |
 | --- | --- | --- | --- | --- |
-| Small 40 | 0.6781 | 39 | 0.26 / 1.15 | 311 秒 |
+| Small 40 | 0.6781 | 39 | 0.26 / 1.15 | 312 秒 |
 | Tiny 60 | 0.6827 | 50 | 0.23 / 1.11 | 233 秒 |
-| **Small 60** | **0.6903** | 53 | 0.23 / 1.08 | 305 秒 |
+| **Small 60** | **0.6903** | 53 | 0.23 / 1.09 | 305 秒 |
 
 - 兩個改動在單一模型中可以疊加：Small 60 − Tiny 40 = +0.0226，Small（+0.0104）與 60 epochs（+0.0150）相加為 +0.0254，實際約為相加的 90%。
 - 與 Tiny 60 相同，第 50 個 epoch 後持平。
@@ -126,6 +134,10 @@
 ---
 
 ## 5. ConvNeXt-Small 60 epochs 的五折與 ensemble（v8-c28 – c31）
+
+![Small 60 per fold](figures/e08/small60_folds.png)
+
+> 上圖左：Small 40、Tiny 60、Small 60 在五個 fold 上的原始分數（§5.1）。右：S22 與 swap、add 兩種 ensemble 的留一折精確評估（§5.2）。每條線是一個 fold，黑色橫線是五折平均。
 
 ### 5.1 單一模型：fold 1 – 4
 

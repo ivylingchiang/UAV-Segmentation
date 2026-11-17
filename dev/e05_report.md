@@ -4,12 +4,13 @@
 > 對應文件：[e05_implementation.md](e05_implementation.md)（實作）、[02_experiment_log.md](02_experiment_log.md)（逐項紀錄）、[e04_report.md](e04_report.md)（第 4 版）
 > 圖表：`dev/figures/e05/`，由 [src/analysis/plot_ensembles.py](../src/analysis/plot_ensembles.py) 與 [src/analysis/plot_submissions.py](../src/analysis/plot_submissions.py) 產生
 > 原始數字：`outputs/ensemble/v5_fold0_tta*.json`（[src/analysis/ensemble_eval.py](../src/analysis/ensemble_eval.py)）、`submissions/log.csv`
+> 時間性的用語：文中的「目前」「尚未」「待…」都是指撰寫時的狀態；之後的結果見 [03_results_summary.md](03_results_summary.md)。
 
 ---
 
 ## 1. 摘要
 
-在相同的 loss、augmentation 與 30 epochs 下，比較兩個不同家族的架構（fold 0，session C8，約 2.4 小時額度）：
+在相同的 loss、augmentation 與 30 epochs 下，比較兩個不同家族的架構（fold 0，session C8，約 2.2 小時額度）：
 
 | 項目 | 結果 |
 | --- | --- |
@@ -19,7 +20,7 @@
 | **S15**：三個 fold 0 模型（B4 40 ep + SegFormer + ConvNeXt）+ TTA | **public 0.64927**（S11 為 0.64159） |
 | S14：E12a fold 0 + TTA | public 0.63326，與 S13（B4 40 ep，0.63324）相同 |
 | E10、E12a 各再微調 10 epochs（第 4 版 F0 的做法） | TTA + 過濾後 E10 0.6490 → 0.6525、E12a 0.6680 → 0.6748；三模型 ensemble 0.6810 → 0.6850 |
-| **S17**：S15 的 SegFormer 與 ConvNeXt 換成微調後的模型 | **public 0.65336**（S15 +0.0041），目前最高 |
+| **S17**：S15 的 SegFormer 與 ConvNeXt 換成微調後的模型 | **public 0.65336**（S15 +0.0041），撰寫時最高 |
 
 **結論**：單一模型的 public 分數沒有因為換架構而增加，但**不同架構的模型組成 ensemble 時分數增加**：三個 fold 0 模型的跨架構 ensemble（S15）比五折同架構的 S11 高 0.0077；成員再微調 10 epochs 後（S17）再增加 0.0041。這些模型都只在 fold 0 上訓練，尚未擴展到其他 fold；下一步是在 10/31 額度重置後，把 E12a 與 E10 擴展到其他 fold，組成跨架構的多折 ensemble。
 
@@ -35,8 +36,8 @@
 
 （fold 0，未過濾，三者學習率排程相同，可以逐 epoch 比較。）
 
-- SegFormer 前期最快，後期增加較慢；ConvNeXt 在第 10 個 epoch 之後超過 SegFormer。
-- 兩者每個 epoch 約 253–257 秒（B4 約 300 秒），30 epochs 都在時間預算（2.6 小時）內。
+- SegFormer 前期最快，後期增加較慢；ConvNeXt 在第 18 個 epoch 超過 SegFormer。
+- SegFormer 每個 epoch 約 247–252 秒，ConvNeXt 約 239–244 秒（兩者的第一個 epoch 為 253、257 秒；B4 約 280–300 秒），30 epochs 都在時間預算（2.6 小時）內。
 
 ---
 
@@ -44,7 +45,7 @@
 
 都使用 hflip TTA，過濾使用 F0 的 TTA 門檻（`v4_f0_tta.json`，為 B4 調整，新架構尚未有自己的門檻）。
 
-| 模型 | 訓練量 | 原始 | 過濾後 | 誤報 / 漏報 |
+| 模型 | 訓練量 | 原始 | 過濾後 | 誤報 / 漏報（過濾前） |
 | --- | --- | --- | --- | --- |
 | E08a（B4） | 30 | 0.6372 | 0.6478 | 0.35 / 1.44 |
 | E08-40ep（B4） | 40 | 0.6555 | 0.6643 | 0.28 / 1.37 |
@@ -79,8 +80,8 @@
 | car | 0.664 | 0.664 | 0.696 | 0.698 |
 | tree-D | 0.661 | 0.666 | 0.663 | 0.673 |
 
-- SegFormer 以 1/4 解析度輸出，原本預期細小類別（fence、car）會較差，結果沒有；較差的是 sky/bg 與 tree-A（大面積、邊界複雜的類別）。
-- ConvNeXt 在大多數類別上高於 B4，增加最多的是 house-A、fence、car。
+- SegFormer 以 1/4 解析度輸出，原本預期細小類別（fence、car）會較差，結果沒有；較差的是 sky/bg、tree-B、tree-A 與 ground-misc（−0.04 ~ −0.05；多為大面積、邊界複雜的類別），其他類別在 ±0.02 以內。
+- ConvNeXt 在大多數類別上高於 B4，增加最多的是 car（+0.032）、fence（+0.030）、house-B（+0.025）。
 - Ensemble 在 16 個類別中有 15 個高於三個單一模型（sky/bg 略低於 B4）。
 
 ### 3.1 成員微調 10 epochs（session C9）
@@ -131,7 +132,7 @@
 
 1. **在這次的比較中，架構多樣性帶來的增加大於同架構的多折平均。** 在 fold 0 上，同架構的兩個 B4 平均沒有增加，跨架構組合增加 0.005–0.013；public 上三個 fold 0 的跨架構模型（S15）高於五折 B4（S11）。這只是一組比較，跨架構的多折 ensemble 尚未測試。
 2. **單一模型的本地差距與 public 不一定一致。** E12a 在本地比 E08-40ep 高 0.004，public 沒有差別；ensemble 的增加（約 0.016）則在本地與 public 一致。之後以 ensemble 的 public 分數作為主要判斷。
-3. **SegFormer 單獨不強，但適合放進 ensemble。** 錯誤分佈與 CNN 不同（sky/bg、tree-A 較差，其他類別相近）。
+3. **SegFormer 單獨不強，但適合放進 ensemble。** 錯誤分佈與 CNN 不同（sky/bg、tree-B、tree-A、ground-misc 較差，其他類別相近）。
 4. **門檻尚未針對新架構與 ensemble 調整。** 目前沿用 B4 單一模型的 TTA 門檻；E10 與 E12a 的誤報較少，門檻可能過嚴。
 5. **「多訓練 10 epochs」的效果在不同架構上也成立**（ConvNeXt +0.0069、SegFormer +0.0040），且在 ensemble 與 public 上一致（S17 +0.0041）。
 
@@ -147,4 +148,4 @@
 | 跨架構多折 ensemble 的門檻 | 本機 | 以 ensemble 的 OOF 重新調整（fold 1–4 的各架構模型都齊全後才能做） |
 | Ensemble 的權重 | 本機 | 依 OOF 決定各架構的權重，避免 S16 的同架構過多問題 |
 
-本週額度已用到剩 0.69 小時，不足以訓練新的 fold。五折版本的訓練應直接使用 40 epochs（或 30 + 微調 10），因為兩種做法在 B4 與 ConvNeXt 上都比 30 epochs 高約 0.007。
+本週額度已用到剩 0.69 小時，不足以訓練新的 fold。五折版本的訓練應直接使用 40 epochs（或 30 + 微調 10），因為 30 + 微調 10 在 B4 與 ConvNeXt 上都比 30 epochs 高約 0.007，B4 從頭訓練 40 epochs 則高約 0.016。

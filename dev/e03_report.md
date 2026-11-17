@@ -4,6 +4,7 @@
 > 對應文件：[e03_implementation.md](e03_implementation.md)（實作與 §16 進度紀錄）、[02_experiment_log.md](02_experiment_log.md)（逐項紀錄）、[e02_report.md](e02_report.md)（第 2 版）
 > 圖表：`dev/figures/e03/`，由 [src/analysis/weather_calib.py](../src/analysis/weather_calib.py)、[src/analysis/plot_adverse.py](../src/analysis/plot_adverse.py) 與 [src/analysis/plot_submissions.py](../src/analysis/plot_submissions.py) 產生
 > 原始數字：`outputs/adverse/*.csv`（每個模型在每種條件下的分數與各類 IoU）
+> 時間性的用語：文中的「目前」「尚未」「待…」都是指撰寫時的狀態；之後的結果見 [03_results_summary.md](03_results_summary.md)。
 
 ---
 
@@ -34,7 +35,7 @@
 | E40：hflip TTA（E08a） | clean +0.0034、合成 Fog / Dust +0.003 / +0.004（小於 seed 雜訊約 0.005） |
 | **S5（E20c fold 0）vs S3（E08a fold 0），門檻相同** | **Public 0.61272 vs 0.61593（−0.0032）** |
 
-合成天氣訓練使合成驗證集（Adverse-Val）的分數增加 0.056，但 public 分數下降。依 public 的組成粗略分解，真實 Fog / Dust 上的變化約 +0.008，遠小於合成驗證集上的 +0.056（§7）。第 3 版的方法因此**不採用為最終設定**；public 分數最高的仍是第 2 版的 S4（E08a 五折平均，0.63026）。
+合成天氣訓練使合成驗證集（Adverse-Val）的分數增加 0.056，但 public 分數下降。依 public 的組成粗略分解，真實 Fog / Dust 上的變化約 +0.008，遠小於合成驗證集上的 +0.056（§7）。第 3 版的方法因此**不採用為最終設定**；撰寫時 public 分數最高的仍是第 2 版的 S4（E08a 五折平均，0.63026）。
 
 過程中發現第 1 版合成程式從標註 mask 推得深度與天空區域，造成標註洩漏，已改為只由影像估計並重新評估（§4）。
 
@@ -60,7 +61,7 @@
 - **Dust**：米褐色大氣光（以 dark channel prior 從 test Dust 估計），低頻雜訊讓濃度不均，輕微模糊。
 - **Fog**：除了霧之外，加上色調轉換（天空改為橘粉色漸層、地面偏藍綠）、飽和度增益與機率 0.5 的體積光。
 - **深度 $d$ 與天空區域**：只由影像估計（亮、平滑、位於畫面上方的區域視為天空；其餘越往上越遠）。第 1 版從 mask 推得，造成洩漏（§4）。
-- 參數以格點搜尋校準，使 severity 3 的色彩統計中位數接近 test（只使用 test 影像的整體統計量，與 01_dataset.md §8 的數字相同）。
+- 參數以格點搜尋校準，使 severity 3 的色彩統計中位數接近 test（只使用 test 影像的整體統計量，與 01_dataset.md §8 是同樣的統計量；飽和度因取樣不同差 0.002）。
 
 | severity 3 | Contrast | Saturation | Blue − Red |
 | --- | --- | --- | --- |
@@ -71,7 +72,7 @@
 
 ![Weather calibration](figures/e03/weather_calibration.png)
 
-> 上圖：訓練影像、合成 Fog / Dust（severity 3）與 test Fog / Dust 的色彩統計分佈。中位數大致對齊；合成影像的分佈範圍比 test 寬，因為原始訓練影像包含四種天氣與各種場景。
+> 上圖：訓練影像、合成 Fog / Dust（severity 3）與 test Fog / Dust 的色彩統計分佈。中位數大致對齊；Blue − Red 上合成影像的分佈比 test 寬（原始訓練影像包含四種天氣與各種場景）；Contrast（Fog）與 Saturation（Dust）則是 test 較寬。
 
 ![Weather samples](figures/e03/weather_samples.png)
 
@@ -141,9 +142,9 @@ E20c 對這些類別的改善（Fog s3）：
 
 | 實驗 | 每個 epoch（兩個實驗同時跑） | Session |
 | --- | --- | --- |
-| E20a | 431–475 秒（另一個實驗結束後約 340–360 秒） | C1，約 3.5 小時額度 |
-| E20b | 304–327 秒 | C1 |
-| E20c | 281–299 秒 | C2，約 2.6 小時額度 |
+| E20a | 419–475 秒（另一個實驗結束後約 336–361 秒） | C1，約 3.5 小時額度 |
+| E20b | 303–327 秒 | C1 |
+| E20c | 278–299 秒 | C2，約 2.6 小時額度 |
 | E25 | 278–358 秒 | C2 |
 
 E20a 較慢是因為 Albumentations `RandomFog` 在 CPU 上逐一繪製霧的區塊。物理模型的合成每張約 10–20 ms，沒有明顯拖慢訓練。

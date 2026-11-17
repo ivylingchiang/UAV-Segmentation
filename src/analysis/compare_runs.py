@@ -93,6 +93,7 @@ def fig_deltas(runs: dict, pairs: list[tuple[str, str]], out: Path):
             ax.text(c, v + (0.002 if v >= 0 else -0.002), f"{v:+.3f}", ha="center",
                     va="bottom" if v >= 0 else "top", fontsize=7)
         ax.axhline(0, color="black", lw=0.8)
+        ax.margins(y=0.18)   # room for the value labels above and below the bars
         ax.set_xticks(range(NUM_CLASSES))
         ax.set_xticklabels([f"{c} {n}" for c, n in enumerate(CLASS_NAMES)], rotation=40, ha="right", fontsize=8)
         ax.set_ylabel("IoU difference")
