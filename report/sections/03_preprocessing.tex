@@ -134,44 +134,44 @@ whereas synthetic fog matches the color direction but is noticeably brighter tha
 
 \paragraph{Label leakage in a first version}
 A first version derived the depth and the sky region from the ground-truth mask (\cls{sky/bg} at infinity).
-The haze then traced the \cls{sky/bg} boundary exactly, and a model trained on it (E20b) scored \emph{higher} on validation images fogged with the same synthesizer than on clean ones
+The haze then traced the \cls{sky/bg} boundary exactly, and a model trained on it scored \emph{higher} on validation images fogged with the same synthesizer than on clean ones
 (0.6443 vs.\ 0.6356 after filtering; \cls{sky/bg} IoU 0.911 vs.\ 0.863, \cls{house-B} 0.637 vs.\ 0.545):
 it could read the labels off the haze, a cue that real images do not provide.
 The final synthesizer therefore takes no mask as input, which a unit test verifies,
-all synthetic evaluations were recomputed with it, and the experiment was repeated as E20c.
+all synthetic evaluations were recomputed with it, and the experiment was repeated with the mask-free synthesizer.
 Augmentations that generate inputs from labels require such a check.
 
 \subsection{Effect of Weather Augmentation}
 During training, the synthesis is applied to the full $800\times600$ image before cropping with probability $p=0.3$ (fog and dust equally likely), at a severity drawn uniformly from $[1,5]$.
 Since the local validation set contains no fog or dust, we evaluate on \emph{Adverse-Val}, the 800 fold-0 validation images synthesized with a fixed seed per image (\cref{sec:training}).
-\Cref{tab:aug-ablation} compares the variants against E08a; all scores are after class-presence filtering with the E08a thresholds.
+\Cref{tab:aug-ablation} compares the variants against the 30-epoch EfficientNet-B4 model without weather augmentation; all scores are after class-presence filtering with the thresholds of that model.
 
 \begin{table*}[t]
   \centering
-  \caption{Weather augmentation on top of E08a (fold 0, after class-presence filtering with the E08a thresholds).
+  \caption{Weather augmentation on top of the 30-epoch EfficientNet-B4 model (fold 0, after class-presence filtering with the thresholds of the model without weather augmentation).
   Adverse: mean of synthetic Fog and Dust at severity 3. Alt: a uniform contrast reduction with color cast that is not used in training (mean of fog and dust variants).
-  $\Delta$ relative to E08a. Public: Kaggle public score of the fold-0 model with the same thresholds.}
+  $\Delta$ relative to the first row. Public: Kaggle public score of the fold-0 model with the same thresholds.}
   \label{tab:aug-ablation}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}llcccccc@{}}
+  \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    ID & Training augmentation & Clean & Fog s3 & Dust s3 & Adverse ($\Delta$) & Alt & Public \\
+    Training augmentation & Clean & Fog s3 & Dust s3 & Adverse ($\Delta$) & Alt & Public \\
     \midrule
-    E08a & none (\cref{tab:aug})                                  & \best{0.6442} & 0.5627 & 0.5749 & 0.5688 & 0.6269 & \best{0.61593} \\
-    E20a & + \code{RandomFog} and color cast                      & 0.6261 & 0.5850 & 0.5764 & 0.5807 ($+0.012$) & 0.6138 & -- \\
-    E20b & + synthetic fog/dust, mask-based depth (leaking)       & 0.6356 & 0.6136 & 0.6163 & 0.6149 ($+0.046$) & 0.6254 & -- \\
-    E20c & + synthetic fog/dust, image-based depth                & 0.6382 & \best{0.6271} & \best{0.6220} & \best{0.6246} ($+0.056$) & \best{0.6280} & 0.61272 \\
-    E25  & E20c + clean-to-adverse consistency (\cref{eq:consistency}) & 0.6171 & 0.6101 & 0.6049 & 0.6075 ($+0.039$) & 0.6074 & -- \\
+    none (\cref{tab:aug})                                  & \best{0.6442} & 0.5627 & 0.5749 & 0.5688 & 0.6269 & \best{0.61593} \\
+    + \code{RandomFog} and color cast                      & 0.6261 & 0.5850 & 0.5764 & 0.5807 ($+0.012$) & 0.6138 & -- \\
+    + synthetic fog/dust, mask-based depth (leaking)       & 0.6356 & 0.6136 & 0.6163 & 0.6149 ($+0.046$) & 0.6254 & -- \\
+    + synthetic fog/dust, image-based depth                & 0.6382 & \best{0.6271} & \best{0.6220} & \best{0.6246} ($+0.056$) & \best{0.6280} & 0.61272 \\
+    + synthetic fog/dust, image-based depth, and consistency (\cref{eq:consistency}) & 0.6171 & 0.6101 & 0.6049 & 0.6075 ($+0.039$) & 0.6074 & -- \\
     \bottomrule
   \end{tabular}
 \end{table*}
 
-On Adverse-Val, the calibrated synthesis (E20c) reduces the gap between clean and adverse images from 0.075 to 0.014 ($+0.056$),
-while the uncalibrated \code{RandomFog} (E20a) gains only $+0.012$ and costs more on clean images ($-0.018$ vs.\ $-0.006$).
-E20b, trained on the leaking version but evaluated on the mask-free one, gains $+0.046$; since its evaluation images contain no label information, this is a more conservative estimate than E20c, which is trained and evaluated with the same synthesizer.
+On Adverse-Val, the calibrated synthesis reduces the gap between clean and adverse images from 0.075 to 0.014 ($+0.056$),
+while the uncalibrated \code{RandomFog} gains only $+0.012$ and costs more on clean images ($-0.018$ vs.\ $-0.006$).
+The model trained on the leaking version but evaluated on the mask-free one gains $+0.046$; since its evaluation images contain no label information, this is a more conservative estimate than that of the image-based variant, which is trained and evaluated with the same synthesizer.
 All variants lower the clean score, which matters because seen weather makes up 80\% of the test set.
-The Alt variant degrades E08a by only 0.015--0.020 and does not separate the models, so it provides no independent check.
+The Alt variant degrades the model without weather augmentation by only 0.015--0.020 and does not separate the models, so it provides no independent check.
 Whether the gains on synthetic data transfer to the real Fog and Dust images is examined with the public leaderboard in \cref{sec:robustness}; in short, the public score showed no measurable improvement, and weather augmentation is not part of the final model.
 
 \subsection{Using Unlabeled Degraded Test Images}
@@ -193,7 +193,7 @@ Contrast also orders the selected images by difficulty for the curriculum below.
   \label{fig:degraded-selection}
 \end{figure}
 
-\paragraph{Fourier domain adaptation (E27)}
+\paragraph{Fourier domain adaptation}
 FDA~\cite{yang2020fda} transfers the low-frequency amplitude spectrum of a target image $x_t$ to a source image $x_s$ while keeping the phase of $x_s$:
 \begin{equation}
 \begin{split}
@@ -215,11 +215,11 @@ FDA cannot reproduce the distance-dependent loss of visibility, because it modif
   \label{fig:fda}
 \end{figure*}
 
-\paragraph{Pseudo-labels (E42)}
-The teacher is the E08a fold-0 model with horizontal-flip TTA; using the fold-0 model, rather than the five-fold ensemble, keeps the fold-0 validation free of leakage, because the other fold models were trained on fold-0 images.
+\paragraph{Pseudo-labels}
+The teacher is the fold-0 30-epoch EfficientNet-B4 model with horizontal-flip TTA; using the fold-0 model, rather than the five-fold ensemble, keeps the fold-0 validation free of leakage, because the other fold models were trained on fold-0 images.
 Following class-balanced self-training~\cite{zou2018cbst}, a pixel predicted as class $c$ is kept only if its confidence exceeds a class-specific threshold $\tau_c$,
 the median confidence of all pixels predicted as $c$ on the selected images, with a lower bound of 0.6 (resulting $\tau_c$: 0.82--1.00).
-Low-confidence pixels and pixels of classes removed by the presence filter (E08a thresholds) are ignored in the loss.
+Low-confidence pixels and pixels of classes removed by the presence filter (thresholds of the teacher model) are ignored in the loss.
 On average 52\% of the pixels are kept, decreasing with density (from 58\% to 27\% for the examples in \cref{fig:pseudo}),
 and \cls{sky/bg}, \cls{tree-A}, and \cls{road} account for 74\% of the kept pixels.
 Teacher errors persist: in the densest example, distant trees that are barely visible are labeled \cls{sky/bg}.
@@ -232,15 +232,15 @@ Teacher errors persist: in the densest example, distant trees that are barely vi
 \end{figure}
 
 \paragraph{Curriculum fine-tuning}
-All variants start from the E08a fold-0 checkpoint, which has already been trained on clean images for 30 epochs, and are fine-tuned for 10 further epochs (\cref{sec:training}).
+All variants start from the fold-0 checkpoint of the 30-epoch EfficientNet-B4 model, which has already been trained on clean images for 30 epochs, and are fine-tuned for 10 further epochs (\cref{sec:training}).
 The share of degraded samples in a batch grows piecewise linearly from 0 to 0.1, 0.2, and 0.3 at epochs 2, 5, and 10 (0.25 for pseudo-labels, whose errors would otherwise weigh more),
 and the pool of degraded donors or pseudo-labeled images grows from the mildest third to two thirds and then all images (\cref{fig:curriculum}).
-For comparison, E21 applies the synthetic fog and dust of \cref{sec:weather-synth} with the same share schedule and a severity upper bound rising from 2 to 5.
-A control (F0) is fine-tuned identically without any degraded samples, so that the effect of the additional training is separated from that of the degraded data.
+For comparison, a third variant applies the synthetic fog and dust of \cref{sec:weather-synth} with the same share schedule and a severity upper bound rising from 2 to 5.
+A control is fine-tuned identically without any degraded samples, so that the effect of the additional training is separated from that of the degraded data.
 
 \begin{figure}[t]
   \centering
   \figorph{fig_curriculum.png}
-  \caption{Curriculum over the 10 fine-tuning epochs: share of degraded samples (E21, E27), share of pseudo-labeled samples (E42), and fraction of the degraded image pool available.}
+  \caption{Curriculum over the 10 fine-tuning epochs: share of degraded samples (synthetic-weather and FDA variants), share of pseudo-labeled samples (pseudo-label variant), and fraction of the degraded image pool available.}
   \label{fig:curriculum}
 \end{figure}

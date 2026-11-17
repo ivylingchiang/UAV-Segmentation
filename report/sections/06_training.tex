@@ -43,7 +43,7 @@ which covers about 55\% of the frame per sample and leaves memory for a full-res
 With 3200 training images and incomplete batches dropped, an epoch consists of 400 iterations,
 so 40 epochs amount to 16{,}000 iterations.
 The model is validated on the full-resolution validation images after every epoch.
-After E01, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
+After the baseline run, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
 the training seed (42) and the fold assignment (split seed 42) are controlled separately, so that seed variance can be measured on identical validation images.
 All runs were trained on a single NVIDIA Tesla T4 (16~GB).
 Decoding PNG files on the four available CPU cores initially limited the GPU throughput;
@@ -51,13 +51,13 @@ caching the decoded images as a uint8 memory map allowed two experiments to run 
 
 \begin{table*}[t]
   \centering
-  \caption{Training hyperparameters of the baseline, the round-2 model, and the fold-0 members of S17--S19 (fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run). In the final ensemble (S20), all three architectures are trained for 40 epochs from scratch on every fold, with the hyperparameters of E08-40ep and the encoder learning rate of the respective column.}
+  \caption{Training hyperparameters of the baseline, the round-2 model, and the fold-0 members of the three-family ensembles (fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run). In the 15-model three-family ensemble, all three architectures are trained for 40 epochs from scratch on every fold, with the hyperparameters of the 40-epoch EfficientNet-B4 column and the encoder learning rate of the respective column.}
   \label{tab:hparams}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{@{}lccccc@{}}
     \toprule
-    & E01 (baseline) & E08a & E08-40ep & E10-ft10 & E12a-ft10 \\
+    & Baseline & B4, 30 ep & B4, 40 ep & SegFormer, 30 + 10 ep & ConvNeXt-T, 30 + 10 ep \\
     \midrule
     Model              & U-Net ResNet-34 & U-Net EffNet-B4 & U-Net EffNet-B4 & SegFormer-B2 & U-Net ConvNeXt-T \\
     Loss               & CE & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz \\
@@ -67,11 +67,11 @@ caching the decoded images as a uint8 memory map allowed two experiments to run 
     Train time         & 85.6 min & $\approx$2.4 h & $\approx$3.2 h & $\approx$2.1 h + 0.7 h & $\approx$2.1 h + 0.7 h \\
     \bottomrule
   \end{tabular}
-  \par\smallskip\raggedright\scriptsize $^\ast$Except for E01, with a second experiment running on the other GPU of the same session.
+  \par\smallskip\raggedright\scriptsize $^\ast$Except for the baseline, with a second experiment running on the other GPU of the same session.
 \end{table*}
 
 \paragraph{Fine-tuning stage}
-Fine-tuning runs (F0, E21, E27, E42 in round 4; E10-ft10 and E12a-ft10 in round 5) continue from the checkpoint of the respective model and fold, including its EMA weights, for 10 epochs (4000 iterations)
+Fine-tuning runs (the EfficientNet-B4 control and the three curriculum variants in round 4; SegFormer-B2 and ConvNeXt-Tiny in round 5) continue from the checkpoint of the respective model and fold, including its EMA weights, for 10 epochs (4000 iterations)
 with a base learning rate of $10^{-4}$, a linear warmup of half an epoch, and cosine decay; loss, batch size, crop size, and augmentation are unchanged.
 The initialization is checked to come from the same fold and split seed, so that the fold-0 validation images remain unseen.
 
@@ -82,10 +82,10 @@ In all reported runs the budget was not reached, so all models completed their n
 
 \paragraph{Five-fold training of the ensemble members}
 In round 6, the three architectures of the ensemble were trained on folds 1--4 for 40 epochs from scratch rather than 30 + 10 epochs, because 40 epochs from scratch was 0.0095 higher on fold 0 for EfficientNet-B4 (\cref{sec:training-length}) and needs no intermediate checkpoint.
-The fold-0 models of round 5 were kept, so that S17 remains a direct reference and about 3~GPU hours are saved; as a consequence, the fold-0 SegFormer and ConvNeXt models were trained differently (30 + 10 epochs) from those of folds 1--4.
+The fold-0 models of round 5 were kept, so that the fold-0 three-family ensemble remains a direct reference and about 3~GPU hours are saved; as a consequence, the fold-0 SegFormer and ConvNeXt models were trained differently (30 + 10 epochs) from those of folds 1--4.
 Each Kaggle session trained two folds of one architecture on its two GPUs (241--255~s per epoch for SegFormer and ConvNeXt, 2.7--3.4~h per session).
 The twelve training runs, the collection of out-of-fold statistics, the weight and threshold selection, and the test predictions took 19.7 GPU hours in total; all training, inference, and tuning in this round ran on Kaggle.
-In round 7, the fold-0 SegFormer and ConvNeXt models were retrained for 40 epochs from scratch, so that every fold of the ensemble (S20) follows the same recipe;
+In round 7, the fold-0 SegFormer and ConvNeXt models were retrained for 40 epochs from scratch, so that every fold of the ensemble follows the same recipe;
 together with the ConvNeXt-Small and 60-epoch ConvNeXt-Tiny runs on fold 0 and the ensemble refit, the first stage of this round used 9.6 GPU hours (\cref{sec:v7-results}).
 The second stage trained the 60-epoch ConvNeXt-Tiny and the ConvNeXt-Small on folds 1--4 (3.5--4.3~h per session of two folds) and refitted the four-architecture ensemble, using 19.4 GPU hours (\cref{sec:v7s2-results}).
 The distillation runs and a 60-epoch ConvNeXt-Small on fold 0 used another 10.0 GPU hours (\cref{sec:distill-results}); each distillation epoch took 380--420~s, 55--75\% longer than without teachers.
@@ -93,8 +93,9 @@ The distillation runs and a 60-epoch ConvNeXt-Small on fold 0 used another 10.0 
 \paragraph{Training on the lab GPU}
 The DINOv3 models of round 9 do not fit the Kaggle T4 comfortably (16~GB, 12-hour sessions) and were trained on one NVIDIA RTX A5000 (24~GB) in the lab, with the same code, data split, seed, crop size, and batch size (8).
 With bfloat16 and gradient checkpointing, the ViT-L model needs about 9.5~GB and 380~s per epoch (6.5~h for 60 epochs, including validation); the five folds were trained sequentially in about 32~h.
-The DINOv3 ConvNeXt-Large and ConvNeXt-Small runs took 3.3~h and 1.8~h.
-Out-of-fold statistics, threshold selection, and test predictions for E50 were also computed on this GPU (0.8~h).
+The DINOv3 ConvNeXt-Large and ConvNeXt-Small runs took 3.3~h and 1.8~h; folds 1--4 of the reduced-rate DINOv3 ConvNeXt-Small took 1.8--2.0~h each (fp16).
+The fine-tuning on $1.5\times$ inputs uses a batch size of 4 (each crop has 2.25 times as many tokens), a learning rate of $5\times10^{-5}$ (half of the fine-tuning rate, in proportion to the batch size) with the encoder at $0.1\times$, and a warm-up of half an epoch; it needs about 13~GB and 15~min per epoch (2.6~h for 10 epochs).
+Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h).
 
 \subsection{Overfitting Prevention}
 \begin{itemize}
@@ -106,7 +107,7 @@ Out-of-fold statistics, threshold selection, and test predictions for E50 were a
 \end{itemize}
 
 \subsection{Training Curves}
-\Cref{fig:curves} shows the training curves of the baseline E01; the curves of all ablations are compared in \cref{fig:ablation-curves}.
+\Cref{fig:curves} shows the training curves of the baseline; the curves of all ablations are compared in \cref{fig:ablation-curves}.
 
 \begin{figure}[t]
   \centering
@@ -118,7 +119,7 @@ Out-of-fold statistics, threshold selection, and test predictions for E50 were a
     \centering\figorph{fig_score_curve.png}
     \caption{Val score (total and per weather).}
   \end{subfigure}
-  \caption{Training curves of the baseline E01 on fold 0. The red dot marks the selected epoch (38).}
+  \caption{Training curves of the baseline on fold 0. The red dot marks the selected epoch (38).}
   \label{fig:curves}
 \end{figure}
 
@@ -136,4 +137,4 @@ the widening gap indicates mild overfitting in the second half of training.
 Nevertheless, the official score continues to increase until epoch 38,
 because cross-entropy and the per-image IoU measure different properties: the loss penalizes over-confident errors on individual pixels, whereas the score depends on region overlap and class presence.
 We therefore select checkpoints by the official score rather than by validation loss.
-E08a behaves similarly but with a lower validation loss (0.383 vs.\ 0.416) and a score that is still rising at its last epoch (\cref{fig:ablation-curves}).
+The 30-epoch EfficientNet-B4 model behaves similarly but with a lower validation loss (0.383 vs.\ 0.416) and a score that is still rising at its last epoch (\cref{fig:ablation-curves}).

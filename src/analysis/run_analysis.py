@@ -219,7 +219,7 @@ def fig_test_predictions(root, masks_zip, out):
         axes[r, 2 * c].set_title(f"test {i} ({lab})", fontsize=10)
         axes[r, 2 * c + 1].set_title(f"prediction, {len(np.unique(mask))} classes", fontsize=10)
         axes[r, 2 * c].axis("off"); axes[r, 2 * c + 1].axis("off")
-    fig.suptitle("E01 predictions on test images: seen weather (rows 1-2) and unseen Fog / Dust (rows 3-4)",
+    fig.suptitle("Baseline predictions on test images: seen weather (rows 1-2) and unseen Fog / Dust (rows 3-4)",
                  fontsize=13)
     fig.tight_layout()
     _save(fig, out / "test_predictions.png")

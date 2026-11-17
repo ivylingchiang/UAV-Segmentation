@@ -29,11 +29,11 @@ code/
 \end{lstlisting}
 
 \paragraph{Commands}
-The best public submission (S30) is reproduced as follows; \code{<k>} denotes a fold index.
-Out-of-fold tuning and test prediction for S26--S30 ran on the lab GPU, as did the training of E50; \code{configs/v9/ensemble_members_e50add.json} lists the checkpoints of the five candidate families (the ConvNeXt members were trained on Kaggle).
+The final 15-model submission is reproduced as follows; \code{<k>} denotes a fold index.
+Out-of-fold tuning and test prediction for the submissions of round 9 ran on the lab GPU, as did the training of the ViT-L model; \code{configs/v9/ensemble_members_e50add.json} lists the checkpoints of the five candidate families (the ConvNeXt members were trained on Kaggle).
 \begin{lstlisting}[language=bash]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
-# E50: DPT + DINOv3 ViT-L/16, 60 epochs, bf16
+# DPT + DINOv3 ViT-L/16, 60 epochs, bf16
 python main.py train --fold <k> \
     --config configs/v9/e50_dpt_vitl_dinov3.yaml
 # ConvNeXt-Tiny / ConvNeXt-Small, 60 epochs
@@ -52,8 +52,18 @@ scripts/lab/run_ens.sh \
 #      --presence configs/presence/v9e50add_ens.json
 #    main.py submit
 \end{lstlisting}
-For S28 (E50 alone), the members are listed in \code{configs/v9/ensemble_members_e50.json} and the thresholds in \code{configs/presence/v9e50_ens.json}.
-The convolutional ensemble S24 is reproduced in the same way with the members listed in \code{configs/v8/ensemble_members_swap.json} (Kaggle runs) and the thresholds and weights in \code{configs/presence/v8swap_ens.json}.
+The fold-0 model fine-tuned on $1.5\times$ inputs, which has the highest public score, starts from the ViT-L checkpoint of the same fold (\code{train.init\_from} in the config) and is submitted alone:
+\begin{lstlisting}[language=bash]
+python main.py train --fold 0 \
+    --config configs/v9/e54_e50_hr15_ft10.yaml
+python main.py predict --tta hflip \
+    --config configs/v9/e54_e50_hr15_ft10.yaml \
+    --ckpt <fold-0 best.pt> --out <dir> \
+    --presence configs/presence/v7s2_ens.json
+python main.py submit --masks <dir> --out <zip>
+\end{lstlisting}
+For the five-fold ViT-L ensemble alone, the members are listed in \code{configs/v9/ensemble_members_e50.json} and the thresholds in \code{configs/presence/v9e50_ens.json}.
+The 20-model convolutional ensemble is reproduced in the same way with the members listed in \code{configs/v8/ensemble_members_swap.json} (Kaggle runs) and the thresholds and weights in \code{configs/presence/v8swap_ens.json}.
 
 \begin{figure}[t]
   \centering
@@ -74,18 +84,18 @@ Test images were used as follows:
 used to calibrate the synthetic fog and dust (\cref{sec:shift,sec:weather-synth});
 (ii) visual comparison of synthetic and real fog and dust (\cref{fig:weather-synth});
 (iii) label-free statistics of our own test predictions, grouped by file-name block, for analysis only (\cref{sec:robustness,sec:degraded-results});
-(iv) in E27 (submission S8) and E42 (S9), 201 test images selected automatically by contrast below the 2nd percentile of the training set were used during training,
+(iv) in the FDA and pseudo-label experiments (one submission each), 201 test images selected automatically by contrast below the 2nd percentile of the training set were used during training,
 as FDA appearance donors and with pseudo-labels predicted by our own fold-0 model, respectively (\cref{sec:degraded}).
 The selection threshold was derived from the training set only and was not tuned on file-name blocks; no image was selected or labeled manually.
-Apart from the color statistics in (i), which affect the synthetic weather of S5 and S7, submissions S1--S7 do not use test images; S1--S4 and S6 use no test information at all.
+Apart from the color statistics in (i), which affect the two submissions trained with synthetic weather, the submissions made before these experiments do not use test images; those without synthetic weather use no test information at all.
 Inference never uses the file name or any weather information; the same model and post-processing are applied to all 1000 test images.
 Model selection used the public leaderboard only for a small number of single-factor comparisons, and no hyperparameter was tuned on it.
-Submissions S10--S30, including the final submission S30, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
-The distillation teachers of E31--E31c are fold models trained on the training set only.
+All later submissions, including the final submission, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
+The distillation teachers of the distillation experiments are fold models trained on the training set only.
 
 \paragraph{Third-party resources}
 ImageNet-1k pretrained weights for ResNet-34, EfficientNet-B4, and MiT-B2 as distributed with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (MIT license), and for ConvNeXt-Tiny and ConvNeXt-Small via \code{timm} (Apache-2.0);
-Albumentations~\cite{buslaev2020albumentations} (MIT) for augmentation, including \code{RandomFog} in E20a;
+Albumentations~\cite{buslaev2020albumentations} (MIT) for augmentation, including \code{RandomFog} in one weather-augmentation experiment;
 the Lov\'asz-Softmax implementation of \code{segmentation_models_pytorch}, wrapped to use all classes.
-DINOv3 ViT-L/16 and ConvNeXt weights (\code{*.dinov3_lvd1689m}, via \code{timm})~\cite{simeoni2025dinov3}, released by Meta under the DINOv3 License, which is not an OSI-approved open-source license; they are used for this non-commercial course project, and the ImageNet-pretrained ensemble S24 does not depend on them.
+DINOv3 ViT-L/16 and ConvNeXt weights (\code{*.dinov3_lvd1689m}, via \code{timm})~\cite{simeoni2025dinov3}, released by Meta under the DINOv3 License, which is not an OSI-approved open-source license; they are used for this non-commercial course project, and the ImageNet-pretrained 20-model ensemble does not depend on them.
 No external data was used.

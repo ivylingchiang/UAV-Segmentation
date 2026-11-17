@@ -1,10 +1,10 @@
-% Inference pipeline of the final submission S30 (E50 + ConvNeXt-T + ConvNeXt-S on five folds, hflip TTA, class-presence filter)
+% Inference pipeline of the final submission (DPT ViT-L + ConvNeXt-T + ConvNeXt-S on five folds, hflip TTA, class-presence filter)
 \begin{tikzpicture}[arch]
   \node[io, minimum width=3.4cm] (img) at (4.15, 0)     {Test image $3\times800\times600$};
   \node[op, minimum width=3.4cm] (pad) at (4.15, -0.8)  {Reflect-pad to $800\times608$};
   \node[op, minimum width=2.6cm] (o)   at (2.3, -1.7)   {Original};
   \node[op, minimum width=2.6cm] (f)   at (6.0, -1.7)   {Horizontal flip};
-  \node[vit,  minimum width=2.5cm, minimum height=10mm] (m0) at (1.45, -3.0) {E50: DPT,\\DINOv3 ViT-L/16\\[-1pt]{\tiny 5 folds, $w=0.6$}};
+  \node[vit,  minimum width=2.5cm, minimum height=10mm] (m0) at (1.45, -3.0) {DPT,\\DINOv3 ViT-L/16\\[-1pt]{\tiny 5 folds, $w=0.6$}};
   \node[dec,  minimum width=2.5cm, minimum height=10mm] (m2) at (4.15, -3.0) {U-Net,\\ConvNeXt-Tiny\\[-1pt]{\tiny 5 folds, $w=0.2$}};
   \node[decd, minimum width=2.5cm, minimum height=10mm] (m4) at (6.85, -3.0) {U-Net,\\ConvNeXt-Small\\[-1pt]{\tiny 5 folds, $w=0.2$}};
   \begin{scope}[on background layer]
