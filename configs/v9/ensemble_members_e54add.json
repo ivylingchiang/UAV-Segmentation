@@ -1,0 +1,37 @@
+{
+ "E54": {
+  "0": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold0/best.pt",
+  "1": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold1/best.pt",
+  "2": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold2/best.pt",
+  "3": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold3/best.pt",
+  "4": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold4/best.pt"
+ },
+ "E50": {
+  "0": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold0/best.pt",
+  "1": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold1/best.pt",
+  "2": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold2/best.pt",
+  "3": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold3/best.pt",
+  "4": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold4/best.pt"
+ },
+ "E52b": {
+  "0": "configs/v9/e52b_dinov3_small_enclr01.yaml:../outputs/kaggle/v9_c32/outputs/e52b_dinov3_small_enclr01/fold0/best.pt",
+  "1": "configs/v9/e52b_dinov3_small_enclr01.yaml:../outputs/e52b_dinov3_small_enclr01/fold1/best.pt",
+  "2": "configs/v9/e52b_dinov3_small_enclr01.yaml:../outputs/e52b_dinov3_small_enclr01/fold2/best.pt",
+  "3": "configs/v9/e52b_dinov3_small_enclr01.yaml:../outputs/e52b_dinov3_small_enclr01/fold3/best.pt",
+  "4": "configs/v9/e52b_dinov3_small_enclr01.yaml:../outputs/e52b_dinov3_small_enclr01/fold4/best.pt"
+ },
+ "ConvNeXtT60": {
+  "0": "configs/v7/e12a_60ep.yaml:../outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0/best.pt",
+  "1": "configs/v7/e12a_60ep.yaml:../outputs/kaggle/v7_c21/outputs/e12a_60ep/fold1/best.pt",
+  "2": "configs/v7/e12a_60ep.yaml:../outputs/kaggle/v7_c21/outputs/e12a_60ep/fold2/best.pt",
+  "3": "configs/v7/e12a_60ep.yaml:../outputs/kaggle/v7_c22/outputs/e12a_60ep/fold3/best.pt",
+  "4": "configs/v7/e12a_60ep.yaml:../outputs/kaggle/v7_c22/outputs/e12a_60ep/fold4/best.pt"
+ },
+ "ConvNeXtS60": {
+  "0": "configs/v7/e12b_60ep.yaml:../outputs/kaggle/v8_c26/outputs/e12b_60ep/fold0/best.pt",
+  "1": "configs/v7/e12b_60ep.yaml:../outputs/kaggle/v8_c28/outputs/e12b_60ep/fold1/best.pt",
+  "2": "configs/v7/e12b_60ep.yaml:../outputs/kaggle/v8_c28/outputs/e12b_60ep/fold2/best.pt",
+  "3": "configs/v7/e12b_60ep.yaml:../outputs/kaggle/v8_c29/outputs/e12b_60ep/fold3/best.pt",
+  "4": "configs/v7/e12b_60ep.yaml:../outputs/kaggle/v8_c29/outputs/e12b_60ep/fold4/best.pt"
+ }
+}
