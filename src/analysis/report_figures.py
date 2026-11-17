@@ -4,7 +4,7 @@ Writes five figures into --out:
     fig_single_models_folds.png  single models on all five folds (best raw score per fold)
     fig_curves_fold0.png         fold-0 validation curves (ConvNeXt-T/S, DINOv3 E50-E52)
     fig_ensemble_folds.png       leakage-free ensemble estimates per fold (S18-S30)
-    fig_progress.png             public score of the milestone submissions (S1-S30)
+    fig_progress.png             public score of the milestone submissions (S1-S31)
     fig_submissions.png          local vs public score of every submission
 
 Usage (from the repository root):
@@ -38,21 +38,21 @@ FOLD0_RUNS = [("ConvNeXt-T 40", "outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0/m
               ("ConvNeXt-T 60", "outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0/metrics.csv"),
               ("ConvNeXt-S 40", "outputs/kaggle/v7_c17/outputs/e12b_convnext_small/fold0/metrics.csv"),
               ("ConvNeXt-S 60", "outputs/kaggle/v8_c26/outputs/e12b_60ep/fold0/metrics.csv"),
-              ("DINOv3 ConvNeXt-S (E52)", "outputs/lab/e52_unet_convnext_small_dinov3/fold0/metrics.csv"),
-              ("DINOv3 ConvNeXt-L (E51)", "outputs/lab/e51_unet_convnext_large_dinov3/fold0/metrics.csv"),
-              ("DINOv3 ViT-L + DPT (E50)", "outputs/lab/e50_dpt_vitl_dinov3/fold0/metrics.csv")]
-ENSEMBLES = [("S18\n3 arch.", "outputs/kaggle/v6-c16/outputs/ensemble/exact.json", "baseline"),
-             ("S19\n+ OOF tuning", "outputs/kaggle/v6-c16/outputs/ensemble/exact.json", "weights_and_thresholds"),
-             ("S20\nfold 0 40 ep", "outputs/kaggle/v7_c19/outputs/ensemble/exact.json", "weights_and_thresholds"),
-             ("S22\n4 arch.", "outputs/kaggle/v7_c25/outputs/ensemble/exact.json", "weights_and_thresholds"),
-             ("S24\nSmall 60", "outputs/kaggle/v8_c30/outputs/ensemble/exact.json", "weights_and_thresholds"),
-             ("S28\nDINOv3 ViT-L", "outputs/lab/ensemble_v9e50/exact.json", "weights_and_thresholds"),
-             ("S30\nE50 + ConvNeXt-T/S", "outputs/lab/ensemble_v9e50add/exact.json", "weights_and_thresholds")]
+              ("DINOv3 ConvNeXt-S", "outputs/lab/e52_unet_convnext_small_dinov3/fold0/metrics.csv"),
+              ("DINOv3 ConvNeXt-L", "outputs/lab/e51_unet_convnext_large_dinov3/fold0/metrics.csv"),
+              ("DINOv3 ViT-L + DPT", "outputs/lab/e50_dpt_vitl_dinov3/fold0/metrics.csv")]
+ENSEMBLES = [("3 arch.\nequal weights", "outputs/kaggle/v6-c16/outputs/ensemble/exact.json", "baseline"),
+             ("+ OOF tuning", "outputs/kaggle/v6-c16/outputs/ensemble/exact.json", "weights_and_thresholds"),
+             ("fold 0 at\n40 ep", "outputs/kaggle/v7_c19/outputs/ensemble/exact.json", "weights_and_thresholds"),
+             ("4 arch.", "outputs/kaggle/v7_c25/outputs/ensemble/exact.json", "weights_and_thresholds"),
+             ("ConvNeXt-S\n60 ep", "outputs/kaggle/v8_c30/outputs/ensemble/exact.json", "weights_and_thresholds"),
+             ("DINOv3 ViT-L\nx 5 folds", "outputs/lab/ensemble_v9e50/exact.json", "weights_and_thresholds"),
+             ("DINOv3 ViT-L\n+ ConvNeXt-T/S", "outputs/lab/ensemble_v9e50add/exact.json", "weights_and_thresholds")]
 MILESTONES = [("S1", "baseline"), ("S2", "presence filter"), ("S3", "EffNet-B4 + Lovász"), ("S4", "5-fold ensemble"),
               ("S11", "+10 epochs, TTA"), ("S15", "3 architectures (fold 0)"), ("S17", "fine-tuned members"),
               ("S19", "3 arch. x 5 folds, OOF tuning"), ("S20", "fold 0 at 40 epochs"), ("S22", "4 architectures"),
               ("S24", "ConvNeXt-S 60 epochs"), ("S28", "DINOv3 ViT-L x 5 folds"),
-              ("S30", "+ ConvNeXt-T/S 60 epochs")]
+              ("S30", "+ ConvNeXt-T/S 60 epochs"), ("S31", "ViT-L at x1.5, fold 0 only")]
 ORGANIZER_BASELINE = 0.51583
 
 
@@ -151,9 +151,9 @@ def fig_progress(out, names, rows):
     for xi, v in zip(x, y):
         ax.text(xi, v + 0.007, f"{v:.3f}", ha="center", fontsize=6.5, color=INK)
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{s}\n{lab}" for s, lab in MILESTONES], fontsize=6, rotation=35, ha="right")
+    ax.set_xticklabels([lab for _, lab in MILESTONES], fontsize=6, rotation=35, ha="right")
     ax.set_ylabel("Kaggle public score")
-    ax.set_ylim(0.50, 0.73)
+    ax.set_ylim(0.50, 0.74)
     fig.tight_layout()
     fig.savefig(out / "fig_progress.png", dpi=200)
 
@@ -164,7 +164,7 @@ def num(t):
 
 
 def fig_submissions(out, names, rows):
-    # S26/S27 rows in log.csv lack the fold field, so their local score sits in the "fold" column
+    # S26/S27/S31 rows in log.csv lack the fold field, so their local score sits in the "fold" column
     local = []
     for r in rows:
         v = num(r["val_official"])
@@ -174,7 +174,7 @@ def fig_submissions(out, names, rows):
     for n, r in zip(names, rows):
         if r["fold"].strip() == "-" and not np.isnan(num(r["val_official"])):
             kind.append("oof")
-        elif n == "S26":
+        elif n in ("S26", "S31"):
             kind.append("leak")
         else:
             kind.append("f0")
@@ -188,12 +188,13 @@ def fig_submissions(out, names, rows):
         if np.isnan(v):
             ax.text(xi - w / 2, 0.502, "n/a", ha="center", fontsize=5.5, color=MUTED, rotation=90)
     ax.set_xticks(x)
-    ax.set_xticklabels(names, fontsize=6.5)
-    ax.set_ylim(0.50, 0.75)
+    ax.set_xticklabels([str(i + 1) for i in range(len(rows))], fontsize=6.5)   # chronological index, no local IDs
+    ax.set_xlabel("Submission (chronological order)", fontsize=7)
+    ax.set_ylim(0.50, 0.77)
     ax.set_ylabel("Official score")
     ax.legend(handles=[Patch(color=col["f0"], label="local, fold 0"),
                        Patch(color=col["oof"], label="local, five-fold leakage-free"),
-                       Patch(color=col["leak"], label="local, fold 0 with leaking thresholds (S26)"),
+                       Patch(color=col["leak"], label="local, fold 0 with leaking thresholds"),
                        Patch(color=C[0], label="Kaggle public")],
               fontsize=6.5, frameon=False, loc="upper left", ncol=2)
     fig.tight_layout()

@@ -83,7 +83,7 @@ def fig_pseudo(root, sel, pseudo_dir, out):
         axes[r, 1].set_title(f"Pseudo-label (grey = ignored, {np.mean(lab == 255):.0%} of pixels)", fontsize=9)
         for a in axes[r]:
             a.set_xticks([]), a.set_yticks([])
-    fig.suptitle("Pseudo-labels from E08a fold 0 + hflip, class-wise confidence thresholds")
+    fig.suptitle("Pseudo-labels from the fold-0 EfficientNet-B4 model + hflip, class-wise confidence thresholds")
     save(fig, out)
 
 
@@ -139,8 +139,8 @@ def main():
     fig_fda(args.data, sel, fig_dir / "fda_samples.png")
     fig_pseudo(args.data, sel, args.pseudo, fig_dir / "pseudo_samples.png")
     fig_pseudo_stats(args.pseudo, fig_dir / "pseudo_stats.png")
-    fig_curriculum({"E21": "configs/v4/e21_curriculum_synth.yaml", "E27": "configs/v4/e27_fda.yaml",
-                    "E42": "configs/v4/e42_pseudo.yaml"}, fig_dir / "curriculum.png")
+    fig_curriculum({"Synthetic weather": "configs/v4/e21_curriculum_synth.yaml", "FDA": "configs/v4/e27_fda.yaml",
+                    "Pseudo-labels": "configs/v4/e42_pseudo.yaml"}, fig_dir / "curriculum.png")
 
 
 if __name__ == "__main__":

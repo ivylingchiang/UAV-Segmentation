@@ -1,4 +1,4 @@
-% Composition of the reference submission of each round (rounds 1-9; S28 and S30 for round 9)
+% Composition of the reference submission of each round (rounds 1-9; two submissions for round 9)
 \begin{tikzpicture}[arch]
   \tikzset{chip/.style={#1, minimum width=2.5cm, minimum height=6.6mm, inner sep=1pt},
            new/.style={line width=1.1pt},
@@ -8,7 +8,6 @@
   \def\rowh{0.84}
   % header
   \node[coltitle] at (0.4, 0.8) {Round};
-  \node[coltitle] at (1.2, 0.8) {Subm.};
   \node[coltitle] at (6.9, 0.8)  {Models averaged (one box per architecture, trained on every fold used)};
   \node[coltitle] at (12.6, 0.8) {Models};
   \node[coltitle] at (13.4, 0.8) {Filter};
@@ -18,14 +17,13 @@
   \draw[black!60] (0, 0.5) -- (17.4, 0.5);
   % highlight of the final round
   \fill[cVit!45] (0, -9*\rowh-0.42) rectangle (17.4, -9*\rowh+0.42);
-  % rows: round / submission / number of models / filter / TTA / OOF / public score
-  \foreach \r/\rd/\s/\n/\fa/\fb/\fc/\p in {
-      1/1/S1/{1}/0/0/0/0.5193, 2/2/S4/{5}/1/0/0/0.6303, 3/3/S5/{1}/1/0/0/0.6127, 4/4/S11/{5}/1/1/0/0.6416,
-      5/5/S17/{3}/1/1/0/0.6534, 6/6/S19/{15}/1/1/1/0.6667, 7/7/S22/{20}/1/1/1/0.6778, 8/8/S24/{20}/1/1/1/0.6840,
-      9/9/S28/{5}/1/1/1/0.7072, 10/9/S30/{15}/1/1/1/0.7125} {
+  % rows: round / number of models / filter / TTA / OOF / public score
+  \foreach \r/\rd/\n/\fa/\fb/\fc/\p in {
+      1/1/{1}/0/0/0/0.5193, 2/2/{5}/1/0/0/0.6303, 3/3/{1}/1/0/0/0.6127, 4/4/{5}/1/1/0/0.6416,
+      5/5/{3}/1/1/0/0.6534, 6/6/{15}/1/1/1/0.6667, 7/7/{20}/1/1/1/0.6778, 8/8/{20}/1/1/1/0.6840,
+      9/9/{5}/1/1/1/0.7072, 10/9/{15}/1/1/1/0.7125} {
     \pgfmathsetmacro{\y}{-(\r-1)*\rowh}
     \node at (0.4, \y) {\rd};
-    \node at (1.2, \y) {\s};
     \node at (12.6, \y) {\n};
     \foreach \v/\x in {\fa/13.4, \fb/14.1, \fc/14.8}
       {\ifnum\v=1 \node[dot] at (\x, \y) {}; \else \node[nodot] at (\x, \y) {--}; \fi}

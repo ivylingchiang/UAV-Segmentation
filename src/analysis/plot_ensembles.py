@@ -12,6 +12,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+# display names of the members (the JSON keys are experiment IDs)
+LABELS = {"E08a": "EffNet-B4 30 ep", "E08-40ep": "EffNet-B4 40 ep", "E10": "SegFormer-B2", "E12a": "ConvNeXt-T"}
+
+
+def label(key):
+    return " + ".join(LABELS.get(k, k) for k in key.split("+"))
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -29,7 +36,7 @@ def main():
     for b, v in zip(bars, vals):
         ax.text(v + 0.0005, b.get_y() + b.get_height() / 2, f"{v:.4f}", va="center", fontsize=8)
     ax.set_yticks(range(len(names)))
-    ax.set_yticklabels(names, fontsize=8)
+    ax.set_yticklabels([label(n) for n in names], fontsize=8)
     ax.set_xlim(min(vals) - 0.01, max(vals) + 0.006)
     ax.set_xlabel("Official score, fold 0 (hflip TTA, presence-filtered)")
     ax.set_title("Single models (grey), same-architecture pair (orange), cross-architecture ensembles (blue)")
