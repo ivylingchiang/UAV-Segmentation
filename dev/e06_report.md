@@ -3,7 +3,8 @@
 > 文件建立日期：2026-11-03（fold 1–4 訓練、ensemble 重調與提交 S18、S19 完成）
 > 對應文件：[e06_implementation.md](e06_implementation.md)（實作）、[02_experiment_log.md](02_experiment_log.md)（逐項紀錄）、[e05_report.md](e05_report.md)（第 5 版）
 > 原始數字：`outputs/kaggle/v6_c10` – `v6_c15`（各 fold 的 `val_summary.json`）、`outputs/kaggle/v6-c16/outputs/ensemble/`（`oof/select.json`、`exact.json`）、`submissions/log.csv`
-> 本版沒有產生圖；所有數字都是表格。
+> 圖表：`dev/figures/e06/`，由 [src/analysis/dev_figures.py](../src/analysis/dev_figures.py) 產生（只讀 `outputs/` 與 `submissions/log.csv`）；2026-11-17 補上。
+> 時間性的用語：文中的「目前」都是指撰寫時（2026-11-03）；之後的結果見 [03_results_summary.md](03_results_summary.md)。
 
 ---
 
@@ -35,6 +36,10 @@
 | 4 | 0.6747 | 0.6774 | **0.6921** | 0.6653 |
 | fold 1–4 平均 | 0.6744 | 0.6757 | **0.6919** | 0.6668 |
 
+![Single models per fold](figures/e06/single_models_folds.png)
+
+> 上圖：四組模型在五個 fold 上的原始分數（每條線是一個 fold，黑色橫線是五折平均）。SegFormer 與 ConvNeXt 的 fold 0 是第 5 版的 30 + 10 模型，其餘都是 40 epochs。
+
 - **架構排序在每個 fold 都相同：** ConvNeXt 最高；SegFormer 與 B4 相近，差距在 0.003 以內。fold 0 上 ConvNeXt 比 B4 高 0.015，fold 1–4 平均高 0.0175，所以第 5 版只在 fold 0 上看到的差距在其他 fold 上也成立。
 - **B4 的 40 epochs 比 30 + 10 高：** fold 1–4 分別 +0.0053、+0.0110、+0.0046、+0.0094（平均 +0.0076），與 fold 0 的 +0.0097 一致。第 4 版只在 fold 0 上的比較，在五個 fold 上都得到確認。
 - 12 個 run 的最佳 epoch 都是第 38–40 個，最後幾個 epoch 仍在增加。
@@ -62,6 +67,10 @@
 | 0.4 / 0.2 / 0.4 | 0.7022 | 0.7043 |
 | 0.3 / 0.2 / 0.5 | 0.7020 | 0.7042 |
 
+![OOF weight grid](figures/e06/oof_weight_grid.png)
+
+> 上圖：權重格點（0.1 為單位，66 個點）上的五折 OOF 分數（舊門檻，近似值）。三個角是單一架構，越靠近中央越接近等權重；橘圈是選出的 0.3 / 0.3 / 0.4。色階下限為 0.690，更低的點（靠近 B4、SegFormer 兩個角）都畫成最淺色。
+
 - **三個架構都有貢獻：** 最好的三模型組合比最好的兩模型組合（B4 + ConvNeXt）高 0.0019，比最好的單一模型（ConvNeXt）高 0.0088。第 5 版在 fold 0 上看到的跨架構增加，在五折 OOF 上也成立。
 - **SegFormer 單獨最弱，但加進去仍有增加：** 0.5 / 0 / 0.5 → 0.3 / 0.3 / 0.4 為 +0.0019。這與 e05 的觀察相同：它的錯誤與兩個 CNN 不同。
 - **權重的影響很小：** 前幾名的組合差距在 0.0002 以內。選出的 0.3 / 0.3 / 0.4 只是讓 ConvNeXt 略多一些，與等權重的差距也很小。
@@ -88,6 +97,10 @@
 | 3 | 0.3 / 0.3 / 0.4 | 0.7424 | 0.7434 | 0.7442 | +0.0017 |
 | 4 | 0.3 / 0.3 / 0.4 | 0.7088 | 0.7099 | 0.7105 | +0.0017 |
 | **平均** | | **0.7034** | **0.7046** | **0.7050** | **+0.0017** |
+
+![Gain from OOF tuning](figures/e06/exact_gain.png)
+
+> 上圖：每個 fold 相對 baseline（等權重、舊門檻）的增加。藍色只重調門檻，橘色同時重調權重與門檻；都是留一折的精確評估。
 
 - **增加小，但五個 fold 一致：** 單一 fold 上 +0.001 ~ +0.002 小於 seed 雜訊（約 0.005），但五個 fold 都是正的。第 4 版判斷 hflip TTA 有效時，用的也是同樣的依據（02_experiment_log.md §5.3）。
 - **門檻約占增加量的 70%（+0.0012），權重約占 30%（+0.0005）。** 這個拆分只是近似：「只調門檻」的門檻是在 0.3 / 0.3 / 0.4 上擬合、再用於 1/3 權重，因為格點沒有 1/3（e06_implementation.md §2.3）。

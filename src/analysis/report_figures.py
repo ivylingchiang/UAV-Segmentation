@@ -163,7 +163,7 @@ def num(t):
     return float(m.group()) if m else float("nan")
 
 
-def fig_submissions(out, names, rows):
+def fig_submissions(out, names, rows, labels=None):
     # S26/S27/S31 rows in log.csv lack the fold field, so their local score sits in the "fold" column
     local = []
     for r in rows:
@@ -188,8 +188,11 @@ def fig_submissions(out, names, rows):
         if np.isnan(v):
             ax.text(xi - w / 2, 0.502, "n/a", ha="center", fontsize=5.5, color=MUTED, rotation=90)
     ax.set_xticks(x)
-    ax.set_xticklabels([str(i + 1) for i in range(len(rows))], fontsize=6.5)   # chronological index, no local IDs
-    ax.set_xlabel("Submission (chronological order)", fontsize=7)
+    if labels:   # dev/ figures show the local submission IDs
+        ax.set_xticklabels(labels, fontsize=6, rotation=90)
+    else:        # report: chronological index, no local IDs
+        ax.set_xticklabels([str(i + 1) for i in range(len(rows))], fontsize=6.5)
+        ax.set_xlabel("Submission (chronological order)", fontsize=7)
     ax.set_ylim(0.50, 0.77)
     ax.set_ylabel("Official score")
     ax.legend(handles=[Patch(color=col["f0"], label="local, fold 0"),

@@ -3,7 +3,8 @@
 > 文件建立日期：2026-11-04（v7-c17 – c20 與提交 S20、S21 完成）；2026-11-10 加入 §8：第二階段 c21 – c23 的結果；2026-11-11 加入 c24、c25 與提交 S22、S23（§8.3、§8.4）
 > 對應文件：[e07_implementation.md](e07_implementation.md)（實作與規劃）、[02_experiment_log.md](02_experiment_log.md)（逐項紀錄）、[e06_report.md](e06_report.md)（第 6 版）
 > 原始數字：`outputs/kaggle/v7_c17`、`v7_c18`（各 run 的 `val_summary.json`、`train.log`）、`outputs/kaggle/v7_c19/outputs/ensemble/`（`exact.json`、`oof/select.json`）、`outputs/kaggle/v7_c20/outputs/arms/`（`members.json`、`tta.json`）、`submissions/log.csv`；第二階段：`outputs/kaggle/v7_c21` – `v7_c24`、`outputs/kaggle/v7_c25/outputs/ensemble/`（`exact.json`、`oof/select.json`、`v7s2_ens.json`）
-> 本版沒有產生圖；所有數字都是表格。
+> 圖表：`dev/figures/e07/`，由 [src/analysis/dev_figures.py](../src/analysis/dev_figures.py) 產生（只讀 `outputs/` 與 `submissions/log.csv`）；2026-11-17 補上。
+> 時間性的用語：文中的「目前」都是指撰寫時；之後的結果見 [03_results_summary.md](03_results_summary.md)。
 
 ---
 
@@ -32,11 +33,15 @@
 | Run | 設定檔 | 分數 | 最佳 epoch | 誤報 / 漏報 | 每個 epoch | 比較 |
 | --- | --- | --- | --- | --- | --- | --- |
 | ConvNeXt-Tiny 40 epochs | `configs/v6/e12a_40ep.yaml` | 0.6677 | 40 | 0.29 / 1.15 | 243 秒 | 第 5 版 30 + 10：0.6641（+0.0036） |
-| **E12b：ConvNeXt-Small 40 epochs** | `configs/v7/e12b_convnext_small.yaml` | **0.6781** | 39 | 0.26 / 1.15 | 311 秒 | vs Tiny 40 epochs **+0.0104** |
+| **E12b：ConvNeXt-Small 40 epochs** | `configs/v7/e12b_convnext_small.yaml` | **0.6781** | 39 | 0.26 / 1.15 | 312 秒 | vs Tiny 40 epochs **+0.0104** |
 | **ConvNeXt-Tiny 60 epochs** | `configs/v7/e12a_60ep.yaml` | **0.6827** | 50 | 0.23 / 1.11 | 233 秒 | vs Tiny 40 epochs **+0.0150** |
-| SegFormer-B2 40 epochs | `configs/v6/e10_40ep.yaml` | 0.6524 | 40 | 0.19 / 1.25 | 249 秒 | 第 5 版 30 + 10：0.6462（+0.0062） |
+| SegFormer-B2 40 epochs | `configs/v6/e10_40ep.yaml` | 0.6524 | 40 | 0.19 / 1.25 | 245 秒 | 第 5 版 30 + 10：0.6462（+0.0062） |
 
 ### 2.1 訓練長度
+
+![Fold-0 validation curves](figures/e07/val_curves_fold0.png)
+
+> 上圖：fold 0 的驗證曲線（原始分數，第 10 個 epoch 起）。圓點是最後一個 epoch，右側標示最佳分數。
 
 | Epoch | 30 | 35 | 40 | 45 | 50 | 55 | 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -49,7 +54,7 @@
 
 ### 2.2 更大的 encoder
 
-- ConvNeXt-Small 只加深 stage 3（9 → 27 個 block），參數 31.9 M → 53.6 M，每個 epoch 慢約 28%（243 → 311 秒），比規劃時的估計（400 秒）快。
+- ConvNeXt-Small 只加深 stage 3（9 → 27 個 block），參數 31.9 M → 53.6 M，每個 epoch 慢約 28%（243 → 312 秒），比規劃時的估計（400 秒）快。
 - 增加分布在大多數類別：16 類中 14 類的 IoU 提高（class 1、5 持平），class 8 最多（+0.039），class 10、11 各約 +0.02。漏報沒有減少（每張 1.15 個）。
 
 ---
@@ -67,9 +72,9 @@ fold 0 的 SegFormer、ConvNeXt 換成 §2 的 40 epochs 模型，其他 12 個�
 | 0 | 0.6860 | **0.6905** | +0.0045 | 成員改為 40 epochs；同樣的 baseline 設定 0.6850 → 0.6884 |
 | 1 | 0.7073 | 0.7071 | −0.0002 | 成員相同 |
 | 2 | 0.6773 | 0.6789 | +0.0016 | 留一折選出的權重由 0.4 / 0.2 / 0.4 變為 0.3 / 0.3 / 0.4 |
-| 3 | 0.7442 | 0.7442 | 0 | 成員相同 |
+| 3 | 0.7442 | 0.7442 | +0.0001 | 成員相同 |
 | 4 | 0.7105 | 0.7107 | +0.0002 | 成員相同 |
-| **平均** | **0.7050** | **0.7063** | **+0.0013** | |
+| **平均** | **0.7050** | **0.7063** | **+0.0012** | |
 
 - 五個留一折都選出 0.3 / 0.3 / 0.4（第 6 版是五個中有四個），最終權重也相同。
 - 新門檻（`configs/presence/v7_ens.json`）與 `v6_ens.json` 只有 3 類不同：class 2 面積 100 → 50 px；class 8 面積 25 → 50 px；class 14 由面積 50 px 改為機率 0.4。
@@ -95,6 +100,10 @@ fold 0 的 SegFormer、ConvNeXt 換成 §2 的 40 epochs 模型，其他 12 個�
 這組門檻是為 S20 的三模型組合擬合的，用在其他組合時會稍微不利於它們；「原始」欄不受門檻影響。
 
 ### 4.1 成員
+
+![Fold-0 ensemble comparisons](figures/e07/fold0_arms.png)
+
+> 上圖左：改變成員的各種組合（§4.1）；右：放大的多尺度 TTA（§4.2）。灰點是原始分數，藍點是過濾後，數字是過濾後的分數；虛線是 S20 過濾後的 0.6905。
 
 | 組合（權重） | 原始 | 過濾後 | vs S20 |
 | --- | --- | --- | --- |
@@ -131,7 +140,7 @@ S20 的三個 fold 0 成員；每個尺度都含 hflip，機率縮回原尺寸�
 
 1. **訓練長度仍然是最便宜的改進。** 40 → 60 epochs 不增加每個 epoch 的時間，fold 0 +0.015，ensemble +0.0067。40 epochs 的 cosine schedule 讓模型在收斂前就停下來。
 2. **更大的 encoder 有效，但比訓練長度貴。** ConvNeXt-Small 每個 epoch 慢 28%，單一模型 +0.010，ensemble +0.0054。
-3. **統一 fold 0 的做法只帶來小幅增加。** S19 → S20 public +0.0005；本地 +0.0013 幾乎全部來自 fold 0。這一步的主要價值是讓之後的比較乾淨。
+3. **統一 fold 0 的做法只帶來小幅增加。** S19 → S20 public +0.0005；本地 +0.0012 幾乎全部來自 fold 0。這一步的主要價值是讓之後的比較乾淨。
 4. **放大的 TTA 不適用於只用原尺度訓練的模型。**
 5. **fold 0 上的 ensemble 比較成本很低。** c20 只用 0.45 小時，就為第二階段約 16 小時的訓練決定了方向。
 
@@ -165,6 +174,10 @@ S20 的三個 fold 0 成員；每個尺度都含 hflip，機率縮回原尺寸�
 ---
 
 ## 8. 第二階段（2026-11-10 – 11-11）
+
+![Stage 2 per fold](figures/e07/stage2_folds.png)
+
+> 上圖左：三個 ConvNeXt 設定在五個 fold 上的原始分數（§8.1、§8.2）。右：S20 與四架構 ensemble 的留一折精確評估（§8.3）。每條線是一個 fold，黑色橫線是五折平均。
 
 ### 8.1 ConvNeXt-Tiny 60 epochs，fold 1 – 4（v7-c21、c22）
 

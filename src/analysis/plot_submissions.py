@@ -30,29 +30,36 @@ def main():
     ap.add_argument("--log", default="submissions/log.csv")
     ap.add_argument("--out", required=True)
     ap.add_argument("--report", action="store_true", help="report style: separate color for five-fold estimates")
+    ap.add_argument("--last", type=int, default=None, help="only the first N scored submissions (snapshot of a round)")
     args = ap.parse_args()
     if args.report:
         return plot_report(args.log, args.out)
-    rows = [r for r in csv.DictReader(open(args.log)) if r["public_lb"]]
+    rows = [r for r in csv.DictReader(open(args.log)) if r["public_lb"]][:args.last]
     names = LABELS[:len(rows)]
     local = [to_float(r["val_official"]) for r in rows]
     public = [to_float(r["public_lb"]) for r in rows]
     approx = ["approx" in r["val_official"] for r in rows]
 
     x = np.arange(len(rows)); w = 0.36
+    few = len(rows) <= 6
     fig, ax = plt.subplots(figsize=(9.5, 4))
     b1 = ax.bar(x - w / 2, local, w, color="#9AA5B1", edgecolor="black", label="local, fold 0")
     b2 = ax.bar(x + w / 2, public, w, color="#4C72B0", edgecolor="black", label="Kaggle public")
     lo = min(public) - 0.05
-    ax.set_ylim(lo, np.nanmax(local + public) + 0.03)
+    ax.set_ylim(lo, np.nanmax(local + public) + (0.03 if few else 0.045))
     for b, v, a in zip(b1, local, approx):
         # submissions without a leak-free local estimate (e.g. fold ensembles) are marked "n/a"
         label = "n/a" if np.isnan(v) else f"{'~' if a else ''}{v:.3f}"
-        ax.text(b.get_x() + b.get_width() / 2, (lo if np.isnan(v) else v) + 0.003, label, ha="center", fontsize=8)
+        ax.text(b.get_x() + b.get_width() / 2, (lo if np.isnan(v) else v) + 0.003, label, ha="center",
+                va="bottom", fontsize=8 if few else 7, rotation=0 if few or np.isnan(v) else 90)
     for b, v in zip(b2, public):
-        ax.text(b.get_x() + b.get_width() / 2, v + 0.003, f"{v:.3f}", ha="center", fontsize=8)
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.003, f"{v:.3f}", ha="center", va="bottom",
+                fontsize=8 if few else 7, rotation=0 if few else 90)
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{n}\n{r['exp'].split('+')[0].split(' ')[0]}" for n, r in zip(names, rows)], fontsize=7)
+    if few:   # experiment names fit under the bars only for a handful of submissions
+        ax.set_xticklabels([f"{n}\n{r['exp'].split('+')[0].split(' ')[0]}" for n, r in zip(names, rows)], fontsize=7)
+    else:
+        ax.set_xticklabels(names, fontsize=8)
     ax.set_ylabel("Official score")
     ax.set_title("Local validation (fold 0) vs. Kaggle public score per submission")
     ax.legend(fontsize=8)

@@ -49,7 +49,7 @@
 | `src/analysis/ensemble_eval.py` | fold 0 上單一模型與 ensemble 的評估（所有成員都沒看過該 fold） |
 | `tests/test_v5.py` | 時間預算縮短後的學習率與「新長度的全新排程」在同一步相同；兩個新設定可以建立並輸出原解析度 |
 
-在 Kaggle 上的實測：兩者每個 epoch 約 253–257 秒，30 epochs 都在 2.6 小時內，沒有縮短。
+在 Kaggle 上的實測：SegFormer 每個 epoch 約 247–252 秒，ConvNeXt 約 239–244 秒（第一個 epoch 為 253、257 秒），30 epochs 都在 2.6 小時內，沒有縮短。
 
 ---
 

@@ -1,6 +1,6 @@
 # 03 結果總覽（第 1–9 版）
 
-> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）；同日加入第 9 版 DINOv3 encoder 的 fold 0 結果（S26、S27）；2026-11-16 加入 E50 五折（S28、S29）
+> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）；同日加入第 9 版 DINOv3 encoder 的 fold 0 結果（S26、S27）；2026-11-16 加入 E50 五折（S28、S29）與 E50 加 CNN 成員的 ensemble（S30）；2026-11-17 加入 E52b 五折、E54 fold 0（S31），並補上第 6 – 9 版與本文件的圖
 > 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
 > 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
 
@@ -71,13 +71,29 @@
 | S30 | E50 + Tiny 60 + Small 60 × 五折（載入 25 個模型，B4 與 SegFormer 權重 0）、OOF 權重（0.6 / 0.2 / 0.2）與門檻（v9e50add_ens） | **五折 0.7476** | 0.71245 | 否 |
 | **S31** | E54（E50 以 1.5 倍輸入微調）fold 0 單一模型、hflip TTA、v7s2_ens 門檻 | fold 0 0.7497（門檻有洩漏） | **0.72145** | 否 |
 
-![Submissions](figures/e05/submissions.png)
+![Submissions](figures/summary/submissions.png)
 
-> 上圖：每次提交的本地 fold 0 分數（灰，n/a 表示沒有無洩漏的本地估計）與 public 分數（藍）。圖只到 S17，S18–S31 尚未加入。S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。
+> 上圖：S1 – S31 每次提交的本地分數與 public 分數（藍）。本地分數依來源分色：灰是 fold 0，橘是五折無洩漏估計，淺灰是 fold 0 但門檻有洩漏（S26、S31）；n/a 表示沒有無洩漏的本地估計。S3* 是 S3-interim。S26、S27 在 Kaggle 上的描述誤寫為 S24、S25，以 `submissions/log.csv` 為準。
+
+![Public score progress](figures/summary/progress.png)
+
+> 上圖：各階段代表性提交的 public 分數（S1、S2、S3、S4、S11、S15、S17、S19、S20、S22、S24、S28、S30、S31），虛線是主辦單位的 U-Net baseline（0.516）。
+
+![Local vs public](figures/summary/local_vs_public.png)
+
+> 上圖：有五折無洩漏估計的十個提交（S18 – S30）的本地分數與 public 分數。兩者接近線性，本地平均比 public 高約 0.038；本地的排序與 public 一致（S24 與 S25 的本地分數相同）。
 
 ---
 
 ## 4. 改動的效果
+
+![Single models per fold](figures/summary/single_models_folds.png)
+
+> 上圖：七個單一模型設定在五個 fold 上的原始分數（每條線是一個 fold，黑色橫線與數字是五折平均）。
+
+![Ensembles per fold](figures/summary/ensemble_folds.png)
+
+> 上圖：各版本 ensemble 的五折無洩漏估計（留一折精確評估），由第 6 版的 S18 到第 9 版的 S30。
 
 ### 4.1 在本地與 public 上都有增加的改動
 
@@ -94,18 +110,18 @@
 | 跨架構 ensemble 擴展到五個 fold | S17 → S18 | 無法估計（fold 0 的成員相同） | +0.0091 | 第 6 版 |
 | OOF 重調權重與門檻 | S18 → S19 | +0.0017（五折，留一折精確評估；五個 fold 都增加） | +0.0042 | 第 6 版 |
 | B4 從頭訓練 40 epochs（vs F0 的 30 + 10），fold 1–4 | 原始分數 | 平均 +0.0076（每個 fold +0.0046 ~ +0.0110） | — | 第 6 版 |
-| fold 0 的 SegFormer、ConvNeXt 改為 40 epochs（五個 fold 一致） | S19 → S20 | +0.0013（五折，留一折精確評估） | +0.0005 | 第 7 版 |
+| fold 0 的 SegFormer、ConvNeXt 改為 40 epochs（五個 fold 一致） | S19 → S20 | +0.0012（五折，留一折精確評估） | +0.0005 | 第 7 版 |
 | encoder ConvNeXt-Tiny → ConvNeXt-Small（E12b） | 原始分數，fold 0 | +0.0104；fold 0 的 ensemble +0.0054 | — | 第 7 版 |
 | ConvNeXt-Tiny 40 → 60 epochs | 原始分數，fold 0 | +0.0150；fold 0 的 ensemble +0.0067 | — | 第 7 版 |
 | ConvNeXt-Tiny 40 → 60 epochs，五個 fold | 原始分數 | 平均 +0.0126（每個 fold +0.0095 ~ +0.0163） | — | 第 7 版第二階段 |
 | ConvNeXt-Tiny → Small，五個 fold | 原始分數 | 平均 +0.0094（每個 fold +0.0081 ~ +0.0105） | — | 第 7 版第二階段 |
 | 四架構 ensemble（加入 Tiny 60、Small 40） | S20 → S22 | +0.0111（五折，留一折精確評估；每個 fold +0.010 ~ +0.012） | +0.0106 | 第 7 版第二階段 |
-| ConvNeXt-Small 40 → 60 epochs | 原始分數，fold 0 | +0.0122（vs Tiny 60 +0.0076） | — | 第 8 版 |
+| ConvNeXt-Small 40 → 60 epochs | 原始分數，fold 0 | +0.0122（vs Tiny 60 +0.0075） | — | 第 8 版 |
 | ConvNeXt-Small 40 → 60 epochs，五個 fold | 原始分數 | 平均 +0.0127（每個 fold +0.0114 ~ +0.0150） | — | 第 8 版 |
 | ensemble 中 Small 40 換成 Small 60（swap） | S22 → S24 | +0.0053（五折，留一折精確評估；每個 fold +0.0039 ~ +0.0067） | +0.0062 | 第 8 版 |
 | Small 60 加為第五個架構（add） | S22 → S25 | +0.0053（同上；與 swap 無法區分） | +0.0060 | 第 8 版 |
 | DPT + DINOv3 ViT-L/16 五折取代 CNN / SegFormer ensemble | S24 → S28 | +0.0166（五折，留一折精確評估） | +0.0232 | 第 9 版 |
-| E50 的 OOF 門檻（vs 舊門檻） | S29 → S28 | +0.0014（五個 fold +0.0010 ~ +0.0019） | +0.0023 | 第 9 版 |
+| E50 的 OOF 門檻（vs 舊門檻） | S29 → S28 | +0.0014（五個 fold +0.0010 ~ +0.0018） | +0.0023 | 第 9 版 |
 | E50 加入 Tiny 60 與 Small 60（OOF 權重 0.6 / 0.2 / 0.2） | S28 → S30 | +0.0083（五折，留一折精確評估；每個 fold +0.0079 ~ +0.0088） | +0.0053 | 第 9 版 |
 | ConvNeXt-S 的 encoder 學習率 × 0.1（DINOv3 權重，E52 → E52b） | 原始分數，fold 0 | +0.0379（監督式權重同樣的改動 +0.0093） | — | 第 9 版 |
 | DINOv3 權重 + encoder 學習率 × 0.1（Small 60 → E52b） | 原始分數，五折平均 | +0.0178（每個 fold +0.0140 ~ +0.0224） | — | 第 9 版 |
@@ -209,4 +225,4 @@ S31 是暫時的選擇：它只有一個 fold，E54 五折完成後預計會被�
 | 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S31 |
 | e01–e09 `_implementation.md` | 各版本的設計與實作 | 第 1–9 版（第 7 版含第二階段）；第 9 版另有 [e09_lab_a5000.md](e09_lab_a5000.md)（lab 的腳本與流程） |
 | e01–e09 `_report.md` | 各版本的結果與分析 | 第 1–9 版（第 9 版含 E50 五折、E52b 五折、E50 + CNN 的 ensemble、E54 fold 0；E54 fold 1 – 4 進行中） |
-| `figures/dataset`、`figures/e01`–`figures/e05` | 各文件的圖（英文標示） | 第 6、7 版沒有圖 |
+| `figures/dataset`、`figures/e01`–`figures/e09`、`figures/summary` | 各文件的圖（英文標示） | 第 1 – 9 版與本文件都有圖；第 6 – 9 版與 `summary` 由 `src/analysis/dev_figures.py` 產生 |
