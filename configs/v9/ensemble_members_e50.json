@@ -1,0 +1,9 @@
+{
+ "E50": {
+  "0": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold0/best.pt",
+  "1": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold1/best.pt",
+  "2": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold2/best.pt",
+  "3": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold3/best.pt",
+  "4": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold4/best.pt"
+ }
+}

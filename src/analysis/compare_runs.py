@@ -14,6 +14,7 @@ Usage:
 import argparse
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -57,9 +58,9 @@ def fig_curves(runs: dict, out: Path):
         axes[0].plot(m.epoch, m.val_official, "-", color=col, label=f"{name} (best {m.val_official.max():.4f})")
         axes[1].plot(m.epoch, m.val_loss, "-", color=col, label=name)
     axes[0].set_xlabel("Epoch"); axes[0].set_ylabel("Validation official score"); axes[0].set_ylim(0.38, None)
-    axes[0].set_title("Validation score per epoch (fold 0)"); axes[0].legend(fontsize=9)
+    axes[0].set_title("Validation score per epoch (fold 0)"); axes[0].legend(fontsize=8)
     axes[1].set_xlabel("Epoch"); axes[1].set_ylabel("Validation cross-entropy")
-    axes[1].set_title("Validation loss per epoch (fold 0)"); axes[1].legend(fontsize=9)
+    axes[1].set_title("Validation loss per epoch (fold 0)"); axes[1].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(out / "val_curves.png", dpi=130, bbox_inches="tight"); plt.close(fig)
 
@@ -71,7 +72,8 @@ def fig_summary(runs: dict, out: Path):
                            (axes[1], "fp", "False-positive classes per image"),
                            (axes[2], "fn", "Missed classes per image")]:
         vals = [runs[n][key] for n in names]
-        bars = ax.bar(names, vals, color=COLORS[:len(names)], edgecolor="black")
+        bars = ax.bar([textwrap.fill(n, 16) for n in names], vals, color=COLORS[:len(names)], edgecolor="black")
+        ax.tick_params(axis="x", labelsize=7)
         for b, v in zip(bars, vals):
             ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.4f}" if key == "official" else f"{v:.2f}",
                     ha="center", va="bottom", fontsize=9)
@@ -91,6 +93,7 @@ def fig_deltas(runs: dict, pairs: list[tuple[str, str]], out: Path):
             ax.text(c, v + (0.002 if v >= 0 else -0.002), f"{v:+.3f}", ha="center",
                     va="bottom" if v >= 0 else "top", fontsize=7)
         ax.axhline(0, color="black", lw=0.8)
+        ax.margins(y=0.18)   # room for the value labels above and below the bars
         ax.set_xticks(range(NUM_CLASSES))
         ax.set_xticklabels([f"{c} {n}" for c, n in enumerate(CLASS_NAMES)], rotation=40, ha="right", fontsize=8)
         ax.set_ylabel("IoU difference")
@@ -114,9 +117,9 @@ def fig_filtered(runs: dict, thresholds: dict, out: Path):
         bars = ax.bar(x + off, vals, w, label=lab, color=col, edgecolor="black")
         for b, v in zip(bars, vals):
             ax.text(b.get_x() + b.get_width() / 2, v + 0.002, f"{v:.3f}", ha="center", fontsize=7, rotation=90)
-    ax.set_xticks(x); ax.set_xticklabels(names)
+    ax.set_xticks(x); ax.set_xticklabels([textwrap.fill(n, 16) for n in names], fontsize=8)
     ax.set_ylim(min(raw) - 0.03, max(orac) + 0.03); ax.set_ylabel("Official score (fold 0)")
-    ax.set_title("Raw vs. presence-filtered vs. oracle score (thresholds fitted on E01 folds 1-4)")
+    ax.set_title("Raw vs. presence-filtered vs. oracle score (thresholds fitted on the baseline, folds 1-4)")
     ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout()
     fig.savefig(out / "filtered_comparison.png", dpi=130, bbox_inches="tight"); plt.close(fig)

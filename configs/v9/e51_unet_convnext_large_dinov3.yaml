@@ -1,0 +1,9 @@
+# E51 (v9): full-resolution UNet on a DINOv3 ConvNeXt-Large encoder (distilled from the DINOv3 ViT-7B).
+# Same recipe as E12a/E12b 60 epochs; only the encoder and its pretraining change.
+_base_: ../v7/e12a_60ep.yaml
+exp_name: e51_unet_convnext_large_dinov3
+model:
+  encoder: tu-convnext_large.dinov3_lvd1689m
+train:
+  amp: bf16
+  time_budget_hours: null

@@ -3,6 +3,7 @@
 > 文件建立日期：2026-10-24
 > 對應文件：[e01_implementation.md](e01_implementation.md)（實作架構）、[00_implementation_plan.md](00_implementation_plan.md)（整體計畫）、[01_dataset.md](01_dataset.md)（資料分析）
 > 圖表位置：`dev/figures/e01/`（訓練圖由 Kaggle 執行時產生；分析圖由 [src/analysis/run_analysis.py](../src/analysis/run_analysis.py) 產生，數字存於 [analysis.json](figures/e01/analysis.json)）
+> 時間性的用語：文中的「目前」「尚未」「待…」都是指撰寫時的狀態；之後的結果見 [03_results_summary.md](03_results_summary.md)。
 
 ---
 
@@ -120,8 +121,8 @@ outputs/kaggle/e01_fold0/                      # kaggle kernels output 下載的
     ├── metrics.csv                            # 每個 epoch 一列，共 40 列
     ├── val_summary.json                       # best epoch 的所有指標
     ├── val_confusion.npy                      # 驗證集 confusion matrix（pixel 數）
-    ├── best.pt / last.pt                      # 各 391 MB（含 optimizer 狀態）
-    ├── test_masks.zip                         # 1000 張預測 mask（PNG，20 MB）
+    ├── best.pt / last.pt                      # 各 391 MB（含 optimizer 狀態）；本機目前只保留 best.pt
+    ├── test_masks.zip                         # 1000 張預測 mask（PNG，20 MB）；本機目前未保留
     └── figures/                               # loss / score / lr 曲線、confusion、per-class、預測範例
 submissions/
 ├── e01.zip                                    # 實際提交的檔案（60 MB，內含 submission.csv）
@@ -138,7 +139,7 @@ submissions/
 | --- | --- |
 | 格式 | `img, class_0 … class_15`；每格是 RLE（column-major、1-based）或 `none` |
 | 列數 | 1000 + header，`4000.png` … `4999.png` |
-| 壓縮 | **zip，內含 `submission.csv`**（未壓縮約 260 MB，zip 後 60 MB） |
+| 壓縮 | **zip，內含 `submission.csv`**（未壓縮約 158 MB，zip 後 60 MB） |
 | 本地驗證 | 欄位、檔名順序、RLE 合法性，以及 16 類解碼後剛好不重疊地覆蓋整張影像 |
 
 ---
@@ -159,21 +160,21 @@ submissions/
 ![Validation score](figures/e01/score_curve.png)
 
 > 上圖：黑線是全部驗證影像的官方分數，虛線是四種天氣各自的分數，紅點是最佳 epoch。
-> - 前 3 個 epoch 上升最快（0.395 → 0.462），第 15 個 epoch 之後每 5 個 epoch 只增加 0.004–0.009。
+> - 前 3 個 epoch 上升最快（0.395 → 0.462），第 15–30 個 epoch 每 5 個 epoch 只增加 0.004–0.009，第 30 個 epoch 之後不到 0.003。
 > - 第 30 個 epoch 之後幾乎持平（0.551 → 0.554），**這個設定已經接近上限**，再多訓練幫助不大。
-> - 四種天氣的排序全程一致：**Fallen 最高、Snow 最低**，差距約 0.04。
+> - 第 15 個 epoch 之後四種天氣的排序固定：**Fallen 最高、Snow 最低**，最後差距約 0.04；前 14 個 epoch 最低的是 Normal，Rain 與 Fallen 互有高低。
 
 | Epoch | LR | Train loss | Val loss | Val（官方） | Dataset mIoU |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 3.0e-4 | 1.511 | 0.902 | 0.3950 | 0.232 |
-| 5 | 3.0e-4 | 0.577 | 0.559 | 0.4765 | 0.440 |
-| 10 | 2.7e-4 | 0.446 | 0.475 | 0.5135 | 0.543 |
+| 1 | 3.0e-4 | 1.510 | 0.902 | 0.3950 | 0.232 |
+| 5 | 2.9e-4 | 0.577 | 0.559 | 0.4765 | 0.440 |
+| 10 | 2.6e-4 | 0.446 | 0.475 | 0.5135 | 0.543 |
 | 15 | 2.2e-4 | 0.362 | 0.436 | 0.5321 | 0.573 |
 | 20 | 1.6e-4 | 0.304 | 0.422 | 0.5378 | 0.596 |
 | 25 | 1.0e-4 | 0.263 | 0.413 | 0.5464 | 0.612 |
-| 30 | 5.0e-5 | 0.233 | 0.414 | 0.5506 | 0.627 |
-| 35 | 1.4e-5 | 0.219 | 0.415 | 0.5533 | 0.634 |
-| **38** | 5.6e-6 | 0.214 | 0.416 | **0.5542** | 0.635 |
+| 30 | 4.9e-5 | 0.233 | 0.414 | 0.5506 | 0.627 |
+| 35 | 1.5e-5 | 0.219 | 0.415 | 0.5533 | 0.634 |
+| **38** | 4.9e-6 | 0.214 | 0.416 | **0.5542** | 0.635 |
 | 40 | 3.0e-6 | 0.214 | 0.417 | 0.5537 | 0.635 |
 
 （LR 為該 epoch 結束時的值，依 cosine schedule 推算；確切數值見 `metrics.csv`。）
@@ -195,7 +196,7 @@ submissions/
 > 上圖：每類 IoU（per-image 定義，與官方 metric 一致；16 類平均等於 0.5542）。
 > - **大類別表現好**：sky/bg 0.86、tree-A 0.76、road 0.76、hedge 0.68。
 > - **最弱的是細長或細類別**：fence 0.37、conifer 0.40、house-C 0.41、driveway 0.44、tree-B / tree-C 0.45。
-> - 注意：tree-D（0.49）、roof-D（0.54）的 IoU 看起來不差，主要是因為它們只出現在 36–45% 的影像，**沒出現的影像只要不誤報就拿 1.0**。實際上它們的 pixel 大多被判錯（見 6.2）。
+> - 注意：tree-D（0.49）、roof-D（0.54）的 IoU 看起來不差，主要是因為它們只出現在 40–45% 的影像，**沒出現的影像只要不誤報就拿 1.0**。實際上它們的 pixel 大多被判錯（見 6.2）。
 
 ### 6.2 Confusion matrix
 
@@ -212,8 +213,8 @@ submissions/
 
 > 上圖左：把 16 類合併成 5 個大類（Sky/bg、Trees、Ground、Houses、Objects）後的 confusion matrix。右：錯誤 pixel 中，同大類內與跨大類的比例。
 > - 大類層級的準確率都在 0.82 以上；最弱的是 **Houses，有 12.3% 被判成 Sky/bg**（即 6.2 的屋頂問題）。
-> - **42.8% 的錯誤發生在同一大類之內**（例如 tree-D → tree-A），**57.2% 是跨大類**。原本預期細類混淆會是主要錯誤，實際上跨大類的錯誤更多，其中最大宗是 Houses → Sky/bg 與 Objects → Ground。
-> - 所以改善方向不能只針對細類，也要處理房屋與背景、物件與地面之間的邊界。
+> - **42.8% 的錯誤發生在同一大類之內**（例如 tree-D → tree-A），**57.2% 是跨大類**。原本預期細類混淆會是主要錯誤，實際上跨大類的錯誤更多，以錯誤 pixel 數計，最大宗是 Houses → Sky/bg（8.5%）、Ground → Trees（7.2%）與 Sky/bg → Houses（7.0%）；以比例計，Objects 有 5.9% 被判成 Ground。
+> - 所以改善方向不能只針對細類，也要處理房屋與背景、地面與樹之間的邊界。
 
 ### 6.4 每張影像的分數分佈
 
@@ -221,7 +222,7 @@ submissions/
 
 > 上圖左：800 張驗證影像的 per-image 分數分佈；右：依天氣分組的 box plot。
 > - 分數分佈很寬：**最低 0.11、第 10 百分位 0.37、中位數 0.55、最高 0.97**。
-> - 四種天氣的中位數差不多（0.53–0.57），但 **Snow 的下四分位明顯較低**，有較多低分影像；Normal 和 Rain 各有幾張極低分（< 0.2）的離群值。
+> - 四種天氣的中位數差不多（0.53–0.57），但 **Snow 的下四分位明顯較低**，有較多低分影像；box plot 上的低分離群值是 Normal 2 張、Rain 1 張；低於 0.2 的影像其實以 Snow 最多（4 張），但落在 whisker 範圍內。
 
 ![Score vs boundary density](figures/e01/score_vs_boundary.png)
 
@@ -231,7 +232,7 @@ submissions/
 
 ![Presence analysis](figures/e01/presence_analysis.png)
 
-> 上圖左：每張驗證影像的存在性錯誤數（紅：預測了但 GT 不存在的類別；藍：GT 存在但完全沒預測到的類別）。中：各類別的誤報率（在該類不存在的影像中，有多少比例被預測出來；n 是該類不存在的影像數，n < 20 的類別樣本太少，以灰色表示）。右：類別層級面積過濾的效果。
+> 上圖左：每張驗證影像的存在性錯誤數（紅：預測了但 GT 不存在的類別；藍：GT 存在但完全沒預測到的類別）。中：各類別的誤報率（在該類不存在的影像中，有多少比例被預測出來；n 是該類不存在的影像數，n < 20 的類別樣本太少，不畫長條，只標示 n）。右：類別層級面積過濾的效果。
 
 | 指標 | 數值 |
 | --- | --- |
@@ -250,7 +251,7 @@ submissions/
 | 分數 | 0.5542 | 0.5860 | 0.5936 | 0.6003 | 0.6058 | **0.6066** | 0.6015 | 0.5889 | 0.5644 |
 
 > - 每張影像平均誤報 1.28 個類別，每個誤報讓該類 IoU 從 1 變 0。**這是目前最大的單一扣分來源**：oracle 上限比現在高 0.081。
-> - 最簡單的做法（刪除預測面積 < 400 px 的類別）就能拿回其中的 0.052，約 64%。門檻太大（≥ 1600 px）會開始刪掉真的存在的小類別，分數又下降。
+> - 最簡單的做法（刪除預測面積 < 400 px 的類別）就能拿回其中的 0.052，約 65%。門檻太大（≥ 1600 px）會開始刪掉真的存在的小類別，分數又下降。
 > - 注意：這個門檻是在同一份驗證集上調出來的，數字偏樂觀。下一版要用其他 fold 的 out-of-fold 預測來調門檻，再到 fold 0 上驗證。
 
 #### 各類別誤報率
@@ -350,10 +351,10 @@ $$
 | Q4 | Kaggle 上的套件版本沒有記錄 | **已修正**：`train.log` 開頭會寫入 python / torch / smp / albumentations / timm / numpy 版本與 GPU 型號 |
 | Q5 | 分析程式在 MPS 上卡住（bincount 等運算） | **已修正**：推論在 MPS，後處理全部在 CPU（numpy） |
 | Q6 | Kaggle 非串流 log 在執行中拿不到內容 | **已修正**：改用 `kaggle kernels logs -f` 串流監看 |
-| Q7 | **T4 只比 M5 Pro 快約 25%**（128 vs 167 秒 / epoch），GPU 可能在等資料讀取（4 顆 CPU 解碼 PNG） | 待改善 |
-| Q8 | **checkpoint 每個 391 MB**（含 optimizer 狀態），下載與保存成本高 | 待改善 |
+| Q7 | **T4 每個 epoch 的時間只比 M5 Pro 少約 23%**（128 vs 167 秒 / epoch），GPU 可能在等資料讀取（4 顆 CPU 解碼 PNG） | 撰寫時待改善；之後 `configs/base.yaml` 加入 `data.cache_dir`（解碼後影像的快取） |
+| Q8 | **checkpoint 每個 391 MB**（含 optimizer 狀態），下載與保存成本高 | 撰寫時待改善；之後的 `best.pt` 為 82–98 MB |
 | Q9 | 第 2 張 T4 閒置 | 待改善 |
-| Q10 | 存在性門檻只在同一份驗證集上調，結果偏樂觀 | 待改善（需要 out-of-fold 預測） |
+| Q10 | 存在性門檻只在同一份驗證集上調，結果偏樂觀 | 已於第 2 版處理：以其他 fold 的 OOF 調整門檻（e02_report.md §3） |
 
 ---
 

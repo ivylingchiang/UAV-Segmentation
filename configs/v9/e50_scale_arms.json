@@ -1,0 +1,15 @@
+{
+ "members": {
+  "E50": {
+   "0": "configs/v9/e50_dpt_vitl_dinov3.yaml:../outputs/e50_dpt_vitl_dinov3/fold0/best.pt"
+  }
+ },
+ "arms": {
+  "s1": {"weights": {"E50": 1.0}, "scales": [1.0]},
+  "only_x1.25": {"weights": {"E50": 1.0}, "scales": [1.25]},
+  "only_x1.5": {"weights": {"E50": 1.0}, "scales": [1.5]},
+  "s1_x1.25": {"weights": {"E50": 1.0}, "scales": [1.0, 1.25]},
+  "s1_x1.5": {"weights": {"E50": 1.0}, "scales": [1.0, 1.5]},
+  "s1_x1.25_x1.5": {"weights": {"E50": 1.0}, "scales": [1.0, 1.25, 1.5]}
+ }
+}

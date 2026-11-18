@@ -1,0 +1,7 @@
+# E12a-40ep (v6): UNet + ConvNeXt-Tiny for folds 1-4 of the cross-architecture ensemble. 40 epochs from
+# scratch instead of 30 + fine-tune 10, which was +0.0095 local / +0.0070 public on B4 (S12 -> S13).
+_base_: ../v5/e12a_unet_convnext_tiny.yaml
+exp_name: e12a_40ep
+train:
+  epochs: 40
+  time_budget_hours: 3.4

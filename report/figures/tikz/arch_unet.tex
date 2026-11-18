@@ -1,0 +1,35 @@
+% U-Net encoder-decoder used in rounds 1-8 (ResNet-34, EfficientNet-B4, ConvNeXt-Tiny / Small encoders)
+\begin{tikzpicture}[arch]
+  % encoder
+  \node[coltitle] at (1.5, 0.8) {Encoder (pretrained)};
+  \node[io,  minimum width=2.9cm] (in) at (1.5, 0)     {Input $3\times800\times608$};
+  \node[enc, minimum width=2.6cm] (e1) at (1.5, -0.85) {Stage 1: $C_1$, $400\times304$};
+  \node[enc, minimum width=2.6cm] (e2) at (1.5, -1.70) {Stage 2: $C_2$, $200\times152$};
+  \node[enc, minimum width=2.6cm] (e3) at (1.5, -2.55) {Stage 3: $C_3$, $100\times76$};
+  \node[enc, minimum width=2.6cm] (e4) at (1.5, -3.40) {Stage 4: $C_4$, $50\times38$};
+  \node[enc, minimum width=2.6cm] (e5) at (1.5, -4.25) {Stage 5: $C_5$, $25\times19$};
+  % decoder
+  \node[head, minimum width=2.9cm] (hd) at (6.6, 0.8)   {$3\times3$ conv: 16 logits};
+  \node[dec,  minimum width=2.6cm] (d5) at (6.6, 0)     {Block 5: 16, $800\times608$};
+  \node[dec,  minimum width=2.6cm] (d4) at (6.6, -0.85) {Block 4: 32};
+  \node[dec,  minimum width=2.6cm] (d3) at (6.6, -1.70) {Block 3: 64};
+  \node[dec,  minimum width=2.6cm] (d2) at (6.6, -2.55) {Block 2: 128};
+  \node[dec,  minimum width=2.6cm] (d1) at (6.6, -3.40) {Block 1: 256};
+  \foreach \a/\b in {in/e1, e1/e2, e2/e3, e3/e4, e4/e5, d1/d2, d2/d3, d3/d4, d4/d5, d5/hd} \draw[flow] (\a) -- (\b);
+  \draw[flow] (e5.east) -| (d1.south);
+  \foreach \e/\d/\s in {e1/d4/2, e2/d3/4, e3/d2/8, e4/d1/16}
+    \draw[skip] (\e.east) -- node[note, above] {skip, stride \s} (\d.west);
+  \node[note, anchor=north] at (4.7, -4.3) {stride 32};
+  % encoder channels
+  \node[inner sep=0pt, anchor=north] at (4.05, -4.85) {\scriptsize
+    \setlength{\tabcolsep}{4pt}%
+    \begin{tabular}{@{}lccccc@{}}
+      \toprule
+      Encoder (stride) & $C_1$ (2) & $C_2$ (4) & $C_3$ (8) & $C_4$ (16) & $C_5$ (32) \\
+      \midrule
+      ResNet-34 (round 1)             & 64 & 64 & 128 & 256 & 512 \\
+      EfficientNet-B4 (rounds 2--8)   & 48 & 32 & 56  & 160 & 448 \\
+      ConvNeXt-Tiny / Small (5--8)    & -- & 96 & 192 & 384 & 768 \\
+      \bottomrule
+    \end{tabular}};
+\end{tikzpicture}

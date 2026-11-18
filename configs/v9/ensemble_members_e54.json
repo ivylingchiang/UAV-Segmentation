@@ -1,0 +1,9 @@
+{
+ "E54": {
+  "0": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold0/best.pt",
+  "1": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold1/best.pt",
+  "2": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold2/best.pt",
+  "3": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold3/best.pt",
+  "4": "configs/v9/e54_e50_hr15_ft10.yaml:../outputs/e54_e50_hr15_ft10/fold4/best.pt"
+ }
+}

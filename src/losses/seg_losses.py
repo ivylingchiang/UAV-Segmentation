@@ -47,9 +47,16 @@ def consistency_kl(student_logits: torch.Tensor, teacher_logits: torch.Tensor, m
                    t: float = 1.0) -> torch.Tensor:
     """E25: KL(teacher || student) per pixel, averaged over labeled pixels and scaled by t^2.
     The teacher sees the clean crop, the student the same crop with synthetic weather."""
+    return kd_kl(student_logits, F.softmax(teacher_logits.float() / t, 1), masks, t)
+
+
+def kd_kl(student_logits: torch.Tensor, teacher_probs: torch.Tensor, masks: torch.Tensor,
+          t: float = 1.0) -> torch.Tensor:
+    """KL(teacher || student) per pixel, averaged over labeled pixels and scaled by t^2 (Hinton et al.).
+    teacher_probs are already tempered (softmax(logits / t), or a weighted mean of them for an ensemble)."""
     log_s = F.log_softmax(student_logits.float() / t, 1)
-    log_t = F.log_softmax(teacher_logits.float() / t, 1)
-    kl = (log_t.exp() * (log_t - log_s)).sum(1)
+    p_t = teacher_probs.float()
+    kl = (p_t * (p_t.clamp_min(1e-8).log() - log_s)).sum(1)
     valid = (masks != IGNORE_INDEX).float()
     return (kl * valid).sum() / valid.sum().clamp_min(1) * t * t
 

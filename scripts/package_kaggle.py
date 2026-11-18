@@ -7,11 +7,21 @@ Usage (from the repo root):
     kaggle datasets version -p build/kaggle/code -r zip -m "msg"   # upload the current code
     kaggle kernels push -p build/kaggle/kernel --accelerator NvidiaTeslaT4
 
+    # v6: ensemble tuning, with the earlier kernels attached as checkpoint sources
+    python scripts/package_kaggle.py --name v6-c16 --ensemble full --kernel-source uav-seg-v4-c7 ...
+    # v7: other members; the second submission uses the previous fitted weights and thresholds
+    python scripts/package_kaggle.py --name v7-c19 --ensemble full --members configs/v7/ensemble_members.json \
+        --previous configs/presence/v6_ens.json --kernel-source uav-seg-v4-c7 ...
+    # v8: five architectures on a 0.2 weight grid
+    python scripts/package_kaggle.py --name v8-c31 --ensemble full --members configs/v8/ensemble_members_add.json \
+        --steps 5 --kernel-source uav-seg-v4-c7 ...
+
 The legacy single-experiment form (--config/--fold/--tag) still builds the E01 kernel.
 Both the dataset and the kernels are private: code must not be shared with other participants.
 """
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -53,7 +63,9 @@ def parse_exp(spec: str) -> dict:
     return {"config": config, "fold": fold, "tag": tag, "overrides": []}
 
 
-def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: list[str] = ()) -> Path:
+def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: list[str] = (),
+                 ensemble: str | None = None, kernel_sources: list[str] = (), members: str | None = None,
+                 previous: str | None = None, steps: int | None = None) -> Path:
     out = BUILD / "kernel"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -61,6 +73,14 @@ def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: 
     start = script.index("EXPERIMENTS = ")
     end = script.index("\n", start)
     script = script[:start] + f"EXPERIMENTS = {experiments!r}" + script[end:]
+    if ensemble:
+        script = script.replace("\nENSEMBLE = None\n", f"\nENSEMBLE = {ensemble!r}\n")
+    if members:
+        script = re.sub(r"\nMEMBERS = .*\n", f"\nMEMBERS = {members!r}\n", script, count=1)
+    if previous:
+        script = script.replace("\nPREVIOUS = None\n", f"\nPREVIOUS = {previous!r}\n")
+    if steps:
+        script = script.replace("\nSTEPS = None\n", f"\nSTEPS = {steps!r}\n")
     (out / "run_experiment.py").write_text(script)
     meta = {
         "id": f"{user}/{slug}",
@@ -75,7 +95,7 @@ def build_kernel(user: str, slug: str, experiments: list[dict], extra_datasets: 
         "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [f"{user}/{CODE_SLUG}"] + [f"{user}/{d}" for d in extra_datasets],
         "competition_sources": [COMPETITION],
-        "kernel_sources": [],
+        "kernel_sources": [f"{user}/{k}" for k in kernel_sources],
         "model_sources": [],
     }
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
@@ -92,9 +112,18 @@ def main():
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE")
     ap.add_argument("--extra-dataset", action="append", default=[],
                     help="another private dataset of this user to attach (e.g. uav-seg-v4-assets)")
+    ap.add_argument("--ensemble", choices=["check", "full", "arms"], default=None, help="v6: ensemble tuning instead of training; v7 arms: fold variants")
+    ap.add_argument("--kernel-source", action="append", default=[], help="earlier kernel whose outputs are attached")
+    ap.add_argument("--members", default=None, help="v7: ensemble members JSON (default configs/v6/ensemble_members.json)")
+    ap.add_argument("--previous", default=None,
+                    help="v7: thresholds JSON whose meta.weights give the second submission (instead of equal weights)")
+    ap.add_argument("--steps", type=int, default=None,
+                    help="v8: weight grid of the ensemble collect step in multiples of 1/steps (default 10)")
     args = ap.parse_args()
 
-    if args.exp:
+    if args.ensemble:
+        experiments, slug = [], f"uav-seg-{args.name}"
+    elif args.exp:
         experiments = [parse_exp(s) for s in args.exp]
         slug = f"uav-seg-{args.name or experiments[0]['tag']}"
     else:   # legacy single-experiment form used for E01
@@ -104,7 +133,8 @@ def main():
         e["overrides"] = e["overrides"] or list(args.set)
     user = kaggle_username()
     code = build_code_dataset(user)
-    kernel = build_kernel(user, slug.replace("_", "-"), experiments, args.extra_dataset)
+    kernel = build_kernel(user, slug.replace("_", "-"), experiments, args.extra_dataset, args.ensemble, args.kernel_source,
+                          args.members, args.previous, args.steps)
     print(f"code dataset: {code}\nkernel: {kernel} ({slug})")
     for e in experiments:
         print(f"  {e}")

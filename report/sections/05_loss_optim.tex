@@ -44,7 +44,7 @@ We combine both terms as
 where cross-entropy provides dense, well-conditioned gradients early in training and calibrated probabilities for post-processing, and the Lov\'asz term optimizes the evaluation criterion.
 
 \paragraph{Presence loss}
-For the auxiliary presence head (E44, \cref{sec:arch}), a binary cross-entropy is added,
+For the auxiliary presence head (\cref{sec:arch}), a binary cross-entropy is added,
 \begin{equation}
   \mathcal{L}_{\text{pres}} = -\frac{1}{16}\sum_{c=0}^{15}\bigl[q_c\log\sigma(s_c) + (1-q_c)\log\bigl(1-\sigma(s_c)\bigr)\bigr],
   \label{eq:presence}
@@ -61,7 +61,7 @@ The presence loss changes the score by less than twice the seed noise (\cref{sec
 Class-weighted and OHEM cross-entropy were not evaluated.
 
 \subsection{Consistency Loss}
-For the consistency experiment E25 (\cref{sec:consistency}), let $z^t_i$ be the logits of the EMA teacher on the clean crop and $z^s_i$ those of the student on the weather-augmented crop at pixel $i$. The consistency term is
+For the consistency experiment (\cref{sec:consistency}), let $z^t_i$ be the logits of the EMA teacher on the clean crop and $z^s_i$ those of the student on the weather-augmented crop at pixel $i$. The consistency term is
 \begin{equation}
   \mathcal{L}_{\text{cons}} = \frac{T^2}{|\Omega_w|}\sum_{i\in\Omega_w}\mathrm{KL}\bigl(\sigma(z^t_i/T)\,\big\|\,\sigma(z^s_i/T)\bigr),
   \label{eq:consistency}
@@ -70,6 +70,16 @@ where $\sigma$ is the softmax over classes and $\Omega_w$ the pixels of weather-
 We use $T=1$, because softened targets would encourage smoother outputs, which the metric penalizes (\cref{tab:metric-exp}),
 and add $\lambda\,\mathcal{L}_{\text{cons}}$ to \cref{eq:seg-loss} with $\lambda$ increased linearly from 0 to 1.0 over the first three epochs, while the EMA teacher is still close to its initialization.
 With this weight, the training loss remained higher than without the constraint (0.47 vs.\ 0.38) and all evaluation scores decreased; smaller weights were not tested.
+
+\subsection{Distillation Loss}
+For the distillation experiment (\cref{sec:distill}), the target is the weighted average of the tempered teacher distributions, $p^T_i = \sum_m w_m\,\sigma(z^m_i/T)$ with $\sum_m w_m = 1$, and
+\begin{equation}
+  \mathcal{L}_{\text{KD}} = \frac{T^2}{|\Omega|}\sum_{i\in\Omega}\mathrm{KL}\bigl(p^T_i\,\big\|\,\sigma(z^s_i/T)\bigr),
+  \label{eq:kd}
+\end{equation}
+where $\Omega$ are the labeled pixels of the batch.
+The student minimizes \cref{eq:seg-loss} $+\,\alpha\,\mathcal{L}_{\text{KD}}$, so the ground-truth loss keeps weight 1.
+We tested $(\alpha, T) = (1, 2)$ without warm-up, and $(0.5, 1)$ and $(0.25, 2)$ with $\alpha$ increased linearly from 0 over the first five epochs.
 
 \begin{table}[t]
   \centering
@@ -81,12 +91,12 @@ With this weight, the training loss remained higher than without the constraint 
     \toprule
     Enc. & Loss & Score & Rare & Freq. & FP \\
     \midrule
-    R34 & CE (E06)                                  & 0.5437 & 0.460 & 0.627 & 1.27 \\
-    R34 & CE + 0.2 $\mathcal{L}_{\text{pres}}$ (E44)               & 0.5516 & 0.474 & 0.630 & 1.20 \\
-    R34 & CE + 0.5 Lov\'asz (E-L6)                  & 0.6020 & 0.549 & 0.655 & 0.52 \\
+    R34 & CE                                  & 0.5437 & 0.460 & 0.627 & 1.27 \\
+    R34 & CE + 0.2 $\mathcal{L}_{\text{pres}}$               & 0.5516 & 0.474 & 0.630 & 1.20 \\
+    R34 & CE + 0.5 Lov\'asz                  & 0.6020 & 0.549 & 0.655 & 0.52 \\
     \midrule
-    B4 & CE (E07a)                                 & 0.5634 & 0.475 & 0.652 & 1.30 \\
-    B4 & CE + 0.5 Lov\'asz (E08a)                  & \best{0.6321} & \best{0.582} & \best{0.683} & \best{0.38} \\
+    B4 & CE                                 & 0.5634 & 0.475 & 0.652 & 1.30 \\
+    B4 & CE + 0.5 Lov\'asz                  & \best{0.6321} & \best{0.582} & \best{0.683} & \best{0.38} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -104,9 +114,10 @@ For evaluation we keep an exponential moving average (EMA) of the weights~\cite{
 whose effective decay is ramped up as $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ after $n$ updates,
 so that early validation is not dominated by the random initialization.
 Mixed-precision training~\cite{micikevicius2018amp} with dynamic loss scaling is enabled on CUDA devices.
-All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with two exceptions.
+All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with three exceptions.
 First, SegFormer-B2 uses $0.2\times$ the base learning rate for its encoder ($6\times10^{-5}$, the AdamW learning rate of the SegFormer paper~\cite{xie2021segformer}), because Transformer encoders are commonly trained with smaller learning rates; its decoder keeps $3\times10^{-4}$.
-Second, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}).
+Second, the DINOv3 models (\cref{sec:dinov3-arch}) are trained in bfloat16 on an Ampere GPU (no loss scaling) with gradient checkpointing in the encoder, and the ViT-L encoder uses $0.1\times$ the base learning rate ($3\times10^{-5}$), a common setting for fine-tuning pretrained ViTs; the DINOv3 ConvNeXt encoders use the full learning rate.
+Third, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}).
 The schedule length affects the score: shortening it from 40 to 30 epochs reduced the score by 0.0105, and extending it by 10 epochs, either from scratch or by fine-tuning, increased the score by 0.007--0.010 (\cref{sec:training-length}).
 
 \begin{table}[t]
@@ -120,14 +131,14 @@ The schedule length affects the score: shortening it from 40 to 30 epochs reduce
     \multicolumn{2}{@{}l}{Training from scratch (all models)} \\
     \midrule
     Optimizer       & AdamW, $\beta{=}(0.9, 0.999)$, wd $10^{-4}$ \\
-    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$) \\
+    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$, ViT-L encoder $3\times10^{-5}$) \\
     Warmup          & linear, 1 epoch (400 iters) \\
     Schedule        & cosine to $0.01\times$ base LR over 30 or 40 epochs \\
     Gradient clipping & $\ell_2$ norm 1.0 \\
-    Mixed precision & AMP fp16 (CUDA) \\
+    Mixed precision & AMP fp16 (Kaggle T4); bf16 (DINOv3 models, RTX A5000) \\
     EMA             & decay 0.999 (with warm-up ramp) \\
     \midrule
-    \multicolumn{2}{@{}l}{Fine-tuning (F0, E21, E27, E42, E10-ft10, E12a-ft10)} \\
+    \multicolumn{2}{@{}l}{Fine-tuning (10 further epochs from a trained checkpoint)} \\
     \midrule
     Initialization  & checkpoint of the same fold, including EMA weights \\
     Base LR / warmup & $10^{-4}$ / 0.5 epoch, cosine over 10 epochs \\
