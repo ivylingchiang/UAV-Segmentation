@@ -1,0 +1,9 @@
+# E52 (v9): ConvNeXt-Small 60 epochs with DINOv3 weights instead of in12k_ft_in1k; isolates the effect of
+# the pretraining against e12b_60ep (fold 0 0.6903, same seed and split).
+_base_: ../v7/e12b_60ep.yaml
+exp_name: e52_unet_convnext_small_dinov3
+model:
+  encoder: tu-convnext_small.dinov3_lvd1689m
+train:
+  amp: bf16
+  time_budget_hours: null

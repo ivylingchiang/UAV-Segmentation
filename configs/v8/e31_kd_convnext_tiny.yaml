@@ -1,0 +1,15 @@
+# E31 (v8): UNet + ConvNeXt-Tiny student distilled from the S20 three-architecture ensemble
+# (00_implementation_plan.md §12.4; dev/e07_implementation.md §1.1). Teachers run online on the same
+# augmented crop; for fold f only the fold-f members are used, so they never saw the validation fold.
+# Control: e12a_40ep (same student, seed and split, no KD). Fold 0 first.
+_base_: ../v6/e12a_40ep.yaml
+exp_name: e31_kd_convnext_tiny
+distill:
+  weight: 1.0                 # alpha; GT CE + 0.5 Lovasz keep weight 1
+  t: 2.0
+  members: configs/v7/ensemble_members.json
+  teachers: {B4: 0.3, SegFormer: 0.3, ConvNeXt: 0.4}    # S20 weights (e07_report.md §3.1)
+train:
+  # T4: student 243 s/epoch + three teacher forwards (estimate ~250 s) -> ~500 s/epoch, ~5.6 h for 40 epochs.
+  # The budget only shortens the run if an epoch exceeds ~670 s (the log then records it).
+  time_budget_hours: 7.5

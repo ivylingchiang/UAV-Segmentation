@@ -1,0 +1,6 @@
+# Control for E52b (v9): Small 60 (in12k_ft_in1k weights) with the encoder LR x0.1. Together with
+# Small 60 (0.6903), E52 (0.6748) and E52b this separates the effect of the encoder LR from the weights.
+_base_: ../v7/e12b_60ep.yaml
+exp_name: e12b_60ep_enclr01
+train:
+  encoder_lr_mult: 0.1

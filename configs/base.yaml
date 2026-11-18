@@ -13,6 +13,7 @@ data:
 
 input:
   train_crop: [512, 512]              # H, W; random crop at native resolution
+  scale: 1.0                          # v9 (E54): fixed upscaling of the input for training and inference
   pad_multiple: 32                    # val/test images are padded (reflect) to a multiple of this
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
@@ -31,6 +32,7 @@ model:
   pretrained: imagenet
   num_classes: 16
   presence_head: false                # v2 (E44): 16-way presence classifier on the deepest encoder feature
+  grad_checkpointing: false           # v9: recompute timm encoder activations in backward (large DINOv3 encoders)
 
 loss:
   ce: 1.0
@@ -44,7 +46,7 @@ train:
   weight_decay: 1.0e-4
   warmup_epochs: 1
   scheduler: cosine
-  amp: true                           # used on CUDA only; MPS/CPU train in fp32
+  amp: true                           # used on CUDA only; MPS/CPU train in fp32; "bf16" for bfloat16 (v9)
   ema_decay: 0.999
   grad_clip: 1.0
   consistency: null                   # v3 (E25): {weight, t, warmup_epochs}; clean-to-adverse KL with the EMA teacher
@@ -59,6 +61,7 @@ eval:
   tta: null                           # E40: e.g. [hflip]
 
 pseudo: null                          # v4 (E42): {dir, ids, share_schedule, difficulty_schedule}
+distill: null                         # v8 (E31): {weight, t, members, teachers: {arch: weight}}; src/engine/distill.py
 
 postprocess:
   presence_thresholds: null           # JSON from `main.py tune-presence` (E41)

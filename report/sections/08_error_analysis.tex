@@ -3,7 +3,7 @@
 
 \guide{Graded 5\%: ``Identify common misclassifications and suggest ways to improve them'' and ``Discuss possible improvements''. Flow: confusion matrix, top confused pairs, failure cases, and one fix per problem, ideally with the measured gain.}
 
-The diagnostics below were computed for the baseline E01 on fold 0;
+The diagnostics below were computed for the baseline on fold 0;
 they motivated the changes evaluated in \cref{sec:experiments}, whose effect on each error type is reported alongside.
 
 \subsection{Per-class Performance}
@@ -13,19 +13,19 @@ The weakest classes are thin structures and fine-grained sub-classes:
 \cls{fence} (0.37), \cls{conifer} (0.40), \cls{house-C} (0.41), \cls{driveway} (0.44), \cls{tree-B} and \cls{tree-C} (0.45).
 The per-image IoU of infrequent classes is inflated by images in which the class is absent and correctly not predicted;
 \cls{tree-D} (0.49) and \cls{roof-D} (0.54), for example, appear moderate although most of their pixels are misclassified (\cref{tab:confusions}).
-E08a improves every class, most strongly the rare tree and house sub-classes (up to $+0.212$ for \cls{tree-C}),
-and the final ensemble improves every class further; the largest gains from E01 to the final model are on \cls{tree-C} ($+0.265$), \cls{conifer} ($+0.250$), and \cls{house-C} ($+0.209$).
-The weakest classes of the final model remain \cls{driveway} (0.556), \cls{fence} (0.563), and \cls{tree-B} (0.574): thin structures and a tree sub-class that is often confused with \cls{tree-A}.
+The 30-epoch EfficientNet-B4 model with the Lov\'asz loss improves every class, most strongly the rare tree and house sub-classes (up to $+0.212$ for \cls{tree-C}),
+and the fold-0 three-architecture ensemble improves every class further; the largest gains from the baseline to this ensemble are on \cls{tree-C} ($+0.265$), \cls{conifer} ($+0.250$), and \cls{house-C} ($+0.209$).
+Its weakest classes remain \cls{driveway} (0.556), \cls{fence} (0.563), and \cls{tree-B} (0.574): thin structures and a tree sub-class that is often confused with \cls{tree-A}.
 
 \begin{table}[t]
   \centering
-  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. Final: three-architecture ensemble of S17 (with TTA).}
+  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. Base: ResNet-34 baseline. B4: EfficientNet-B4 with CE + Lov\'asz, 30 epochs. Ens.: fold-0 three-architecture ensemble (with TTA), the fold-0 members of the 15-model ensemble.}
   \label{tab:per-class-iou}
   \footnotesize
   \setlength{\tabcolsep}{1.6pt}
   \begin{tabular}{@{}lccc@{\hspace{5pt}}lccc@{}}
     \toprule
-    Class & E01 & E08a & Final & Class & E01 & E08a & Final \\
+    Class & Base & B4 & Ens. & Class & Base & B4 & Ens. \\
     \midrule
     \cls{sky/bg} & 0.861 & 0.874 & 0.888 & \cls{driveway} & 0.436 & 0.474 & 0.556 \\
     \cls{tree-A} & 0.761 & 0.781 & 0.801 & \cls{house-B} & 0.483 & 0.550 & 0.617 \\
@@ -44,7 +44,7 @@ The weakest classes of the final model remain \cls{driveway} (0.556), \cls{fence
 \begin{figure}[t]
   \centering
   \figorph{fig_per_class_iou_bar.png}
-  \caption{Per-class IoU of the baseline E01 on fold 0.}
+  \caption{Per-class IoU of the baseline on fold 0.}
   \label{fig:per-class}
 \end{figure}
 
@@ -61,13 +61,13 @@ so deciding which roofs belong to it requires context beyond local appearance.
 \begin{figure}[t]
   \centering
   \figorph{fig_confusion_matrix.png}
-  \caption{Row-normalized confusion matrix of the baseline E01 on fold 0 (rows: ground truth; columns: prediction).}
+  \caption{Row-normalized confusion matrix of the baseline on fold 0 (rows: ground truth; columns: prediction).}
   \label{fig:confusion}
 \end{figure}
 
 \begin{table}[t]
   \centering
-  \caption{Most frequent confusions of E01 (share of ground-truth pixels) and the corresponding remedies.}
+  \caption{Most frequent confusions of the baseline (share of ground-truth pixels) and the corresponding remedies. B4 + Lov\'asz: per-class IoU change of the 30-epoch EfficientNet-B4 model with the Lov\'asz loss.}
   \label{tab:confusions}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -75,12 +75,12 @@ so deciding which roofs belong to it requires context beyond local appearance.
     \toprule
     GT & Pred & Rate & Likely cause $\rightarrow$ remedy \\
     \midrule
-    \cls{roof-D}   & \cls{sky/bg}  & 69\% & class 0 contains unlabeled roofs $\rightarrow$ more context, stronger encoder (E08a: \cls{roof-D} $+0.076$) \\
-    \cls{tree-D}   & \cls{tree-A}  & 65\% & species differ only in foliage texture; bias toward the majority class $\rightarrow$ stronger encoder, Lov\'asz (E08a: $+0.160$) \\
-    \cls{house-B}  & \cls{sky/bg}  & 26\% & as \cls{roof-D} (E08a: $+0.067$) \\
-    \cls{tree-B}   & \cls{tree-A}  & 21\% & as \cls{tree-D} (E08a: $+0.055$) \\
-    \cls{conifer}  & \cls{tree-A}  & 18\% & as \cls{tree-D} (E08a: $+0.169$) \\
-    \cls{fence}    & \cls{ground-misc} & 10\% & thin structure on the ground $\rightarrow$ boundary-aware loss, higher resolution (E08a: $+0.116$) \\
+    \cls{roof-D}   & \cls{sky/bg}  & 69\% & class 0 contains unlabeled roofs $\rightarrow$ more context, stronger encoder (B4 + Lov\'asz: \cls{roof-D} $+0.076$) \\
+    \cls{tree-D}   & \cls{tree-A}  & 65\% & species differ only in foliage texture; bias toward the majority class $\rightarrow$ stronger encoder, Lov\'asz (B4 + Lov\'asz: $+0.160$) \\
+    \cls{house-B}  & \cls{sky/bg}  & 26\% & as \cls{roof-D} (B4 + Lov\'asz: $+0.067$) \\
+    \cls{tree-B}   & \cls{tree-A}  & 21\% & as \cls{tree-D} (B4 + Lov\'asz: $+0.055$) \\
+    \cls{conifer}  & \cls{tree-A}  & 18\% & as \cls{tree-D} (B4 + Lov\'asz: $+0.169$) \\
+    \cls{fence}    & \cls{ground-misc} & 10\% & thin structure on the ground $\rightarrow$ boundary-aware loss, higher resolution (B4 + Lov\'asz: $+0.116$) \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -96,7 +96,7 @@ not only fine-grained discrimination.
 \begin{figure}[t]
   \centering
   \figorph{fig_grouped_confusion.png}
-  \caption{Left: confusion matrix after merging the classes into five categories. Right: share of misclassified pixels within and across categories (E01, fold 0).}
+  \caption{Left: confusion matrix after merging the classes into five categories. Right: share of misclassified pixels within and across categories (baseline, fold 0).}
   \label{fig:grouped-confusion}
 \end{figure}
 
@@ -110,13 +110,13 @@ consequently, a Hard-Val subset cannot be defined by boundary density alone.
 \begin{figure}[t]
   \centering
   \figorph{fig_score_distribution.png}
-  \caption{Per-image scores of E01 on fold 0: histogram (left) and distribution per weather condition (right).}
+  \caption{Per-image scores of the baseline on fold 0: histogram (left) and distribution per weather condition (right).}
   \label{fig:score-dist}
 \end{figure}
 
 \subsection{Presence Errors}
 \label{sec:presence-errors}
-E01 predicts 1.28 absent classes per image and misses 0.85 present ones (\cref{fig:presence-analysis}).
+The baseline predicts 1.28 absent classes per image and misses 0.85 present ones (\cref{fig:presence-analysis}).
 Restricting the prediction to the classes present in the ground truth (oracle presence) would raise the score from 0.5542 to 0.6349 ($+0.081$),
 which makes false-positive classes the largest single source of error.
 False positives concentrate on the tree and house sub-classes:
@@ -128,7 +128,7 @@ When uncertain about the species or building style, the model scatters several s
 \begin{figure*}[t]
   \centering
   \figorph[0.95\textwidth]{fig_presence_analysis.png}
-  \caption{Presence errors of E01 on fold 0. Left: false-positive and missed classes per image. Middle: false-positive rate per class among images where the class is absent ($n$: number of such images). Right: score of a class-level filter with a single area threshold, tuned on the same images (optimistic).}
+  \caption{Presence errors of the baseline on fold 0. Left: false-positive and missed classes per image. Middle: false-positive rate per class among images where the class is absent ($n$: number of such images). Right: score of a class-level filter with a single area threshold, tuned on the same images (optimistic).}
   \label{fig:presence-analysis}
 \end{figure*}
 
@@ -151,7 +151,7 @@ that maximizes the mean per-image IoU of that class;
 ties are resolved in favor of the least aggressive setting.
 
 \paragraph{Leakage-free tuning}
-The thresholds are fitted on the out-of-fold predictions of the E01 models trained on folds 1--4 (3200 images),
+The thresholds are fitted on the out-of-fold predictions of the baseline models trained on folds 1--4 (3200 images),
 \ie each image is predicted by a model that did not see it,
 and fold 0 is used exclusively for the final, exact evaluation.
 The search yields no filtering for \cls{sky/bg} and \cls{tree-A},
@@ -169,14 +169,16 @@ False-positive classes drop from 1.28 to 0.26 per image, at the cost of more mis
 removing a present class costs as much as keeping an absent one, and the filter accepts this trade-off wherever it is favorable on average.
 The per-class thresholds outperform the best single area threshold tuned on fold 0 itself (0.6066, \cref{fig:presence-analysis}),
 although the latter has the advantage of being fitted on the evaluation data.
-On the test set the filter modified 956 of the 1000 E01 predictions and raised the public score by $+0.0609$ (\cref{tab:submissions}).
-For E08a, the same procedure fitted on its own folds 1--4 yields lower area thresholds for most classes (\eg 25 pixels for \cls{hedge}, \cls{tree-C}, and \cls{car}, compared with 100--400 pixels for E01).
+On the test set the filter modified 956 of the 1000 baseline predictions and raised the public score by $+0.0609$ (\cref{tab:submissions}).
+For the 30-epoch EfficientNet-B4 model, the same procedure fitted on its own folds 1--4 yields lower area thresholds for most classes (\eg 25 pixels for \cls{hedge}, \cls{tree-C}, and \cls{car}, compared with 100--400 pixels for the baseline).
 The filter raises the fold-0 score from 0.6322 to 0.6442 ($+0.0120$; false positives 0.38$\rightarrow$0.14, misses 1.33$\rightarrow$2.08 per image),
-a smaller gain than for E01, consistent with the Lov\'asz loss already suppressing most false positives.
+a smaller gain than for the baseline, consistent with the Lov\'asz loss already suppressing most false positives.
+For the cross-architecture ensemble, thresholds refitted on its five-fold OOF predictions are less strict than the single-model ones (lower area thresholds for 10 classes), and selecting weights and thresholds on four folds improves the held-out fold by 0.0010--0.0022 on each of the five folds (\cref{tab:v6-exact}).
+The fewer false positives a model produces, the less strict its thresholds become, so thresholds fitted for one model should not be transferred unchanged to a stronger model or an ensemble.
 
 \begin{table}[t]
   \centering
-  \caption{Class-presence filtering, thresholds fitted on the out-of-fold predictions of folds 1--4 of the same model and evaluated exactly on fold 0 (E08a evaluated locally in fp32).}
+  \caption{Class-presence filtering, thresholds fitted on the out-of-fold predictions of folds 1--4 of the same model and evaluated exactly on fold 0 (EfficientNet-B4 evaluated locally in fp32).}
   \label{tab:presence}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -188,14 +190,14 @@ a smaller gain than for E01, consistent with the Lov\'asz loss already suppressi
     Per-class filter (\cref{eq:presence-filter}) & \best{0.6108} & 0.26 & 2.53 \\
     Oracle presence (upper bound)     & 0.6344 & 0 & -- \\
     \midrule
-    E08a, no filter                   & 0.6322 & 0.38 & 1.33 \\
-    E08a, own thresholds              & \best{0.6442} & 0.14 & 2.08 \\
+    EffNet-B4, no filter              & 0.6322 & 0.38 & 1.33 \\
+    EffNet-B4, own thresholds         & \best{0.6442} & 0.14 & 2.08 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \subsection{Failure Cases}
-\Cref{fig:failures} shows E01 predictions on test images.
+\Cref{fig:failures} shows baseline predictions on test images.
 Under seen weather, the global layout is correct, but tree sub-classes are frequently confused
 (\eg \cls{tree-C} covering large areas in image 4050).
 Under Fog and Dust, distant regions whose contrast has been washed out are predicted as \cls{sky/bg},
@@ -207,15 +209,18 @@ On validation images, errors concentrate on gaps in the foliage, distant houses,
 \begin{figure*}[t]
   \centering
   \figorph[0.85\textwidth]{fig_test_predictions.png}
-  \caption{E01 predictions on test images (each pair: image, prediction). Top two rows: seen weather. Bottom two rows: unseen Fog and Dust, where haze-covered distant structures are predicted as \cls{sky/bg}.}
+  \caption{Baseline predictions on test images (each pair: image, prediction). Top two rows: seen weather. Bottom two rows: unseen Fog and Dust, where haze-covered distant structures are predicted as \cls{sky/bg}.}
   \label{fig:failures}
 \end{figure*}
 
 \subsection{Possible Improvements}
 \begin{itemize}
   \item \textbf{Unseen weather (largest remaining gap).} Synthetic fog and dust, FDA with real degraded donors, and pseudo-labels all changed the predictions on degraded images but did not measurably improve the public score (\cref{sec:robustness,sec:degraded-results}). Untested options include a second pseudo-label round with a stronger teacher, a longer phase with degraded samples, and validating on a held-out set of real degraded images if labels were available; part of the occluded content may not be recoverable at all.
-  \item \textbf{Multi-fold cross-architecture ensemble with fitted thresholds.} The final ensemble uses one fold-0 model per architecture and thresholds fitted for single EfficientNet-B4 models. Training the ConvNeXt and SegFormer models on the remaining folds would provide out-of-fold predictions of the ensemble itself, from which presence thresholds and per-architecture weights could be fitted without leakage (S16 suggests that equal weights are not optimal when one architecture dominates the member count).
-  \item \textbf{Missed classes.} After filtering, the final ensemble still misses 1.45 present classes per image; an additional presence criterion, \eg the probability of an image-level presence head, might separate low-confidence true classes from spurious ones better than area and mean probability alone.
+  \item \textbf{Combining DINOv3 with the convolutional ensemble.} The ViT-L model exceeds the 20-model ensemble on every fold; the convolutional families add 0.008 to it in a joint ensemble with fitted weights (\cref{tab:v9-add}). After the refit with the two stronger single models, only the ViT-L model fine-tuned on upscaled inputs and the reduced-rate DINOv3 ConvNeXt-Small keep a non-zero weight, and the second adds only 0.0025 (\cref{tab:v9-hr-ens}); a finer weight grid and a second, differently trained Transformer member were not tested.
+  \item \textbf{Larger DINOv3 encoder and a second seed.} The ViT-H+/16 encoder (886M parameters) would test whether encoder size keeps paying off, but its memory and time (an estimated 15~h per fold) exceed the current setup; a second seed of the ViT-L model would measure its seed noise and could be averaged with the first.
+  \item \textbf{Learning rate for DINOv3 ConvNeXt.} A reduced encoder learning rate removed the deficit of DINOv3 ConvNeXt-Small (\cref{tab:v9-small-folds}) and also helped the supervised weights on fold 0; the supervised ConvNeXt-Tiny and ConvNeXt-Small ensemble members and DINOv3 ConvNeXt-Large were not retrained with it.
+  \item \textbf{Distillation with a stronger teacher.} Our students were distilled from the three-architecture ensemble, whose strongest member equals the student; the ViT-L model (0.7223 on fold 0, vs.\ 0.6677 for the ConvNeXt-Tiny student) would be a stronger teacher, but this was not tested.
+  \item \textbf{Missed classes.} Even the fine-tuned ViT-L model misses 0.65--0.93 present classes per image before filtering; an additional presence criterion, \eg the probability of an image-level presence head, might separate low-confidence true classes from spurious ones better than area and mean probability alone.
   \item \textbf{Context for houses vs.\ background.} The \cls{roof-D}/\cls{house-B}$\rightarrow$\cls{sky/bg} confusion may benefit from more global context; in our comparison, SegFormer did not improve \cls{sky/bg} as a single model but contributed to the ensemble.
-  \item \textbf{Longer schedule.} Every extension of training tested so far improved the score (\cref{sec:training-length}), and E08-40ep was still improving at epoch 40; schedules beyond 40 epochs remain to be tested.
+  \item \textbf{Input resolution.} Upscaled multi-scale TTA lowered the score of the convolutional models trained at a single scale (\cref{sec:v7-results}), whereas the ViT-L model gains from upscaled inputs even without retraining and more after fine-tuning at $1.5\times$ (\cref{tab:v9-scale}). Fine-tuning at $1.5\times$ helped on all five folds (\cref{tab:v9-hr-folds}), and the gain at inference grew with the scale; a larger factor (\eg $2\times$), an average over scales for the fine-tuned model, and the same fine-tuning for the convolutional models were not tested.
 \end{itemize}

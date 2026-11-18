@@ -1,0 +1,10 @@
+# E52b (v9): E52 (UNet + ConvNeXt-Small, DINOv3 weights) with the encoder LR x0.1, as in E50. E52 was 0.0155
+# below Small 60 with the encoder at the decoder LR (e09_report.md §2.1); this checks whether the lower
+# encoder LR recovers the gap. Kaggle T4: fp16 (as Small 60) instead of bf16, with a time budget.
+# Compare with E52 (0.6748), Small 60 (0.6903) and e12b_60ep_enclr01 (same LR, in12k weights).
+_base_: e52_unet_convnext_small_dinov3.yaml
+exp_name: e52b_dinov3_small_enclr01
+train:
+  encoder_lr_mult: 0.1
+  amp: true
+  time_budget_hours: 6.5

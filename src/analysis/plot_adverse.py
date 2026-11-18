@@ -5,6 +5,7 @@ Usage:
 """
 import argparse
 import csv
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -41,7 +42,7 @@ def fig_curve(runs, out, key="official_filtered"):
         ax.set_xticks(range(1, 6))
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("Official score" + (" (presence-filtered)" if key.endswith("filtered") else ""))
-    axes[0].legend(fontsize=8, title="dotted: clean val, x: Alt synthesizer", title_fontsize=7)
+    axes[0].legend(fontsize=7, title="dotted: clean val, x: Alt synthesizer", title_fontsize=7)
     fig.suptitle("Adverse-Val (fold 0): score vs. synthetic weather severity")
     fig.tight_layout()
     fig.savefig(out, dpi=130, bbox_inches="tight")
@@ -82,10 +83,10 @@ def fig_summary(runs, out, key="official_filtered"):
         for b, v in zip(bars, vals):
             ax.text(b.get_x() + b.get_width() / 2, v + 0.002, f"{v:.3f}", ha="center", fontsize=7)
     ax.set_xticks(x)
-    ax.set_xticklabels(names)
+    ax.set_xticklabels([textwrap.fill(n, 18) for n in names], fontsize=8)
     ax.set_ylim(0.54, 0.66)
     ax.set_ylabel("Official score (presence-filtered)")
-    ax.set_title("v3 models on fold 0: clean vs. synthetic weather")
+    ax.set_title("Weather-augmented models on fold 0: clean vs. synthetic weather")
     ax.legend(fontsize=8, loc="upper right")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()

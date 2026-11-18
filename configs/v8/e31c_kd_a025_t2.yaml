@@ -1,0 +1,8 @@
+# E31c (v8): E31 with alpha 0.25 at the same T 2 (isolates the KD weight from the temperature; compare with
+# E31b), alpha ramps from 0 over the first 5 epochs. Same student, teachers, seed and split as E31.
+_base_: e31_kd_convnext_tiny.yaml
+exp_name: e31c_kd_a025_t2
+distill:
+  weight: 0.25
+  t: 2.0
+  warmup_epochs: 5
