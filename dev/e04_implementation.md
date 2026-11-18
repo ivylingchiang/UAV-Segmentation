@@ -224,11 +224,11 @@ $$
 | `src/data/degradation.py`（新） | `degradation_score(img)`、`select_degraded(root, threshold)`；寫出 `configs/v4/degraded_test.json` | 無 |
 | `src/data/fda.py`（新） | `FDADonors`（預先計算劣化影像的振幅頻譜）、`fda_transfer(src, donor_amp, beta)` | 無 |
 | `src/data/weather.py` | `WeatherAug` 新增 `method: fda`；比例與 severity 可依 epoch 排程 | 未設定排程時行為不變 |
-| `src/data/schedule.py`（新） | `EpochSchedule`：以 `multiprocessing.Value` 在 DataLoader worker 之間共享目前的 epoch（`persistent_workers=True` 時，主程序修改的屬性不會傳到 worker） | 無 |
+| 排程的傳遞（規劃時為 `src/data/schedule.py` 的 `EpochSchedule`，**沒有建立**） | 規劃：以 `multiprocessing.Value` 在 DataLoader worker 之間共享目前的 epoch（`persistent_workers=True` 時，主程序修改的屬性不會傳到 worker）。**實作**：改由 sampler 在主程序產生 `(來源, index, 進度 t)`，每個樣本自帶排程位置，不需要共享；內插函式 `interp` 在 `src/data/sampler.py` | 無 |
 | `src/data/dataset.py` | `UAVPseudoDataset`（test 影像 + pseudo-label，ignore = 255） | 無 |
-| `src/data/sampler.py`（新） | `CurriculumMixSampler`：每個 epoch 依排程決定劣化樣本的數量與可用範圍，與訓練影像混合 | 無 |
+| `src/data/sampler.py`（新） | `CurriculumSampler`（規劃時的名稱是 `CurriculumMixSampler`）：每個位置依排程 `share(t)` 決定換成劣化樣本的機率，並從難度範圍 `difficulty(t)` 內抽樣；epoch 長度維持訓練集大小 | 無 |
 | `src/engine/pseudo.py`（新） | 產生 pseudo-label（teacher + TTA、類別門檻、存在性過濾、統計） | 無 |
-| `src/engine/train.py` | `train.init_from`：從 checkpoint 載入權重（含 EMA），並**檢查 checkpoint 的 fold 與 `split_seed` 與本次訓練相同**，不同時直接報錯（§16）；每個 epoch 開始時更新 `EpochSchedule`；分別記錄訓練影像與 pseudo-label 的 loss | 未設定時行為不變 |
+| `src/engine/train.py` | `train.init_from`：從 checkpoint 載入權重（含 EMA），並**檢查 checkpoint 的 fold 與 `split_seed` 與本次訓練相同**，不同時直接報錯（§16）；每個 epoch 開始時呼叫 sampler 的 `set_epoch`；分別記錄訓練影像與 pseudo-label 的 loss | 未設定時行為不變 |
 | `main.py` | `select-degraded`、`pseudo-label` 子命令 | 新增 |
 | `scripts/package_kaggle.py` | `--extra-dataset`：在 kernel 中掛上另一個私人 dataset（E08a checkpoint、pseudo-label） | 預設不變 |
 | `configs/v4/` | `f0_finetune.yaml`、`e21_curriculum_synth.yaml`、`e27_fda.yaml`、`e42_pseudo.yaml` | 無 |
@@ -372,7 +372,7 @@ python scripts/package_kaggle.py --name v4-c3 --extra-dataset uav-seg-v4-assets 
 | --- | --- |
 | 劣化分數 | 與 `color_stats` 的對比相同；選取結果固定（同一門檻得到同一份清單） |
 | FDA | β = 0 時輸出等於輸入；輸出尺寸與 dtype 不變；標註不變 |
-| 排程 | 節點內插正確；`EpochSchedule` 在 worker 中讀到更新後的 epoch |
+| 排程 | `interp` 的節點內插正確（`tests/test_v4.py`）；進度 t 由 sampler 的 key 帶入，不需要測試 worker 間的共享 |
 | Pseudo-label | 低於門檻的 pixel 為 255；被存在性過濾刪掉的類別不出現；ignore 不計入 loss |
 | Sampler | 每個 epoch 劣化樣本的比例與排程一致（容許 ±1 個樣本）；難度範圍正確 |
 | `init_from` | 載入後不訓練直接評估，分數等於來源 checkpoint |
@@ -397,7 +397,7 @@ python scripts/package_kaggle.py --name v4-c3 --extra-dataset uav-seg-v4-assets 
 
 | 日期 | 工作 |
 | --- | --- |
-| 10/26 | `degradation.py`、`fda.py`、`schedule.py`、`sampler.py`、`init_from`、測試；劣化清單與 FDA 範例圖 |
+| 10/26 | `degradation.py`、`fda.py`、`sampler.py`（含排程的內插）、`init_from`、測試；劣化清單與 FDA 範例圖 |
 | 10/26–10/27 | Pseudo-label 產生與檢查（範例圖、各類別統計）；上傳 assets；推送 C3、C4 |
 | 10/28 | 第一輪結果、Adverse-Val、test 診斷；選擇提交（先詢問） |
 | 10/31 之後 | 第二輪（五折或第二輪自我訓練），視第一輪結果 |

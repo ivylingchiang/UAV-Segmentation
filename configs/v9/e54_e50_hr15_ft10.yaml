@@ -1,6 +1,6 @@
 # E54 (v9): E50 (DPT + DINOv3 ViT-L/16) fine-tuned 10 epochs on inputs upscaled x1.5 (900x1200, crop 768),
 # so that a 16 px patch covers about 11 px of the original image. 78% of E50's remaining loss is the IoU of
-# classes that are found, worst for small regions (dev/e09_report.md §7). Starts from the E50 checkpoint of
+# classes that are found, worst for small regions (dev/e09_implementation.md §2.3). Starts from the E50 checkpoint of
 # the same fold; inference upscales by the same factor and resizes the logits back (input.scale).
 # Batch 4 (2.25x tokens per image) with the F0 fine-tuning LR halved accordingly; encoder LR x0.1 as in E50.
 # Lab A5000: init_from is relative to ~/uav-seg/code. Compare with E50 fold 0 (0.7223 raw).

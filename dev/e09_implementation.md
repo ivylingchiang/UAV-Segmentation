@@ -1,6 +1,6 @@
 # e09 實作文件（第 9 版）：DINOv3 encoder（lab A5000）
 
-> 文件建立日期：2026-11-14（規劃）；2026-11-15 加入實際時間與 fold 0 的結果（§4、§5）；2026-11-16 加入五折的時間
+> 文件建立日期：2026-11-14（規劃）；2026-11-15 加入實際時間與 fold 0 的結果（§4、§5）；2026-11-16 加入五折的時間；2026-11-18 補上 E52b、E54 五折與 ensemble 的實際設定、時間與最終狀態（§2.3 – §2.5、§4、§5、§6）
 > 前一版：[e08_implementation.md](e08_implementation.md)、[e08_report.md](e08_report.md)；規劃時（11/14）的最佳提交為 S22（public 0.67780，五折無洩漏 0.7174，e07_report.md §8），11/15 由第 8 版的 S24（public 0.68404，五折 0.7227，e08_report.md §5）取代
 > 結果：[e09_report.md](e09_report.md)；lab 機器上的目錄、腳本與操作流程：[e09_lab_a5000.md](e09_lab_a5000.md)
 
@@ -55,6 +55,8 @@
 | 時間估計 | 每個 fold 約 2.5 – 3 小時（未實測）；記憶體估計約 11 GB |
 | 判斷 | fold 0 比 E50（0.7223）高 0.005 以上才擴展到五折 |
 
+**實際結果（11/17 – 11/18）**：fold 0 0.7471，比 E50 高 +0.0248，超過門檻，所以擴展到五折。五折平均 0.7600（E50 0.7367，+0.0233），每個 fold 都增加（e09_report.md §3.2、§3.3）。實際時間每個 fold 2.55 小時（每個 epoch 約 15 分鐘），GPU 記憶體約 13 GB，都接近估計。五個 fold 各自從同一個 fold 的 E50 `best.pt` 開始（設定檔中的 `fold{fold}`）。
+
 先做的探針（不用訓練）：E50 fold 0 只在推論時放大（`configs/v9/e50_scale_arms.json`，`ensemble_tune arms`），比較原尺寸、只用 1.25 倍、只用 1.5 倍，以及與原尺寸平均的組合。第 7 版「放大的 TTA 無效」是在 CNN ensemble 上得到的，ViT 沒有測過。
 
 ---
@@ -76,6 +78,30 @@
 GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit` 回傳 999（`CUDA_ERROR_UNKNOWN`），PyTorch 因此看不到 GPU。這是系統層級的問題，與 labuser 的 venv 無關（直接以 `libcuda.so.1` 測試也是同樣結果）。機器已開機 41 天；常見的原因是 `nvidia_uvm` 模組的狀態異常，需要管理員重新載入模組或重新開機，無法在不使用 sudo 的情況下處理。
 
 同日 16:40 再測試時 `cuInit` 回傳 0，PyTorch 可以使用 GPU（原因不明，沒有做任何系統操作）。之後每次開始 run 前仍先以 `cuInit` 與 `nvidia-smi` 確認。
+
+### 2.4 E52b 與對照組：encoder 學習率 × 0.1（11/16）
+
+E52 比 Small 60 低 0.0155，為了分開「權重」與「學習率」兩個原因，加了兩個只改 encoder 學習率的實驗（`train.encoder_lr_mult: 0.1`，與 E50 相同）。
+
+| ID | 設定檔 | 繼承 | 改動 | 環境 |
+| --- | --- | --- | --- | --- |
+| E52b | `configs/v9/e52b_dinov3_small_enclr01.yaml` | E52 | encoder 學習率 × 0.1；fp16（`train.amp: true`）；`time_budget_hours: 6.5` | fold 0 在 Kaggle v9-c32（T4），fold 1 – 4 在 lab |
+| 對照組 | `configs/v9/e12b_60ep_enclr01.yaml` | Small 60（`configs/v7/e12b_60ep.yaml`） | encoder 學習率 × 0.1 | Kaggle v9-c32，只有 fold 0 |
+
+結果：E52b fold 0 0.7127、對照組 0.6996；E52b 五折平均 0.7269，比 Small 60 高 +0.0178（e09_report.md §2.1、§2.2）。
+
+### 2.5 OOF 選參與 ensemble
+
+做法與第 6 – 8 版相同（`src.engine.ensemble_tune` 的 collect、select、exact，再以 `main.py ensemble` 產生 test 預測），在 lab 上由 `scripts/lab/run_ens.sh <成員檔> <名稱> <權重格點數>` 執行。
+
+| 名稱 | 成員檔 | 成員 | 門檻檔（`configs/presence/`） | 提交 |
+| --- | --- | --- | --- | --- |
+| `v9e50` | `configs/v9/ensemble_members_e50.json` | E50 × 五折（只擬合門檻） | `v9e50_ens.json` | S28、S29 |
+| `v9e50add` | `configs/v9/ensemble_members_e50add.json` | E50 + S24 的四個架構，權重格點 0.2 | `v9e50add_ens.json` | S30 |
+| `v9e54` | `configs/v9/ensemble_members_e54.json` | E54 × 五折（只擬合門檻） | `v9e54_ens.json` | S33 |
+| `v9e54add` | `configs/v9/ensemble_members_e54add.json` | E54、E50、E52b、Tiny 60、Small 60，權重格點 0.2 | `v9e54add_ens.json` | S32（最終） |
+
+成員檔中的 checkpoint 路徑以 lab 的 `~/uav-seg/code/` 為起點（`../outputs/...`），在本機不能直接執行。含 E54 的成員檔要把 E54 放在第一個，因為驗證的 batch size 取自第一個成員的設定。結果見 e09_report.md §4。
 
 ---
 
@@ -101,6 +127,12 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | E50 fold 3 | 11/15 17:14 | 11/15 23:42 | 6.45 小時 |
 | E50 fold 4 | 11/15 23:42 | 11/16 06:09 | 6.45 小時 |
 | E50 OOF 選參與 test 預測（`run_ens.sh`） | 11/16 13:08 | 11/16 13:55 | 0.8 小時 |
+| E50 + S24 四個架構的 ensemble（`v9e50add`） | 11/16 13:56 | 11/16 16:20 | 2.4 小時 |
+| E52b fold 1 – 4 | 11/16 19:29 | 11/17 02:54 | 每個 fold 1.8 – 2.0 小時 |
+| E54 fold 0 | 11/17 02:54 | 11/17 05:27 | 2.55 小時（每個 epoch 約 15 分鐘） |
+| E54 fold 1 – 4 | 11/17 12:13 | 11/17 22:37 | 每個 fold 2.55 小時（fold 1 與評估共用 GPU，2.75 小時） |
+| E54 × 五折的 OOF 選參與 test 預測（`v9e54`） | 11/17 22:37 | 11/18 00:11 | 1.55 小時 |
+| E54 + 四個架構的 ensemble（`v9e54add`） | 11/18 00:11 | 11/18 03:43 | 3.55 小時 |
 
 ---
 
@@ -115,6 +147,8 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 五折訓練需要 4 個 fold 的額外時間（E50 約 1 – 2 天），12/4 前要決定是否放入最終 ensemble（03_results_summary.md 的每週規劃）。
 
 **fold 0 的結果（2026-11-15，e09_report.md）**：E50 0.7223（+0.0320），符合第一列，所以 E50 的 fold 1 – 4 排在 lab 上依序訓練。E51 是 0.6811，E52 是 0.6748，都比 Small 60 低，符合第三列；E51、E52 不做五折，Kaggle 上的 Small 60 也維持原本的權重。E53 的條件已經成立，等 E50 五折完成後，先做冒煙測試。
+
+**最終狀態（2026-11-18）**：第 9 版的實驗結束。最終提交是 S32：E54（權重 0.8）+ E52b（0.2），各五折，五折無洩漏 0.7651，public 0.73153（e09_report.md §4.3、§5）。E53（ViT-H+）沒有執行，設定檔 `configs/v9/e53_dpt_vithp_dinov3.yaml` 保留但沒有在 GPU 上跑過；第二個 seed、2 倍輸入、E54 的多尺度 TTA 也沒有做（e09_report.md §6）。
 
 ---
 
@@ -131,7 +165,10 @@ GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit`
 | `src/data/transforms.py`（E54） | 訓練時先依 `input.scale` 放大再 crop；與 `augment.scale` 的範圍相乘 |
 | `configs/base.yaml`（E54） | `input.scale: 1.0` |
 | `configs/v9/e54_e50_hr15_ft10.yaml`、`configs/v9/e50_scale_arms.json`（新增） | §2.3 |
-| `tests/test_v9.py`（新增） | 設定檔只改 encoder；DPT（ViT）與 UNet（ConvNeXt）在 600 × 800 上輸出全解析度；bf16 不使用 GradScaler |
+| `configs/v9/e52b_dinov3_small_enclr01.yaml`、`configs/v9/e12b_60ep_enclr01.yaml`（新增） | §2.4；只設定既有的 `train.encoder_lr_mult`，沒有程式變更 |
+| `configs/v9/ensemble_members_*.json`、`configs/presence/v9*.json`（新增） | §2.5 的成員檔與擬合出的權重、門檻 |
+| `scripts/lab/run_ens.sh`、`run_e54_sub.sh`、`run_queue5.sh`、`run_queue6.sh`（新增） | lab 上的 ensemble、E54 fold 0 的提交檔、E54 fold 1 – 4 與含 E54 的 ensemble 佇列。較早的佇列腳本（`run_queue.sh` – `run_queue4.sh`、`run_e50_sub.sh`、`make_sub.sh`）只存在 lab 上，內容記錄在 e09_lab_a5000.md §4 |
+| `tests/test_v9.py`（新增） | 設定檔只改 encoder；DPT（ViT）與 UNet（ConvNeXt）在 600 × 800 上輸出全解析度；bf16 不使用 GradScaler；`input.scale` 的訓練轉換與推論 |
 
 ---
 
