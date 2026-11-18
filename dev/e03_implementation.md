@@ -177,7 +177,7 @@ flowchart LR
 | `src/engine/predict.py` | `tta=["hflip"]`：平均原圖與水平翻轉的 softmax | 預設不開 |
 | `main.py` | `eval --weather fog:3`、`adverse-val`（一次跑完所有 severity 並輸出表格）、`predict/ensemble --tta hflip` | 新增子命令，既有命令不變 |
 | `src/analysis/weather_calib.py`（新） | 合成 vs test 的色彩統計圖、合成範例圖 | 無 |
-| `src/analysis/test_proxy.py`（新） | 不需要標註的 test 診斷統計（§10.3） | 無 |
+| `src/analysis/test_proxy.py`（規劃，**沒有建立**；§16.5） | 不需要標註的 test 診斷統計（§10.3） | 無 |
 | `configs/` | `e20a_albu_fog.yaml`、`e20b_weather.yaml`、`e25_weather_consist.yaml`、`configs/weather/calib.json` | 無 |
 
 **重現性檢查**：改完後以 E08a 的 `best.pt` 重新評估 fold 0，分數要與 e02 相同（0.6322，MPS fp32）。
@@ -345,7 +345,7 @@ python main.py adverse-val --config configs/e08a_effb4_lovasz.yaml --ckpt <fold0
        --presence configs/presence/e08a.json --out outputs/adverse/e08a.csv
 
 # 單一條件評估
-python main.py eval --config ... --ckpt ... --weather dust:3
+python main.py eval --config ... --ckpt ... --weather dust:3   # 規劃時的寫法；實作為 adverse-val --conditions dust:3（§16.5）
 
 # TTA
 python main.py ensemble --config ... --ckpts ... --out ... --presence ... --tta hflip
@@ -628,6 +628,7 @@ v3 的方法全部只使用訓練資料（test 影像只用於 §5.1 的整體�
 | 深度與天空區域 | 由 mask 推得（§5.1） | **只由影像估計**（亮度、紋理與列位置） | 由 mask 推得會造成標註洩漏（§16.6） |
 | 一致性 loss 的設定位置 | `loss.consistency` | `train.consistency: {weight, t, warmup_epochs}` | `loss` 區塊的每一項都會被 `build_loss` 當成 loss 項目；一致性需要 EMA teacher，在訓練迴圈中處理 |
 | 單一條件評估 | `eval --weather dust:3` | `adverse-val --conditions dust:3` | 合併到同一個子命令 |
+| Test 診斷的腳本與圖 | `src/analysis/test_proxy.py`、`test_proxy.png` | 沒有建立；§16.7 的統計是一次性的分析，repo 中沒有對應的腳本 | 只用於分析，沒有納入流程 |
 | Adverse-Val 的合成參數 | — | 固定讀取 `configs/weather/calib.json`，不跟模型的設定檔 | 確保所有模型在完全相同的影像上評估 |
 | E20a 的速度 | 與 E20b 相近 | 每個 epoch 431–475 秒（E20b 約 305 秒） | Albumentations `RandomFog` 在 CPU 上逐一繪製霧的區塊；C1 session 約 3.5 小時 |
 | C2 的內容 | E25 + E20b-s7 | **E20c（第 2 版合成重新訓練）+ E25（以 E20c 為基礎）** | E20b 的訓練資料含洩漏，需要用第 2 版合成重新訓練作為對照 |

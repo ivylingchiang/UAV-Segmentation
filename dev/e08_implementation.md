@@ -1,7 +1,7 @@
 # e08 實作文件（第 8 版）：teacher ensemble 蒸餾（E31）與 ConvNeXt-Small 60 epochs
 
 > 文件建立日期：2026-11-10（v8-c26 完成）；2026-11-11 加入 E31b、E31c（v8-c27，§2.4）
-> 前一版：[e07_implementation.md](e07_implementation.md)、[e07_report.md](e07_report.md)（S20 public 0.66723；第二階段進行中）
+> 前一版：[e07_implementation.md](e07_implementation.md)、[e07_report.md](e07_report.md)（建立本文件時 S20 public 0.66723、第二階段進行中；第二階段已於 11/11 完成，S22 public 0.67780）
 > 結果：[e08_report.md](e08_report.md)（E31 −0.0091，不如對照組；Small 60 epochs 0.6903，單一模型最高）
 
 ---
