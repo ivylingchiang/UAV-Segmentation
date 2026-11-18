@@ -29,40 +29,34 @@ code/
 \end{lstlisting}
 
 \paragraph{Commands}
-The final 15-model submission is reproduced as follows; \code{<k>} denotes a fold index.
-Out-of-fold tuning and test prediction for the submissions of round 9 ran on the lab GPU, as did the training of the ViT-L model; \code{configs/v9/ensemble_members_e50add.json} lists the checkpoints of the five candidate families (the ConvNeXt members were trained on Kaggle).
+The final 10-model submission is reproduced as follows; \code{<k>} denotes a fold index.
+Training, out-of-fold tuning, and test prediction for the final submission ran on the lab GPU; \code{configs/v9/ensemble_members_e54add.json} lists the checkpoints of the five candidate families (the supervised ConvNeXt members and fold 0 of the DINOv3 ConvNeXt-Small were trained on Kaggle).
 \begin{lstlisting}[language=bash]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
 # DPT + DINOv3 ViT-L/16, 60 epochs, bf16
 python main.py train --fold <k> \
     --config configs/v9/e50_dpt_vitl_dinov3.yaml
-# ConvNeXt-Tiny / ConvNeXt-Small, 60 epochs
+# fine-tune 10 epochs on x1.5 inputs; starts from the
+# checkpoint of the same fold (train.init_from)
 python main.py train --fold <k> \
-    --config configs/v7/e12a_60ep.yaml
+    --config configs/v9/e54_e50_hr15_ft10.yaml
+# U-Net + DINOv3 ConvNeXt-Small, encoder LR x0.1
 python main.py train --fold <k> \
-    --config configs/v7/e12b_60ep.yaml
+    --config configs/v9/e52b_dinov3_small_enclr01.yaml
 # OOF statistics, weight and threshold selection, exact
 # leave-one-fold-out check, and test prediction
 # (weight grid with step 0.2)
 scripts/lab/run_ens.sh \
-    configs/v9/ensemble_members_e50add.json \
-    v9e50add 5
+    configs/v9/ensemble_members_e54add.json \
+    v9e54add 5
 #  = ensemble_tune collect | select | exact, then
 #    main.py ensemble --tta hflip --weights ...
-#      --presence configs/presence/v9e50add_ens.json
+#      --presence configs/presence/v9e54add_ens.json
 #    main.py submit
 \end{lstlisting}
-The fold-0 model fine-tuned on $1.5\times$ inputs, which has the highest public score, starts from the ViT-L checkpoint of the same fold (\code{train.init\_from} in the config) and is submitted alone:
-\begin{lstlisting}[language=bash]
-python main.py train --fold 0 \
-    --config configs/v9/e54_e50_hr15_ft10.yaml
-python main.py predict --tta hflip \
-    --config configs/v9/e54_e50_hr15_ft10.yaml \
-    --ckpt <fold-0 best.pt> --out <dir> \
-    --presence configs/presence/v7s2_ens.json
-python main.py submit --masks <dir> --out <zip>
-\end{lstlisting}
-For the five-fold ViT-L ensemble alone, the members are listed in \code{configs/v9/ensemble_members_e50.json} and the thresholds in \code{configs/presence/v9e50_ens.json}.
+For the five fine-tuned ViT-L models alone, the members are listed in \code{configs/v9/ensemble_members_e54.json} and the thresholds in \code{configs/presence/v9e54_ens.json}.
+A single fine-tuned fold model is submitted with \code{main.py predict --tta hflip --presence <thresholds>} followed by \code{main.py submit}.
+The 15-model ensemble without the fine-tuning uses \code{configs/v9/ensemble_members_e50add.json} and \code{configs/presence/v9e50add_ens.json}, and the five-fold ViT-L ensemble at the original resolution \code{configs/v9/ensemble_members_e50.json} and \code{configs/presence/v9e50_ens.json}.
 The 20-model convolutional ensemble is reproduced in the same way with the members listed in \code{configs/v8/ensemble_members_swap.json} (Kaggle runs) and the thresholds and weights in \code{configs/presence/v8swap_ens.json}.
 
 \begin{figure}[t]

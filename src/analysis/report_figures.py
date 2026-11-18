@@ -3,8 +3,8 @@
 Writes five figures into --out:
     fig_single_models_folds.png  single models on all five folds (best raw score per fold)
     fig_curves_fold0.png         fold-0 validation curves (ConvNeXt-T/S, DINOv3 E50-E52)
-    fig_ensemble_folds.png       leakage-free ensemble estimates per fold (S18-S30)
-    fig_progress.png             public score of the milestone submissions (S1-S31)
+    fig_ensemble_folds.png       leakage-free ensemble estimates per fold (S18-S32)
+    fig_progress.png             public score of the milestone submissions (S1-S32)
     fig_submissions.png          local vs public score of every submission
 
 Usage (from the repository root):
@@ -33,7 +33,7 @@ plt.rcParams.update({"font.size": 8, "axes.edgecolor": MUTED, "axes.labelcolor":
 SINGLE_MODELS = [("U-Net\nEffNet-B4 40", "e08_effb4_lovasz_40ep"), ("SegFormer-B2\n40", "e10_40ep"),
                  ("U-Net\nConvNeXt-T 40", "e12a_40ep"), ("U-Net\nConvNeXt-T 60", "e12a_60ep"),
                  ("U-Net\nConvNeXt-S 40", "e12b_convnext_small"), ("U-Net\nConvNeXt-S 60", "e12b_60ep"),
-                 ("DPT\nDINOv3 ViT-L 60", "e50_dpt_vitl_dinov3")]
+                 ("DPT\nDINOv3 ViT-L 60", "e50_dpt_vitl_dinov3"), ("DPT ViT-L\nat x1.5", "e54_e50_hr15_ft10")]
 FOLD0_RUNS = [("ConvNeXt-T 40", "outputs/kaggle/v7_c17/outputs/e12a_40ep/fold0/metrics.csv"),
               ("ConvNeXt-T 60", "outputs/kaggle/v7_c18/outputs/e12a_60ep/fold0/metrics.csv"),
               ("ConvNeXt-S 40", "outputs/kaggle/v7_c17/outputs/e12b_convnext_small/fold0/metrics.csv"),
@@ -47,12 +47,15 @@ ENSEMBLES = [("3 arch.\nequal weights", "outputs/kaggle/v6-c16/outputs/ensemble/
              ("4 arch.", "outputs/kaggle/v7_c25/outputs/ensemble/exact.json", "weights_and_thresholds"),
              ("ConvNeXt-S\n60 ep", "outputs/kaggle/v8_c30/outputs/ensemble/exact.json", "weights_and_thresholds"),
              ("DINOv3 ViT-L\nx 5 folds", "outputs/lab/ensemble_v9e50/exact.json", "weights_and_thresholds"),
-             ("DINOv3 ViT-L\n+ ConvNeXt-T/S", "outputs/lab/ensemble_v9e50add/exact.json", "weights_and_thresholds")]
+             ("DINOv3 ViT-L\n+ ConvNeXt-T/S", "outputs/lab/ensemble_v9e50add/exact.json", "weights_and_thresholds"),
+             ("ViT-L at x1.5\nx 5 folds", "outputs/lab/ensemble_v9e54/exact.json", "weights_and_thresholds"),
+             ("ViT-L at x1.5\n+ DINOv3 CNX-S", "outputs/lab/ensemble_v9e54add/exact.json", "weights_and_thresholds")]
 MILESTONES = [("S1", "baseline"), ("S2", "presence filter"), ("S3", "EffNet-B4 + Lovász"), ("S4", "5-fold ensemble"),
               ("S11", "+10 epochs, TTA"), ("S15", "3 architectures (fold 0)"), ("S17", "fine-tuned members"),
               ("S19", "3 arch. x 5 folds, OOF tuning"), ("S20", "fold 0 at 40 epochs"), ("S22", "4 architectures"),
               ("S24", "ConvNeXt-S 60 epochs"), ("S28", "DINOv3 ViT-L x 5 folds"),
-              ("S30", "+ ConvNeXt-T/S 60 epochs"), ("S31", "ViT-L at x1.5, fold 0 only")]
+              ("S30", "+ ConvNeXt-T/S 60 epochs"), ("S31", "ViT-L at x1.5, fold 0 only"),
+              ("S33", "ViT-L at x1.5 x 5 folds"), ("S32", "+ DINOv3 ConvNeXt-S")]
 ORGANIZER_BASELINE = 0.51583
 
 
@@ -90,7 +93,7 @@ def fig_single_models(out):
     fig, ax = plt.subplots(figsize=(7.0, 2.9))
     mean = per_fold_plot(ax, [m for m, _ in SINGLE_MODELS], scores)
     ax.set_ylabel("Official score (raw)")
-    ax.set_ylim(0.625, 0.79)
+    ax.set_ylim(0.625, 0.805)
     fig.tight_layout()
     fig.savefig(out / "fig_single_models_folds.png", dpi=200)
     print("single-model means", dict(zip([e for _, e in SINGLE_MODELS], mean.round(4))))
@@ -126,7 +129,7 @@ def fig_ensemble_folds(out):
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
     mean = per_fold_plot(ax, [n for n, _, _ in ENSEMBLES], vals)
     ax.set_ylabel("Leakage-free score")
-    ax.set_ylim(0.67, 0.795)
+    ax.set_ylim(0.67, 0.815)
     fig.tight_layout()
     fig.savefig(out / "fig_ensemble_folds.png", dpi=200)
     print("ensemble means", mean.round(4))
@@ -153,7 +156,7 @@ def fig_progress(out, names, rows):
     ax.set_xticks(x)
     ax.set_xticklabels([lab for _, lab in MILESTONES], fontsize=6, rotation=35, ha="right")
     ax.set_ylabel("Kaggle public score")
-    ax.set_ylim(0.50, 0.74)
+    ax.set_ylim(0.50, 0.75)
     fig.tight_layout()
     fig.savefig(out / "fig_progress.png", dpi=200)
 

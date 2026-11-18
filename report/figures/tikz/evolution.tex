@@ -1,4 +1,4 @@
-% Composition of the reference submission of each round (rounds 1-9; two submissions for round 9)
+% Composition of the reference submission of each round (rounds 1-9; three submissions for round 9)
 \begin{tikzpicture}[arch]
   \tikzset{chip/.style={#1, minimum width=2.5cm, minimum height=6.6mm, inner sep=1pt},
            new/.style={line width=1.1pt},
@@ -16,24 +16,24 @@
   \node[coltitle] at (16.3, 0.8) {Public score};
   \draw[black!60] (0, 0.5) -- (17.4, 0.5);
   % highlight of the final round
-  \fill[cVit!45] (0, -9*\rowh-0.42) rectangle (17.4, -9*\rowh+0.42);
+  \fill[cVit!45] (0, -10*\rowh-0.42) rectangle (17.4, -10*\rowh+0.42);
   % rows: round / number of models / filter / TTA / OOF / public score
   \foreach \r/\rd/\n/\fa/\fb/\fc/\p in {
       1/1/{1}/0/0/0/0.5193, 2/2/{5}/1/0/0/0.6303, 3/3/{1}/1/0/0/0.6127, 4/4/{5}/1/1/0/0.6416,
       5/5/{3}/1/1/0/0.6534, 6/6/{15}/1/1/1/0.6667, 7/7/{20}/1/1/1/0.6778, 8/8/{20}/1/1/1/0.6840,
-      9/9/{5}/1/1/1/0.7072, 10/9/{15}/1/1/1/0.7125} {
+      9/9/{5}/1/1/1/0.7072, 10/9/{15}/1/1/1/0.7125, 11/9/{10}/1/1/1/0.7315} {
     \pgfmathsetmacro{\y}{-(\r-1)*\rowh}
     \node at (0.4, \y) {\rd};
     \node at (12.6, \y) {\n};
     \foreach \v/\x in {\fa/13.4, \fb/14.1, \fc/14.8}
       {\ifnum\v=1 \node[dot] at (\x, \y) {}; \else \node[nodot] at (\x, \y) {--}; \fi}
     \pgfmathsetmacro{\w}{(\p-0.50)*5.5}
-    \ifnum\r=10 \def\barc{cVitL} \else \ifnum\r=3 \def\barc{black!22} \else \def\barc{black!45} \fi\fi
+    \ifnum\r=11 \def\barc{cVitL} \else \ifnum\r=3 \def\barc{black!22} \else \def\barc{black!45} \fi\fi
     \fill[\barc] (15.35, \y-0.16) rectangle (15.35+\w, \y+0.16);
-    \node[anchor=west, inner sep=1.5pt] at (15.35+\w, \y) {\ifnum\r=10 \textbf{\p}\else \p\fi};
-    \ifnum\r<10 \draw[black!15] (0, \y-0.42) -- (17.4, \y-0.42); \fi
+    \node[anchor=west, inner sep=1.5pt] at (15.35+\w, \y) {\ifnum\r=11 \textbf{\p}\else \p\fi};
+    \ifnum\r<11 \draw[black!15] (0, \y-0.42) -- (17.4, \y-0.42); \fi
   }
-  \draw[black!40] (15.35, 0.3) -- (15.35, -9*\rowh-0.3);
+  \draw[black!40] (15.35, 0.3) -- (15.35, -10*\rowh-0.3);
   % members
   \def\xa{3.0} \def\xb{5.6} \def\xc{8.2} \def\xd{10.8}
   \node[chip=op,  new] at (\xa, 0)        {\chipt{U-Net, ResNet-34}{CE, 40 ep}};
@@ -61,8 +61,11 @@
   \node[chip=decd, new] at (\xd, -7*\rowh) {\chipt{U-Net, ConvNeXt-S}{60 ep, $w=0.4$}};
   % round 9
   \node[chip=vit, new, minimum width=5.1cm] at (4.3, -8*\rowh) {\chipt{DPT, DINOv3 ViT-L/16}{60 ep, encoder LR $\times0.1$}};
-  % round 9, final submission
+  % round 9, ensemble without the high-resolution fine-tuning
   \node[chip=vit]  at (\xa, -9*\rowh) {\chipt{DPT, DINOv3 ViT-L/16}{60 ep, $w=0.6$}};
   \node[chip=dec]  at (\xb, -9*\rowh) {\chipt{U-Net, ConvNeXt-T}{60 ep, $w=0.2$}};
   \node[chip=decd] at (\xc, -9*\rowh) {\chipt{U-Net, ConvNeXt-S}{60 ep, $w=0.2$}};
+  % round 9, final submission
+  \node[chip=vit, new, minimum width=3.6cm]  at (3.55, -10*\rowh) {\chipt{DPT, DINOv3 ViT-L/16}{60 + 10 ep at $1.5\times$, $w=0.8$}};
+  \node[chip=decd, new, minimum width=3.6cm] at (7.65, -10*\rowh) {\chipt{U-Net, DINOv3 ConvNeXt-S}{60 ep, enc.\ LR $\times0.1$, $w=0.2$}};
 \end{tikzpicture}
