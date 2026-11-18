@@ -33,7 +33,8 @@ K = "outputs/kaggle"
 LAB = "outputs/lab"
 ENS = {"v6": f"{K}/v6-c16/outputs/ensemble", "v7": f"{K}/v7_c19/outputs/ensemble", "v7s2": f"{K}/v7_c25/outputs/ensemble",
        "swap": f"{K}/v8_c30/outputs/ensemble", "add": f"{K}/v8_c31/outputs/ensemble",
-       "e50": f"{LAB}/ensemble_v9e50", "e50add": f"{LAB}/ensemble_v9e50add"}
+       "e50": f"{LAB}/ensemble_v9e50", "e50add": f"{LAB}/ensemble_v9e50add",
+       "e54": f"{LAB}/ensemble_v9e54", "e54add": f"{LAB}/ensemble_v9e54add"}
 
 
 def rows_of(path):
@@ -291,11 +292,9 @@ def e09(out):
     fig, ax = plt.subplots(figsize=(6.0, 3.0))
     fold_panel(ax, [("ConvNeXt-S 60\nsupervised", rf.fold_scores("e12b_60ep")),
                     ("E52b: ConvNeXt-S\nDINOv3, enc. lr x0.1", rf.fold_scores("e52b_dinov3_small_enclr01")),
-                    ("E50: DPT + ViT-L/16\nDINOv3", e50)], "Official score (raw)", pad=0.014)
+                    ("E50: DPT + ViT-L/16\nDINOv3", e50),
+                    ("E54: E50 fine-tuned\nat x1.5", rf.fold_scores("e54_e50_hr15_ft10"))], "Official score (raw)", pad=0.014)
     e54 = max(float(r["val_official"]) for r in rows_of(f"{LAB}/e54_e50_hr15_ft10/fold0/metrics.csv"))
-    ax.scatter([2.0], [e54], marker="*", s=90, color=C[0], zorder=5)
-    ax.set_xlim(-0.45, 3.2)
-    ax.text(2.1, e54, f"E54, fold 0 only: {e54:.4f}\n(E50 fine-tuned at x1.5)", fontsize=6.8, color=INK, va="center")
     fold_legend(fig, 0.9)
     save(fig, out, "single_folds.png")
 
@@ -308,10 +307,11 @@ def e09(out):
               "E50 fold-0 score (all inference-scale rows with hflip)", ref=s["s1"]["raw"], loc="upper right")
     save(fig, out, "scale_arms.png")
 
-    fig, ax = plt.subplots(figsize=(7.4, 3.0))
+    fig, ax = plt.subplots(figsize=(9.6, 3.0))
     fold_panel(ax, [("S24: 4 CNN /\nSegFormer arch.", exact("swap")), ("S29: E50\nold thresholds", exact("e50", "baseline")),
                     ("S28: E50\nOOF thresholds", exact("e50")), ("E50 + 4 arch.\nequal weights", exact("e50add", "baseline")),
-                    ("S30: E50 + Tiny 60\n+ Small 60, tuned", exact("e50add"))], "Leakage-free score", pad=0.013)
+                    ("S30: E50 + Tiny 60\n+ Small 60, tuned", exact("e50add")), ("S33: E54\nOOF thresholds", exact("e54")),
+                    ("S32: E54 + E52b\ntuned", exact("e54add"))], "Leakage-free score", pad=0.013)
     fold_legend(fig, 0.9)
     save(fig, out, "ensemble_folds.png")
 
@@ -338,7 +338,7 @@ def summary(out, log):
     xs = np.array([lx.min() - 0.003, lx.max() + 0.003])
     ax.plot(xs, a * xs + b, color=MUTED, lw=0.9, ls="--")
     ax.scatter(lx, ly, s=28, color=C[0], zorder=3)
-    left = {"S19", "S21", "S23", "S25", "S29"}
+    left = {"S19", "S21", "S23", "S25", "S29", "S33"}
     for n, x, y in pts:
         ax.text(x - 0.0012 if n in left else x + 0.0012, y, n, fontsize=6.8, va="center",
                 ha="right" if n in left else "left", color=INK)

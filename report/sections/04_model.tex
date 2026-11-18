@@ -198,27 +198,28 @@ Both use the decoder learning rate for the encoder, as the supervised ConvNeXt m
 
 \subsection{Final Model}
 \label{sec:final-model}
-\guide{Describes the final ensemble, the best public submission; the five-fold ViT-L ensemble and the 20-model convolutional ensemble are the alternatives. Update if the final submission changes.}
-The final model is a weighted average of the softmax outputs of 15 models, three families on all five folds:
-DPT with a DINOv3 ViT-L/16 encoder (weight 0.6), U-Net with ConvNeXt-Tiny (weight 0.2), and U-Net with ConvNeXt-Small (weight 0.2), each trained for 60 epochs.
+\guide{Describes the final ensemble, the best public submission; the five fine-tuned ViT-L models alone, the 15-model ensemble without the fine-tuning, and the 20-model convolutional ensemble are the alternatives. Update if the final submission changes.}
+The final model is a weighted average of the softmax outputs of 10 models, two families on all five folds:
+DPT with a DINOv3 ViT-L/16 encoder, trained for 60 epochs and fine-tuned for 10 epochs on inputs upscaled by $1.5\times$ (weight 0.8), and U-Net with a DINOv3 ConvNeXt-Small encoder, trained for 60 epochs with the encoder learning rate at $0.1\times$ (weight 0.2).
 It is evaluated with horizontal-flip TTA and followed by the class-presence filter (\cref{sec:presence}).
-The weights and the presence thresholds were selected on out-of-fold predictions among five candidate families; EfficientNet-B4 and SegFormer-B2 received weight 0 (\cref{sec:v9-results}).
-The ensemble comprises about 2.1B parameters (five times 343M + 31.9M + 53.6M) and requires 30 forward passes per image.
-The design follows two comparisons on all five folds: a single ViT-L model scores higher than the tuned 20-model convolutional ensemble on every fold, and adding the two ConvNeXt families with fitted weights raises the leakage-free score of the ViT-L model on every fold, whereas equal weights lower it (\cref{sec:v9-results}).
-The five ViT-L models alone, with their own out-of-fold thresholds, are the simpler alternative.
+The weights and the presence thresholds were selected on out-of-fold predictions among five candidate families; the ViT-L model without the fine-tuning and the supervised ConvNeXt-Tiny and ConvNeXt-Small received weight 0 (\cref{sec:v9-results}).
+The ensemble comprises about 2.0B parameters (five times 343M + 53.6M) and requires 20 forward passes per image, half of them on $1200\times912$ inputs.
+The design follows two comparisons on all five folds: fine-tuning on upscaled inputs raises the ViT-L model on every fold by 0.021--0.025, and adding the DINOv3 ConvNeXt-Small with fitted weights raises the leakage-free score on every fold by a further 0.002--0.003, whereas equal weights over the five families lower it (\cref{sec:v9-results}).
+The five fine-tuned ViT-L models alone, with their own out-of-fold thresholds, are the simpler alternative.
+The best ensemble without the fine-tuning averages 15 models: the ViT-L model at the original resolution (weight 0.6), ConvNeXt-Tiny (0.2), and ConvNeXt-Small (0.2), each trained for 60 epochs on five folds.
 \Cref{fig:pipeline} shows the inference pipeline, and \cref{fig:evolution} shows how the submitted system changed over the nine rounds.
 
 \begin{figure}[t]
   \centering
   \input{figures/tikz/pipeline_final}
-  \caption{Inference pipeline of the final submission. Each of the 15 models (three families on five folds; the ViT-L model is shown in \cref{fig:arch-dpt}, the U-Nets in \cref{fig:arch}) predicts the image and its horizontal flip; the 30 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}).}
+  \caption{Inference pipeline of the final submission. Each of the 10 models (two families on five folds; the ViT-L model is shown in \cref{fig:arch-dpt}, the U-Net in \cref{fig:arch}) predicts the image and its horizontal flip; the ViT-L models upscale their input by $1.5\times$ and resize the logits back; the 20 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}).}
   \label{fig:pipeline}
 \end{figure}
 
 \begin{figure*}[t]
   \centering
   \input{figures/tikz/evolution}
-  \caption{Reference submission of each round (two for round 9). Each box is one architecture with its training schedule and, from round 6 on, its ensemble weight $w$; a thick border marks a model that is new or retrained in that round. Models: number of averaged networks (architectures $\times$ folds; the submissions of rounds 1, 3, and 5 use fold 0 only). Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; OOF: weights and thresholds fitted on five-fold out-of-fold predictions (thresholds only for the first submission of round 9). The final submission was selected among five families; EfficientNet-B4 and SegFormer-B2 received weight 0 and are omitted. In round 6 the fold-0 SegFormer and ConvNeXt members still used the 30 + 10 schedule. Scores are given in \cref{tab:submissions}.}
+  \caption{Reference submission of each round (three for round 9). Each box is one architecture with its training schedule and, from round 6 on, its ensemble weight $w$; a thick border marks a model that is new or retrained in that round. Models: number of averaged networks (architectures $\times$ folds; the submissions of rounds 1, 3, and 5 use fold 0 only). Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; OOF: weights and thresholds fitted on five-fold out-of-fold predictions (thresholds only for the first submission of round 9). The last two submissions were each selected among five families; families with weight 0 are omitted. In round 6 the fold-0 SegFormer and ConvNeXt members still used the 30 + 10 schedule. Scores are given in \cref{tab:submissions}.}
   \label{fig:evolution}
 \end{figure*}
 

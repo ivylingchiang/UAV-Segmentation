@@ -94,8 +94,8 @@ The distillation runs and a 60-epoch ConvNeXt-Small on fold 0 used another 10.0 
 The DINOv3 models of round 9 do not fit the Kaggle T4 comfortably (16~GB, 12-hour sessions) and were trained on one NVIDIA RTX A5000 (24~GB) in the lab, with the same code, data split, seed, crop size, and batch size (8).
 With bfloat16 and gradient checkpointing, the ViT-L model needs about 9.5~GB and 380~s per epoch (6.5~h for 60 epochs, including validation); the five folds were trained sequentially in about 32~h.
 The DINOv3 ConvNeXt-Large and ConvNeXt-Small runs took 3.3~h and 1.8~h; folds 1--4 of the reduced-rate DINOv3 ConvNeXt-Small took 1.8--2.0~h each (fp16).
-The fine-tuning on $1.5\times$ inputs uses a batch size of 4 (each crop has 2.25 times as many tokens), a learning rate of $5\times10^{-5}$ (half of the fine-tuning rate, in proportion to the batch size) with the encoder at $0.1\times$, and a warm-up of half an epoch; it needs about 13~GB and 15~min per epoch (2.6~h for 10 epochs).
-Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h).
+The fine-tuning on $1.5\times$ inputs uses a batch size of 4 (each crop has 2.25 times as many tokens), a learning rate of $5\times10^{-5}$ (half of the fine-tuning rate, in proportion to the batch size) with the encoder at $0.1\times$, and a warm-up of half an epoch; it needs about 13~GB and 15~min per epoch (2.6~h for 10 epochs per fold, 13~h for the five folds).
+Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h; 1.6~h for the fine-tuned model and 3.6~h for the selection among five families that gave the final ensemble).
 
 \subsection{Overfitting Prevention}
 \begin{itemize}
