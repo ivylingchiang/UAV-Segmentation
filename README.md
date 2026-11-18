@@ -2,60 +2,106 @@
 
 Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation).
 
-> This README is a short overview and will be revised. Detailed design notes, experiment reports and analyses are in [`dev/`](dev/) (written in Chinese, figures in English).
+**Best submission: S32, Kaggle public 0.7315** (5-fold leakage-free estimate 0.7651), up from 0.5193 for the first baseline. It is an ensemble of two DINOv3-pretrained models, each trained on five folds, followed by a class-presence filter. Experiments stopped after version 9 (2026-11-18).
 
-## Task
 
-- **Data**: 4,000 labelled training images (800×600; Normal, Rain, Snow and Fallen weather, 1,000 each) and 1,000 test images. About 200 test images show Fog or Dust, which do not appear in the training set. Masks contain 16 classes, including many 1–4 px fragments.
-- **Metric**: mean IoU over the 16 classes, computed per image and averaged over images. A class absent from both the prediction and the ground truth counts as IoU 1, so predicting a single pixel of an absent class lowers that image's score by about 1/16.
-- **Validation**: 5-fold GroupKFold over blocks of 50 consecutive frames (neighbouring frames are highly correlated). Fold 0 is the main comparison split; the run-to-run noise from changing the training seed is about 0.005.
+| Submission     | Models                                                                                                          | Local (5-fold leakage-free) | Public     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------ |
+| **S32 (best)** | E54 x 5 folds (weight 0.8) + E52b x 5 folds (weight 0.2)                                                        | 0.7651                      | **0.7315** |
+| S33            | E54 x 5 folds                                                                                                   | 0.7626                      | 0.7299     |
+| S31            | E54, fold 0 only                                                                                                | 0.7471 (fold 0)             | 0.7215     |
+| S24            | Best without a foundation-model encoder: EfficientNet-B4, SegFormer-B2, ConvNeXt-T, ConvNeXt-S (x 5 folds each) | 0.7227                      | 0.6840     |
+| S1             | Baseline: U-Net + ResNet34, fold 0                                                                              | 0.5542 (fold 0)             | 0.5193     |
 
-## Approach and results
+Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English); the final report is in [`report/`](report/) (LaTeX, English).
 
-The work was done in nine versions, each changing a small number of factors and comparing against the previous best. Scores below are the official metric; "local" is fold 0 (800 validation images), "public" is the Kaggle public leaderboard (about 80% of the test set).
+## Best model
 
-| Version | Focus | Outcome |
-| --- | --- | --- |
-| v1 | Baseline: U-Net + ResNet34, cross-entropy, full-resolution training | local 0.5542, public 0.5193 |
-| v2 | Class-presence filtering (per-class thresholds fitted on out-of-fold predictions); per-image Lovász loss over all classes; EfficientNet-B4 encoder; 5-fold averaging | public 0.6303 (5-fold, S4) |
-| v3 | Synthetic Fog/Dust augmentation calibrated to test colour statistics; synthetic-weather validation set | +0.056 on synthetic validation, but −0.003 on public; not adopted |
-| v4 | Curriculum fine-tuning with real degraded test images (FDA, pseudo-labels); longer training; horizontal-flip TTA | degraded-image methods did not improve public; longer training and TTA did: public 0.6416 (S11) |
-| v5 | Other architectures (SegFormer-B2, U-Net + ConvNeXt-Tiny) and cross-architecture ensembles | public 0.6534 (S17) |
-| v6 | The three architectures on all five folds (15 models); ensemble weights and presence thresholds fitted on out-of-fold predictions | 5-fold leakage-free 0.7050, public 0.6667 (S19) |
-| v7 | Fold-0 members retrained with the same 40-epoch schedule; 60-epoch ConvNeXt-Tiny and ConvNeXt-Small on all five folds as a four-architecture ensemble (20 models); upscaled multi-scale TTA | 5-fold leakage-free 0.7174, public 0.6778 (S22); multi-scale TTA −0.010 to −0.025, not adopted |
-| v8 | Online distillation of the three-architecture ensemble into one ConvNeXt-Tiny; ConvNeXt-Small trained 60 epochs on all five folds and swapped into the ensemble | distillation −0.009 to −0.002 vs. the same model without KD, not adopted; ConvNeXt-Small 60 epochs: 5-fold mean 0.7091, the best CNN single model; ensemble 5-fold leakage-free 0.7227, public 0.6840 (S24) |
-| v9 | DINOv3 encoders, trained on a lab RTX A5000: DPT + ViT-L/16 (E50) on all five folds; U-Net + ConvNeXt-L / ConvNeXt-S (E51 / E52, E52b); E50 combined with the ConvNeXt members; E50 fine-tuned on ×1.5 inputs (E54) | E50 fold 0 0.7223 (+0.032 over ConvNeXt-Small 60), 5-fold mean 0.7367; E50 five folds: leakage-free 0.7393, public 0.7072 (S28); E50 + ConvNeXt-Tiny + ConvNeXt-Small: leakage-free 0.7476, public 0.7125 (S30); E54 (E50 fine-tuned on ×1.5 inputs) fold 0 0.7471, single-model public 0.7215 (S31); E54 five folds: mean 0.7600, leakage-free 0.7626, public 0.7299 (S33); E54 + DINOv3 ConvNeXt-S (E52b): leakage-free 0.7651, public **0.7315** (S32, best so far); DINOv3 ConvNeXt-S weights: 0.6748 with the encoder at the decoder learning rate, 0.7127 at ×0.1 |
+![S32 architecture](dev/figures/readme/architecture.png)
+
+- **E54** is a DPT decoder on a DINOv3 ViT-L/16 encoder. It is first trained for 60 epochs at native resolution (E50), then fine-tuned for 10 epochs on inputs upscaled x1.5, so that a 16-pixel patch covers about 11 pixels of the original image. At inference the image is upscaled by the same factor and the logits are resized back. Config: [`configs/v9/e54_e50_hr15_ft10.yaml`](configs/v9/e54_e50_hr15_ft10.yaml).
+- **E52b** is a U-Net with a DINOv3 ConvNeXt-S encoder, trained for 60 epochs with the encoder learning rate at x0.1 of the decoder. Config: [`configs/v9/e52b_dinov3_small_enclr01.yaml`](configs/v9/e52b_dinov3_small_enclr01.yaml).
+- **Ensemble and post-processing.** The softmax probabilities of the 10 models (with horizontal-flip TTA) are averaged with weights 0.8 / 0.2. The class-presence filter then removes, per image, every predicted class whose area or mean probability is below a per-class threshold. The weights and thresholds were fitted on out-of-fold predictions over five candidate architectures. E50, ConvNeXt-T 60 and ConvNeXt-S 60 received weight 0, and all five leave-one-fold-out runs selected the same weights ([`configs/v9/ensemble_members_e54add.json`](configs/v9/ensemble_members_e54add.json), [`configs/presence/v9e54add_ens.json`](configs/presence/v9e54add_ens.json)). With equal weights the five architectures score 0.7487, below E54 alone, so the fitted weights are needed.
+- **Training.** Loss: cross-entropy + 0.5 x per-image Lovász over all classes. Optimizer and schedule: AdamW, cosine schedule, EMA 0.999. Inputs: 512 x 512 random crops at native resolution (768 crops for the x1.5 fine-tuning), with horizontal flips and colour jitter. The DINOv3 models were trained on one RTX A5000 (about 6.5 hours per fold for E50).
+
+## Training
+
+![Training curves of E50 and E54](dev/figures/readme/training_curves.png)
+
+Left: validation score on each held-out fold. E50 trains for 60 epochs at native size; the shaded part is E54, the 10-epoch fine-tuning at x1.5. Every fold gains +0.021 to +0.025, and the five-fold mean rises from 0.7367 to 0.7600. Right: fold-0 losses. The validation loss reaches its minimum around epochs 20-30 and then rises slightly, while the score keeps improving. The metric depends on small regions and on class presence, not on the average pixel loss.
+
+![Per-class IoU](dev/figures/readme/per_class_iou.png)
+
+Per-class IoU at the best epoch, averaged over the five folds. The x1.5 fine-tuning improves every class over E50, most for car, ground-misc, fence and driveway (+0.032 to +0.037). E52b is weaker than E50 on most classes but adds +0.002 to +0.003 per fold in the ensemble.
+
+## Data
+
+![Training samples](dev/figures/dataset/sample_grid.png)
+
+4,000 labelled training images (800 x 600) in four weather conditions (Normal, Rain, Snow, Fallen; 1,000 each), and 1,000 test images. The class names were assigned by visual inspection; Kaggle provides only class IDs.
+
+![Test samples with unseen weather](dev/figures/dataset/test_samples.png)
+
+About 200 test images show Fog or Dust, which do not appear in the training set (bottom row).
+
+![Class distribution](dev/figures/dataset/class_distribution.png)
+
+The classes are strongly imbalanced: sky/background and tree-A cover 57% of the pixels, while seven classes each cover less than 1.1%. Most classes are absent from many images, which makes class presence important for the metric (see below).
+
+![Mask fragments](dev/figures/dataset/mask_zoom.png)
+
+The masks contain many fragments of 1-4 pixels (foliage, wires, snow), so most ground-truth components are smaller than 50 pixels. Small-region post-processing therefore cannot simply delete small components.
+
+![Metric experiments](dev/figures/dataset/metric_experiments.png)
+
+**Metric.** Mean IoU over the 16 classes, computed per image and averaged over images. A class absent from both the prediction and the ground truth counts as IoU 1. One wrong pixel of an absent class therefore lowers a perfect prediction to 0.946 (right bars). This is why the class-presence filter was the largest single gain (+0.061 public).
+
+**Validation.** 5-fold GroupKFold over blocks of 50 consecutive frames, because neighbouring frames are highly correlated. Fold 0 is the main comparison split; changing the training seed changes the score by about 0.005. "Leakage-free" ensemble scores fit the weights and thresholds on four folds and evaluate on the fifth.
+
+## Progress
+
+![Public score over submissions](dev/figures/summary/progress.png)
+
+The work was done in nine versions. Each version changed a small number of factors and compared the result with the previous best. "Local" is fold 0 (800 validation images) unless noted. "Public" is the Kaggle public leaderboard (about 80% of the test set).
+
+
+| Version | Focus                                                                                                                                                              | Outcome                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| v1      | Baseline: U-Net + ResNet34, cross-entropy, full-resolution training                                                                                                | local 0.5542, public 0.5193                                                                                                        |
+| v2      | Class-presence filter (per-class thresholds fitted on out-of-fold predictions); per-image Lovász loss over all classes; EfficientNet-B4 encoder; 5-fold averaging | public 0.6303 (S4)                                                                                                                 |
+| v3      | Synthetic Fog/Dust augmentation calibrated to test colour statistics                                                                                               | +0.056 on synthetic validation, −0.003 public; not adopted                                                                        |
+| v4      | Curriculum fine-tuning with degraded test images (FDA, pseudo-labels); longer training; hflip TTA                                                                  | degraded-image methods did not help; longer training and TTA did: public 0.6416 (S11)                                              |
+| v5      | SegFormer-B2 and U-Net + ConvNeXt-Tiny; cross-architecture ensembles                                                                                               | public 0.6534 (S17)                                                                                                                |
+| v6      | Three architectures on all five folds (15 models); ensemble weights and thresholds fitted on out-of-fold predictions                                               | leakage-free 0.7050, public 0.6667 (S19)                                                                                           |
+| v7      | 60-epoch ConvNeXt-Tiny and ConvNeXt-Small on five folds (four architectures, 20 models); upscaled multi-scale TTA                                                  | leakage-free 0.7174, public 0.6778 (S22); multi-scale TTA −0.010 to −0.025, not adopted                                          |
+| v8      | Distillation of the ensemble into one ConvNeXt-Tiny; ConvNeXt-Small 60 epochs on five folds                                                                        | distillation not adopted; leakage-free 0.7227, public 0.6840 (S24)                                                                 |
+| v9      | DINOv3 encoders on a lab RTX A5000: DPT + ViT-L/16 (E50), U-Net + ConvNeXt-L / -S (E51, E52, E52b); E50 fine-tuned at x1.5 (E54)                                   | E50 five folds: public 0.7072 (S28); E54 five folds: public 0.7299 (S33); E54 + E52b: leakage-free 0.7651, public **0.7315** (S32) |
+
+![Leakage-free scores of the v8-v9 ensembles](dev/figures/e09/ensemble_folds.png)
 
 Changes that improved both local and public scores:
 
-| Change | Public gain |
-| --- | --- |
-| Class-presence filtering | +0.061 |
-| EfficientNet-B4 + per-image Lovász | +0.036 |
-| 5-fold averaging | +0.014 |
-| 10 more training epochs (fine-tuning) | +0.005 (single model), +0.008 (5-fold) |
-| Horizontal-flip TTA with re-fitted thresholds | +0.004 to +0.005 |
-| Cross-architecture ensemble (B4 + SegFormer + ConvNeXt) | +0.016 over the best single model |
-| Ensemble members on all five folds | +0.009 |
-| Ensemble weights and presence thresholds fitted on out-of-fold predictions | +0.004 |
-| Four architectures: 60-epoch ConvNeXt-Tiny and ConvNeXt-Small added (+0.011 on every fold, leakage-free) | +0.011 |
-| ConvNeXt-Small trained 60 instead of 40 epochs in the ensemble (+0.005 leakage-free) | +0.006 |
-| DPT + DINOv3 ViT-L/16 on five folds instead of the 20-model CNN / SegFormer ensemble (+0.017 leakage-free) | +0.023 |
-| ConvNeXt-Tiny and ConvNeXt-Small added to the DINOv3 models with fitted weights (+0.008 on every fold, leakage-free) | +0.005 |
-| ViT-L fine-tuned for 10 epochs on inputs upscaled ×1.5, five folds (+0.021 to +0.025 on every fold) | +0.023 |
-| DINOv3 ConvNeXt-S added to the fine-tuned ViT-L models with fitted weights (+0.002 to +0.003 on every fold, leakage-free) | +0.002 |
 
-Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, upscaled multi-scale TTA, and teacher-ensemble distillation. DINOv3 weights for a ConvNeXt U-Net encoder scored below the supervised weights when the encoder used the decoder learning rate (0.6748 vs. 0.6903 on fold 0) but above them at ×0.1 (0.7127 vs. 0.6996), so the difference came from the learning rate; on five folds this model (E52b) averages 0.7269, +0.0178 over ConvNeXt-Small 60.
+| Change                                                                               | Public gain                            |
+| -------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Class-presence filter                                                                | +0.061                                 |
+| EfficientNet-B4 + per-image Lovász                                                  | +0.036                                 |
+| 5-fold averaging                                                                     | +0.014                                 |
+| 10 more training epochs (fine-tuning)                                                | +0.005 (single model), +0.008 (5-fold) |
+| Horizontal-flip TTA with re-fitted thresholds                                        | +0.004 to +0.005                       |
+| Cross-architecture ensemble (B4 + SegFormer + ConvNeXt)                              | +0.016 over the best single model      |
+| Ensemble members on all five folds                                                   | +0.009                                 |
+| Ensemble weights and presence thresholds fitted on out-of-fold predictions           | +0.004                                 |
+| Four architectures: 60-epoch ConvNeXt-Tiny and ConvNeXt-Small added                  | +0.011                                 |
+| ConvNeXt-Small trained 60 instead of 40 epochs in the ensemble                       | +0.006                                 |
+| DPT + DINOv3 ViT-L/16 on five folds instead of the 20-model CNN / SegFormer ensemble | +0.023                                 |
+| ConvNeXt-Tiny and ConvNeXt-Small added to the DINOv3 models with fitted weights      | +0.005                                 |
+| ViT-L fine-tuned for 10 epochs on inputs upscaled x1.5, five folds                   | +0.023                                 |
+| DINOv3 ConvNeXt-S added to the fine-tuned ViT-L models with fitted weights           | +0.002                                 |
 
-**Best submission so far (2026-11-18): S32, public 0.7315.** A weighted average of 10 models with hflip TTA, followed by the class-presence filter: E54 (weight 0.8) and E52b (weight 0.2), each on five folds. E54 is E50 (DPT + DINOv3 ViT-L/16, 60 epochs, encoder learning rate ×0.1, bf16) fine-tuned for 10 epochs on inputs upscaled ×1.5 (`configs/v9/e54_e50_hr15_ft10.yaml`); the inputs become 900 × 1200, so that a 16-pixel patch covers about 11 pixels of the original image. E52b is a U-Net with a DINOv3 ConvNeXt-S encoder at encoder learning rate ×0.1 (`configs/v9/e52b_dinov3_small_enclr01.yaml`). The weights and the presence thresholds were fitted on out-of-fold predictions over five candidate architectures; E50, ConvNeXt-Tiny 60 and ConvNeXt-Small 60 received weight 0, and all five leave-one-fold-out runs selected the same weights (`configs/v9/ensemble_members_e54add.json`, `configs/presence/v9e54add_ens.json`). The 5-fold leakage-free score is 0.7651. With equal weights the five architectures score 0.7487, below E54 alone, so the fitted weights are required.
+Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, upscaled multi-scale TTA, and teacher-ensemble distillation. DINOv3 weights for a ConvNeXt U-Net encoder scored below the supervised weights when the encoder used the decoder learning rate (0.6748 vs. 0.6903 on fold 0), but above them at x0.1 (0.7127 vs. 0.6996). The difference therefore came from the learning rate.
 
-**S33, public 0.7299**, is the five E54 models alone, with thresholds fitted on their out-of-fold predictions (`configs/v9/ensemble_members_e54.json`, `configs/presence/v9e54_ens.json`); leakage-free 0.7626. It does not depend on the choice of ensemble weights. E54 scores 0.7600 on average over the five folds, +0.0233 over E50 (+0.0211 to +0.0248 per fold). A single E54 model on fold 0 gives public 0.7215 (S31); the same settings with E50 give 0.6999 (S26).
-
-**S30, public 0.7125**, is the best submission without the high-resolution fine-tuning: E50 (weight 0.6), ConvNeXt-Tiny U-Net (60 epochs, 0.2) and ConvNeXt-Small U-Net (60 epochs, 0.2), each on five folds (`configs/v9/ensemble_members_e50add.json`, `configs/presence/v9e50add_ens.json`); leakage-free 0.7476.
-
-S28 (public 0.7072, leakage-free 0.7393) is the five E50 models alone, with thresholds fitted on their out-of-fold predictions (`configs/v9/ensemble_members_e50.json`, `configs/presence/v9e50_ens.json`). It does not depend on the choice of ensemble weights. S24 (public 0.6840, leakage-free 0.7227) is the best submission without a foundation-model encoder: EfficientNet-B4 U-Net (40 epochs, weight 0.2), SegFormer-B2 (40 epochs, 0.1), ConvNeXt-Tiny U-Net (60 epochs, 0.3) and ConvNeXt-Small U-Net (60 epochs, 0.4), each on five folds (`configs/presence/v8swap_ens.json`).
-
-Experiments stopped after v9 (2026-11-18). Not run: a ViT-H+ encoder (`configs/v9/e53_dpt_vithp_dinov3.yaml`), ×2 inputs, multi-scale TTA on E54, and a second training seed.
+Not run: a ViT-H+ encoder ([`configs/v9/e53_dpt_vithp_dinov3.yaml`](configs/v9/e53_dpt_vithp_dinov3.yaml)), x2 inputs, multi-scale TTA on E54, and a second training seed.
 
 A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
 
@@ -66,7 +112,7 @@ main.py                 # CLI: train / eval / predict / ensemble / submit / oof 
 configs/                # YAML configs with _base_ inheritance (one file per experiment)
   presence/             # fitted class-presence thresholds
   weather/              # synthetic-weather calibration (v3)
-  v4/ ... v9/           # experiments per version; v9/ensemble_members_e50add.json lists the models of S30
+  v4/ ... v9/           # experiments per version; v9/ensemble_members_e54add.json lists the models of S32
 src/
   data/                 # datasets, memmap cache, fold split, augmentations, weather synthesis, FDA, curriculum sampler
   models/factory.py     # smp models (U-Net, U-Net++, SegFormer, DPT) with a common output dict, padding and TTA
@@ -74,12 +120,12 @@ src/
   engine/               # training loop, evaluation, OOF statistics, ensemble tuning, distillation, prediction, submission
   postprocess/          # class-presence filtering
   utils/                # official metric, RLE encoding, plots, logging, seeding
-  analysis/, eda/       # figure and report scripts
+  analysis/, eda/       # figure and report scripts (readme_figures.py draws the figures at the top of this README)
 kaggle/run_experiment.py  # Kaggle kernel entry: runs one experiment per T4 GPU
 scripts/package_kaggle.py # packages the code as a private Kaggle dataset and builds the kernel
 scripts/lab/run_ens.sh    # lab GPU: out-of-fold tuning, leakage-free evaluation and test prediction of an ensemble
 tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, components of v4-v9)
-dev/                    # design documents, experiment logs and reports (Chinese)
+dev/                    # design documents, experiment logs, reports (Chinese) and figures
 report/                 # LaTeX report (English)
 ```
 
@@ -96,8 +142,8 @@ kaggle competitions download -c 2026-ncku-ee-ml-uav-segmentation -p datasets/
 cd datasets && unzip -q 2026-ncku-ee-ml-uav-segmentation.zip && cd ..
 
 # train / evaluate one fold
-python main.py train --config configs/e08a_effb4_lovasz.yaml --fold 0
-python main.py eval  --config configs/e08a_effb4_lovasz.yaml --ckpt <best.pt> --presence configs/presence/e08a.json
+python main.py train --config configs/v9/e54_e50_hr15_ft10.yaml --fold 0
+python main.py eval  --config <config> --ckpt <best.pt> --presence configs/presence/<name>.json
 
 # fit class-presence thresholds on out-of-fold statistics of folds 1-4, check exactly on fold 0
 python main.py tune-presence --oof <fold1..4 oof_stats.npz> --out configs/presence/<name>.json \
@@ -105,25 +151,29 @@ python main.py tune-presence --oof <fold1..4 oof_stats.npz> --out configs/presen
 
 # predict the test set (single model or ensemble; members may use different configs) and write a submission
 python main.py ensemble --config <config> --ckpts <config.yaml:best.pt> ... --out <dir> \
-    --presence configs/presence/v4_f0_tta.json --tta hflip
+    --presence configs/presence/<name>.json --tta hflip
 python main.py submit --masks <dir> --out submissions/<name>.zip
+
+# regenerate the README figures (needs the local outputs/ metrics)
+python src/analysis/readme_figures.py --out dev/figures/readme
 ```
 
-Versions 1–8 were trained on Kaggle (2× T4 per session, one experiment per GPU) via `scripts/package_kaggle.py` and `kaggle/run_experiment.py`. The DINOv3 models of version 9 were trained on one RTX A5000 (24 GB, about 6.5 hours per fold for E50); the procedure is in [`dev/e09_lab_a5000.md`](dev/e09_lab_a5000.md). The DINOv3 weights need `timm>=1.0.20`. Local runs use Apple MPS.
+E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path relative to the lab layout), so E50 ([`configs/v9/e50_dpt_vitl_dinov3.yaml`](configs/v9/e50_dpt_vitl_dinov3.yaml)) must be trained first. Versions 1-8 were trained on Kaggle (2x T4 per session, one experiment per GPU) via `scripts/package_kaggle.py` and `kaggle/run_experiment.py`. The DINOv3 models of version 9 were trained on one RTX A5000 (24 GB); the procedure is in [`dev/e09_lab_a5000.md`](dev/e09_lab_a5000.md). The DINOv3 weights need `timm>=1.0.20`.
 
 ## Notes
 
 - Code and Kaggle datasets/kernels are kept private, as required by the competition rules.
-- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The recommended submissions (S31, S30) do not use test images.
+- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The final submissions (S32, S33) do not use test images.
 - The DINOv3 pretrained weights (loaded through `timm`) are released under the DINOv3 License.
 
 ## Documentation
 
-| Document | Content |
-| --- | --- |
-| [dev/00_implementation_plan.md](dev/00_implementation_plan.md) | Overall plan, related work, experiment list |
-| [dev/01_dataset.md](dev/01_dataset.md) | Dataset analysis and statistics |
-| [dev/02_experiment_log.md](dev/02_experiment_log.md) | Every experiment: change, motivation, result |
-| [dev/03_results_summary.md](dev/03_results_summary.md) | Summary of all versions and submissions |
-| `dev/eNN_implementation.md` / `dev/eNN_report.md` | Design and results of version N (e01–e09) |
-| [dev/e09_lab_a5000.md](dev/e09_lab_a5000.md) | Scripts and procedure on the lab GPU (version 9) |
+
+| Document                                                       | Content                                          |
+| ---------------------------------------------------------------- | -------------------------------------------------- |
+| [dev/00_implementation_plan.md](dev/00_implementation_plan.md) | Overall plan, related work, experiment list      |
+| [dev/01_dataset.md](dev/01_dataset.md)                         | Dataset analysis and statistics                  |
+| [dev/02_experiment_log.md](dev/02_experiment_log.md)           | Every experiment: change, motivation, result     |
+| [dev/03_results_summary.md](dev/03_results_summary.md)         | Summary of all versions and submissions          |
+| `dev/eNN_implementation.md` / `dev/eNN_report.md`              | Design and results of version N (e01-e09)        |
+| [dev/e09_lab_a5000.md](dev/e09_lab_a5000.md)                   | Scripts and procedure on the lab GPU (version 9) |
