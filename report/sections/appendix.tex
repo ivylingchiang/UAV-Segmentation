@@ -6,7 +6,7 @@
 \paragraph{Environment}
 Development and debugging on an Apple M5 Pro (MPS backend, fp32) with Python 3.11, PyTorch 2.14.1, segmentation\_models\_pytorch 0.5.0, timm 1.0.30, Albumentations 2.0.8, OpenCV 5.0.0, and NumPy 2.4.6.
 Training on Kaggle notebooks with NVIDIA Tesla T4 GPUs (one experiment per GPU) with Python 3.13, PyTorch 2.11.0 (CUDA 12.8), segmentation\_models\_pytorch 0.5.0, timm 1.0.29, and Albumentations 2.0.8; the versions and GPU model are written at the top of every training log.
-The DINOv3 models were trained on a lab workstation with one NVIDIA RTX A5000 (24~GB) with Python 3.10, PyTorch 2.11 (CUDA 12.8), segmentation\_models\_pytorch 0.5.0, timm 1.0.30, and Albumentations 2.0.8, using the same code (synchronized by commit).
+The DINOv3 models, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (Kaggle T4), were trained on a lab workstation with one NVIDIA RTX A5000 (24~GB) with Python 3.10, PyTorch 2.11 (CUDA 12.8), segmentation\_models\_pytorch 0.5.0, timm 1.0.30, and Albumentations 2.0.8, using the same code (synchronized by commit).
 All randomness is seeded (seed 42), and the merged configuration of every run is saved next to its checkpoints.
 
 \paragraph{Code structure}
@@ -64,7 +64,7 @@ The 20-model convolutional ensemble is reproduced in the same way with the membe
   \begin{subfigure}[b]{0.385\textwidth}
     \centering
     \includegraphics[width=\linewidth]{fig_kaggle_submissions.png}
-    \caption{Submissions, sorted by public score: S32 (0.73153) and S33 (0.72985) on top.}
+    \caption{Submissions, sorted by public score: the final submission (0.73153) and the five fine-tuned ViT-L models alone (0.72985) on top.}
     \label{fig:kaggle-subs}
   \end{subfigure}\hfill
   \begin{subfigure}[b]{0.595\textwidth}
