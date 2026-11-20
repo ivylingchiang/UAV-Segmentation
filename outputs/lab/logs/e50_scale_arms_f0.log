@@ -1,0 +1,11 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-16 22:20:42 | fold 0: 200 images
+2026-11-16 22:25:51 | fold 0: 400 images
+2026-11-16 22:30:59 | fold 0: 600 images
+2026-11-16 22:36:08 | fold 0: 800 images
+2026-11-16 22:36:08 | s1: raw 0.7238 filtered 0.7241
+2026-11-16 22:36:08 | only_x1.25: raw 0.7319 filtered 0.7315
+2026-11-16 22:36:08 | only_x1.5: raw 0.7347 filtered 0.7339
+2026-11-16 22:36:08 | s1_x1.25: raw 0.7330 filtered 0.7313
+2026-11-16 22:36:08 | s1_x1.5: raw 0.7363 filtered 0.7343
+2026-11-16 22:36:08 | s1_x1.25_x1.5: raw 0.7370 filtered 0.7352

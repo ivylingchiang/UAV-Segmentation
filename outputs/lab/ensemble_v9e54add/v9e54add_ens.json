@@ -1,0 +1,111 @@
+{
+ "meta": {
+  "names": [
+   "E54",
+   "E50",
+   "E52b",
+   "ConvNeXtT60",
+   "ConvNeXtS60"
+  ],
+  "weights": [
+   0.8,
+   0.0,
+   0.2,
+   0.0,
+   0.0
+  ],
+  "oof_filtered_approx": 0.7652852076828831,
+  "tta": [
+   "hflip"
+  ],
+  "folds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "thresholds": {
+  "0": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "1": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "2": {
+   "area": 0,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "3": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "4": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "5": {
+   "area": 25,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "6": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "7": {
+   "area": 50,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "8": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "9": {
+   "area": 0,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "10": {
+   "area": 0,
+   "prob": 0.4,
+   "presence": 0.0
+  },
+  "11": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "12": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "13": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "14": {
+   "area": 0,
+   "prob": 0.0,
+   "presence": 0.0
+  },
+  "15": {
+   "area": 25,
+   "prob": 0.0,
+   "presence": 0.0
+  }
+ }
+}

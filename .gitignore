@@ -1,6 +1,10 @@
 .venv/
 datasets/
-outputs/
+outputs/*
+!outputs/lab/
+outputs/lab/**/*.pt
+outputs/lab/ensemble_*/oof/*.npz
+outputs/lab/logs/hf_upload.log
 __pycache__/
 .DS_Store
 report/*.aux

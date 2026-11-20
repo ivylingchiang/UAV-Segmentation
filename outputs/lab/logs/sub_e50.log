@@ -1,0 +1,6 @@
+2026-11-15 14:13:01 predict e50_dpt_vitl_dinov3 fold0 presence=configs/presence/v7s2_ens.json tta=hflip (commit c4fc167ffea44fc16d1491c0f1c12d4b2c8d0162)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-15 14:17:35 | Wrote 1000 masks to ../submissions/e50_f0_tta_v7s2/masks; presence filter changed 267 images
+2026-11-15 14:18:03 | Submission written and validated: ../submissions/e50_f0_tta_v7s2.zip
+-rw-rw-r-- 1 ivy2 ivy2 36852765 11月 15 14:17 ../submissions/e50_f0_tta_v7s2.zip
+2026-11-15 14:18:03 done e50_f0_tta_v7s2

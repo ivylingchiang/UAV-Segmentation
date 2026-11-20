@@ -1,0 +1,11 @@
+=== eval none 2026-11-17 12:14:31
+2026-11-17 12:22:42 | best epoch 10 | val_official 0.7491 | dataset mIoU 0.7990 | fp/img 0.06 fn/img 0.85 | sparse 0.9417
+2026-11-17 12:22:42 | per-class IoU: 0:sky/bg=0.898  1:tree-A=0.818  2:road=0.875  3:ground-misc=0.668  4:house-A=0.800  5:tree-B=0.626  6:hedge=0.792  7:conifer=0.710  8:driveway=0.676  9:house-B=0.734  10:house-C=0.720  11:tree-C=0.772  12:fence=0.655  13:car=0.771  14:tree-D=0.722  15:roof-D=0.748
+=== eval v7s2_ens 2026-11-17 12:22:43
+2026-11-17 12:31:41 | best epoch 10 | val_official 0.7491 | after presence filter 0.7497 | dataset mIoU 0.7990 | fp/img 0.06 fn/img 0.85 | sparse 0.9417
+2026-11-17 12:31:41 | per-class IoU: 0:sky/bg=0.898  1:tree-A=0.818  2:road=0.875  3:ground-misc=0.668  4:house-A=0.800  5:tree-B=0.626  6:hedge=0.792  7:conifer=0.710  8:driveway=0.676  9:house-B=0.734  10:house-C=0.720  11:tree-C=0.772  12:fence=0.655  13:car=0.771  14:tree-D=0.722  15:roof-D=0.748
+=== predict 2026-11-17 12:31:42 (commit 7eb82c8601efd2d21b5d21f59008fe3dae172838)
+2026-11-17 12:41:43 | Wrote 1000 masks to ../submissions/e54_f0_tta_v7s2/masks; presence filter changed 252 images
+2026-11-17 12:42:15 | Submission written and validated: ../submissions/e54_f0_tta_v7s2.zip
+-rw-rw-r-- 1 ivy2 ivy2 45401281 11月 17 12:42 ../submissions/e54_f0_tta_v7s2.zip
+=== done 2026-11-17 12:42:15
