@@ -172,7 +172,7 @@ Its weights are pretrained on ImageNet-12k and fine-tuned on ImageNet-1k.
 \paragraph{DPT with a DINOv3 ViT-L/16 encoder}
 State-of-the-art semantic segmentation builds on large self-supervised encoders~\cite{simeoni2025dinov3}.
 The largest DINOv3 encoder (ViT-7B) does not fit a 24~GB GPU for fine-tuning, so we use the ViT-L/16 variant (24 Transformer blocks, 1024 channels, 16 heads, patch size 16, rotary position embeddings, 303M encoder parameters), pretrained by self-supervision on LVD-1689M.
-The Dense Prediction Transformer decoder~\cite{ranftl2021dpt} reassembles the tokens of blocks 5, 12, 18, and 24 into feature maps at strides 4, 8, 16, and 32, fuses them from coarse to fine with residual convolution units, and up-samples the result to stride 2;
+The Dense Prediction Transformer decoder~\cite{ranftl2021dpt} reassembles the tokens of blocks 6, 12, 18, and 24 into feature maps at strides 4, 8, 16, and 32, fuses them from coarse to fine with residual convolution units, and up-samples the result to stride 2;
 a $3\times3$ convolution, BN, ReLU, and a $1\times1$ convolution predict 16 classes, which are up-sampled bilinearly by $2\times$ to the input size (39M decoder parameters, 343M in total).
 Because rotary embeddings do not fix the input size, the model is trained on $512\times512$ crops (1024 tokens) and evaluated on full $800\times608$ images (1900 tokens).
 \Cref{fig:arch-dpt} shows the complete network.
@@ -180,14 +180,14 @@ Mask-based decoders such as Mask2Former were not used, because they predict at s
 
 \paragraph{Fine-tuning on upscaled inputs}
 At the original resolution a patch of 16 pixels is coarse relative to the smallest regions.
-A variant of the ViT-L model is therefore fine-tuned on inputs upscaled by $1.5\times$ ($1200\times900$, reflect-padded to $1200\times912$ at inference, a multiple of the patch size; images bilinear, masks nearest), so that a patch covers about 11 pixels of the original image and the image gives $75\times57$ tokens.
+A variant of the ViT-L model is therefore fine-tuned on inputs upscaled by $1.5\times$ ($1200\times900$, reflect-padded to $1216\times928$ at inference, a multiple of 32; images bilinear, masks nearest), so that a patch covers about 11 pixels of the original image and the padded image gives $76\times58$ tokens.
 It starts from the 60-epoch model of the same fold and is trained for 10 more epochs on $768\times768$ crops of the upscaled images.
 At inference the image is upscaled by the same factor and the logits are resized bilinearly to the original size, so the output, TTA, and presence filter are unchanged (\cref{sec:v9-results}).
 
 \begin{figure*}[t]
   \centering
   \input{figures/tikz/arch_dpt}
-  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The tokens after blocks 5, 12, 18, and 24 are reassembled into feature maps at strides 4--32 and fused from coarse to fine; the head predicts at stride 2. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch).}
+  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The tokens after blocks 6, 12, 18, and 24 are reassembled into feature maps at strides 4--32 and fused from coarse to fine; the head predicts at stride 2. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch).}
   \label{fig:arch-dpt}
 \end{figure*}
 
@@ -203,7 +203,7 @@ The final model is a weighted average of the softmax outputs of 10 models, two f
 DPT with a DINOv3 ViT-L/16 encoder, trained for 60 epochs and fine-tuned for 10 epochs on inputs upscaled by $1.5\times$ (weight 0.8), and U-Net with a DINOv3 ConvNeXt-Small encoder, trained for 60 epochs with the encoder learning rate at $0.1\times$ (weight 0.2).
 It is evaluated with horizontal-flip TTA and followed by the class-presence filter (\cref{sec:presence}).
 The weights and the presence thresholds were selected on out-of-fold predictions among five candidate families; the ViT-L model without the fine-tuning and the supervised ConvNeXt-Tiny and ConvNeXt-Small received weight 0 (\cref{sec:v9-results}).
-The ensemble comprises about 2.0B parameters (five times 343M + 53.6M) and requires 20 forward passes per image, half of them on $1200\times912$ inputs.
+The ensemble comprises about 2.0B parameters (five times 343M plus five times 53.6M) and requires 20 forward passes per image, half of them on $1216\times928$ inputs.
 The design follows two comparisons on all five folds: fine-tuning on upscaled inputs raises the ViT-L model on every fold by 0.021--0.025, and adding the DINOv3 ConvNeXt-Small with fitted weights raises the leakage-free score on every fold by a further 0.002--0.003, whereas equal weights over the five families lower it (\cref{sec:v9-results}).
 The five fine-tuned ViT-L models alone, with their own out-of-fold thresholds, are the simpler alternative.
 The best ensemble without the fine-tuning averages 15 models: the ViT-L model at the original resolution (weight 0.6), ConvNeXt-Tiny (0.2), and ConvNeXt-Small (0.2), each trained for 60 epochs on five folds.

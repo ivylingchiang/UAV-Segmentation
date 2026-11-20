@@ -134,8 +134,8 @@ For the baseline, the search leaves \cls{sky/bg} and \cls{tree-A} unfiltered and
 For the baseline, the filter adds $+0.0566$ and recovers 70\% of the oracle gain;
 false-positive classes drop from 1.28 to 0.26 per image at the cost of more missed classes (0.85 to 2.53).
 On the test set it modified 956 of the 1000 baseline predictions and raised the public score by $+0.0609$.
-The gain shrinks as models produce fewer false positives: $+0.0120$ for EfficientNet-B4, whose own thresholds are lower for most classes, and only $+0.0006$ on fold 0 for the fine-tuned ViT-L model.
-For the five-fold fine-tuned ViT-L model, refitting the thresholds on its own out-of-fold predictions still contributes 0.0018--0.0029 per held-out fold (\cref{sec:ensemble}).
+The gain shrinks as models produce fewer false positives: $+0.0120$ for EfficientNet-B4, whose own thresholds are lower for most classes, and only $+0.0006$ on fold 0 for the fine-tuned ViT-L model with the thresholds of the CNN ensemble.
+Refitting the thresholds on the out-of-fold predictions of the fine-tuned ViT-L models themselves still raises the leakage-free score of their five-fold ensemble by 0.0018--0.0029 per held-out fold (\cref{sec:ensemble}).
 Thresholds should therefore be refitted for each model or ensemble.
 
 \begin{table}[t]
@@ -181,7 +181,7 @@ The unseen-weather failures are the ones least affected by our changes (\cref{se
 \label{sec:improvements}
 \begin{itemize}
   \item \textbf{Unseen weather (largest remaining gap).} Synthetic fog and dust, FDA with real degraded donors, and pseudo-labels changed the predictions on degraded images but did not measurably improve the public score (\cref{sec:robustness}). A second pseudo-label round with the stronger final model as teacher, or a held-out set of labeled real degraded images, were not tried; part of the occluded content may not be recoverable at all.
-  \item \textbf{Missed classes.} The final members miss 0.65--0.93 present classes per image before filtering; an image-level presence head could separate low-confidence true classes from spurious ones better than area and mean probability alone.
+  \item \textbf{Missed classes.} The fine-tuned ViT-L models miss 0.65--0.93 present classes per image before filtering; an image-level presence head could separate low-confidence true classes from spurious ones better than area and mean probability alone.
   \item \textbf{Input resolution.} Fine-tuning at $1.5\times$ helped on all five folds and the gain grew with the scale (\cref{tab:v9-scale}); a larger factor (\eg $2\times$), averaging over scales for the fine-tuned model, and the same fine-tuning for the ConvNeXt member were not tested.
   \item \textbf{Larger encoder and a second seed.} DINOv3 ViT-H+/16 (886M parameters) would test whether encoder size keeps paying off, but needs an estimated 15~h per fold; a second ViT-L seed would measure seed noise.
   \item \textbf{Ensemble members.} Only the fine-tuned ViT-L and the reduced-rate DINOv3 ConvNeXt-Small keep a non-zero weight, and the second adds 0.0025 (\cref{sec:ensemble}); a differently trained second Transformer member and a finer weight grid were not tested.
