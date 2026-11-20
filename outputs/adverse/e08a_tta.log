@@ -1,0 +1,4 @@
+2026-10-25 01:37:21 | [adverse] clean      official 0.6372 filtered 0.6476 fp/img 0.35 fn/img 1.44
+2026-10-25 01:39:18 | [adverse] fog:3      official 0.5465 filtered 0.5597 fp/img 0.38 fn/img 1.85
+2026-10-25 01:41:17 | [adverse] dust:3     official 0.5415 filtered 0.5550 fp/img 0.38 fn/img 2.13
+2026-10-25 01:41:17 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D

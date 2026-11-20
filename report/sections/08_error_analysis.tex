@@ -19,7 +19,7 @@ Its weakest classes remain \cls{driveway} (0.556), \cls{fence} (0.563), and \cls
 
 \begin{table}[t]
   \centering
-  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. Base: ResNet-34 baseline. B4: EfficientNet-B4 with CE + Lov\'asz, 30 epochs. Ens.: fold-0 three-architecture ensemble (with TTA), the fold-0 members of the 15-model ensemble.}
+  \caption{Per-class IoU (per-image definition) on fold 0 without post-processing. Base: ResNet-34 baseline. B4: EfficientNet-B4 with CE + Lov\'asz, 30 epochs. Ens.: fold-0 three-architecture ensemble (with TTA), the fold-0 members of the 15-model three-architecture CNN ensemble of round 6.}
   \label{tab:per-class-iou}
   \footnotesize
   \setlength{\tabcolsep}{1.6pt}
@@ -117,7 +117,7 @@ consequently, a Hard-Val subset cannot be defined by boundary density alone.
 \subsection{Presence Errors}
 \label{sec:presence-errors}
 The baseline predicts 1.28 absent classes per image and misses 0.85 present ones (\cref{fig:presence-analysis}).
-Restricting the prediction to the classes present in the ground truth (oracle presence) would raise the score from 0.5542 to 0.6349 ($+0.081$),
+Restricting the prediction to the classes present in the ground truth (oracle presence) would raise the score from 0.5542 to 0.6344 ($+0.080$),
 which makes false-positive classes the largest single source of error.
 False positives concentrate on the tree and house sub-classes:
 \cls{tree-C}, \cls{conifer}, \cls{house-C}, and \cls{tree-D} account for 61\% (623 of 1027) of all false-positive (image, class) pairs,
@@ -146,7 +146,7 @@ Class $c$ is removed from the image if
 and its pixels are reassigned to the class with the next highest logit.
 Classes that are kept are never modified, so small regions of present classes survive.
 The thresholds are chosen independently for each class by a grid search
-($\tau^{\text{area}} \in \{0, 25, \dots, 1600\}$ pixels, $\tau^{\text{prob}} \in \{0, 0.4, \dots, 0.7\}$)
+($\tau^{\text{area}} \in \{0, 25, 50, 100, 200, 400, 800, 1600\}$ pixels, $\tau^{\text{prob}} \in \{0, 0.4, 0.5, 0.6, 0.7\}$)
 that maximizes the mean per-image IoU of that class;
 ties are resolved in favor of the least aggressive setting.
 

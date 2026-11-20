@@ -1,0 +1,70 @@
+exp_name: e12a_60ep
+seed: 42
+data:
+  root: /kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset
+  n_folds: 5
+  group_size: 50
+  split_seed: 42
+  num_workers: 2
+  cache_dir: /tmp/uav_cache
+  use_test_images: false
+input:
+  train_crop:
+  - 512
+  - 512
+  pad_multiple: 32
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+augment:
+  hflip: 0.5
+  brightness_contrast:
+    limit: 0.2
+    p: 0.5
+  hue_sat_val:
+    hue: 5
+    sat: 20
+    val: 10
+    p: 0.3
+  scale: null
+  rotate: null
+  weather: null
+model:
+  name: unet
+  encoder: tu-convnext_tiny
+  pretrained: imagenet
+  num_classes: 16
+  presence_head: false
+loss:
+  ce: 1.0
+  lovasz_all: 0.5
+train:
+  epochs: 60
+  batch_size: 8
+  optimizer: adamw
+  lr: 0.0003
+  encoder_lr_mult: 1.0
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  scheduler: cosine
+  amp: true
+  ema_decay: 0.999
+  grad_clip: 1.0
+  consistency: null
+  init_from: null
+  time_budget_hours: 4.8
+eval:
+  batch_size: 4
+  every: 1
+  save_val_predictions: true
+  sparse_max_classes: 5
+  tta: null
+pseudo: null
+postprocess:
+  presence_thresholds: null
+output_dir: /kaggle/working/outputs
