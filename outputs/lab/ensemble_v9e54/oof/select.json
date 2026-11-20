@@ -1,0 +1,900 @@
+{
+ "names": [
+  "E54"
+ ],
+ "held_out": {
+  "0": {
+   "weights": [
+    1.0
+   ],
+   "thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    }
+   },
+   "equal_thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    }
+   },
+   "raw_equal": 0.7491378541691125,
+   "baseline": 0.7477045622582188,
+   "thresholds_only": 0.7499961948343212,
+   "weights_and_thresholds": 0.7499961948343212
+  },
+  "1": {
+   "weights": [
+    1.0
+   ],
+   "thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 50,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "equal_thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 50,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "raw_equal": 0.7633184834032272,
+   "baseline": 0.7615393857947345,
+   "thresholds_only": 0.763599701719522,
+   "weights_and_thresholds": 0.763599701719522
+  },
+  "2": {
+   "weights": [
+    1.0
+   ],
+   "thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "equal_thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "raw_equal": 0.7387471622488002,
+   "baseline": 0.7366528897927788,
+   "thresholds_only": 0.7392668311851903,
+   "weights_and_thresholds": 0.7392668311851903
+  },
+  "3": {
+   "weights": [
+    1.0
+   ],
+   "thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "equal_thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 0,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "raw_equal": 0.7918548290218231,
+   "baseline": 0.7904015251697364,
+   "thresholds_only": 0.79239208202555,
+   "weights_and_thresholds": 0.79239208202555
+  },
+  "4": {
+   "weights": [
+    1.0
+   ],
+   "thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "equal_thresholds": {
+    "0": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "1": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "2": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "3": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "4": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "5": {
+     "area": 25,
+     "prob": 0.5,
+     "presence": 0.0
+    },
+    "6": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "7": {
+     "area": 100,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "8": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "9": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "10": {
+     "area": 0,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "11": {
+     "area": 50,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "12": {
+     "area": 25,
+     "prob": 0.0,
+     "presence": 0.0
+    },
+    "13": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "14": {
+     "area": 0,
+     "prob": 0.4,
+     "presence": 0.0
+    },
+    "15": {
+     "area": 25,
+     "prob": 0.4,
+     "presence": 0.0
+    }
+   },
+   "raw_equal": 0.7673887157248219,
+   "baseline": 0.7662134336985642,
+   "thresholds_only": 0.7680246526661674,
+   "weights_and_thresholds": 0.7680246526661674
+  }
+ },
+ "final": {
+  "names": [
+   "E54"
+  ],
+  "weights": [
+   1.0
+  ],
+  "oof_filtered_approx": 0.7629739170665608,
+  "tta": [
+   "hflip"
+  ],
+  "folds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "grid": [
+  {
+   "weights": [
+    1.0
+   ],
+   "raw": 0.7620894089135569,
+   "baseline": 0.7605023593428065
+  }
+ ]
+}

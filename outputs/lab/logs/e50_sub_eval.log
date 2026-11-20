@@ -1,0 +1,10 @@
+=== eval none 西元2026年11月15日 (週日) 01時50分57秒 CST
+2026-11-15 01:54:32 | best epoch 60 | val_official 0.7238 | dataset mIoU 0.7805 | fp/img 0.08 fn/img 0.95 | sparse 0.9327
+2026-11-15 01:54:32 | per-class IoU: 0:sky/bg=0.877  1:tree-A=0.798  2:road=0.861  3:ground-misc=0.629  4:house-A=0.774  5:tree-B=0.599  6:hedge=0.766  7:conifer=0.694  8:driveway=0.643  9:house-B=0.705  10:house-C=0.696  11:tree-C=0.750  12:fence=0.612  13:car=0.737  14:tree-D=0.713  15:roof-D=0.726
+=== eval v4_f0_tta 西元2026年11月15日 (週日) 01時54分33秒 CST
+2026-11-15 01:58:58 | best epoch 60 | val_official 0.7238 | after presence filter 0.7241 | dataset mIoU 0.7805 | fp/img 0.08 fn/img 0.95 | sparse 0.9327
+2026-11-15 01:58:58 | per-class IoU: 0:sky/bg=0.877  1:tree-A=0.798  2:road=0.861  3:ground-misc=0.629  4:house-A=0.774  5:tree-B=0.599  6:hedge=0.766  7:conifer=0.694  8:driveway=0.643  9:house-B=0.705  10:house-C=0.696  11:tree-C=0.750  12:fence=0.612  13:car=0.737  14:tree-D=0.713  15:roof-D=0.726
+=== eval v7s2_ens 西元2026年11月15日 (週日) 01時58分59秒 CST
+2026-11-15 02:03:23 | best epoch 60 | val_official 0.7238 | after presence filter 0.7252 | dataset mIoU 0.7805 | fp/img 0.08 fn/img 0.95 | sparse 0.9327
+2026-11-15 02:03:23 | per-class IoU: 0:sky/bg=0.877  1:tree-A=0.798  2:road=0.861  3:ground-misc=0.629  4:house-A=0.774  5:tree-B=0.599  6:hedge=0.766  7:conifer=0.694  8:driveway=0.643  9:house-B=0.705  10:house-C=0.696  11:tree-C=0.750  12:fence=0.612  13:car=0.737  14:tree-D=0.713  15:roof-D=0.726
+=== done 西元2026年11月15日 (週日) 02時03分23秒 CST
