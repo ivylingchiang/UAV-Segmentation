@@ -6,13 +6,14 @@
 \subsection{Preprocessing}
 \Cref{tab:preprocess} lists the preprocessing steps.
 The guiding principle, derived from \cref{sec:metric-analysis}, is that label geometry should not be altered by resampling:
-the masks contain thousands of 1--4 pixel regions per image, and a uniform two-pixel boundary shift lowers the attainable score to 0.571.
-We therefore apply no resizing at any stage.
+the masks contain thousands of 1--4 pixel regions per image, and eroding every region by two pixels lowers the attainable score to 0.571.
+We therefore never resample the labels, and all models except one are trained and evaluated at the native resolution.
 Training uses random crops at the native resolution,
 and validation and test images are processed in full at $800\times600$.
-Because the encoder down-samples by a factor of 32 and $600$ is not a multiple of 32,
+Because the convolutional encoders down-sample by a factor of 32 and $600$ is not a multiple of 32,
 the input is reflect-padded at the bottom to $800\times608$ and the output logits are cropped back to $800\times600$ before the $\arg\max$;
 no interpolation is involved.
+The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}): it is fine-tuned and evaluated on images upscaled bilinearly by $1.5\times$ ($1200\times900$, reflect-padded to $1200\times912$, a multiple of its patch size 16), and its logits are resized bilinearly to $800\times600$ before the $\arg\max$, so the labels are still never resampled.
 
 \begin{table}[t]
   \centering
@@ -26,7 +27,7 @@ no interpolation is involved.
     \midrule
     Loading       & Image decoded as RGB; mask read as 8-bit grayscale & mask values are used directly as class indices \\
     Label check   & Assert all mask values lie in $0$--$15$ & verified on all 4000 masks; no void label exists \\
-    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
+    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: fine-tuned ViT-L, image upscaled $1.5\times$, logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
     Normalization & Per-channel ImageNet mean and std & match the statistics of the pretrained encoder \\
     Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree species \\
     \bottomrule
@@ -93,7 +94,7 @@ Severity $s\in[1,5]$ scales $\beta$ by $0.5 + 0.25(s-1)$, \ie from $0.5\times$ t
 
 \paragraph{Calibration}
 The free parameters were fitted by a grid search at full resolution so that the median color statistics of 200 synthesized training images at severity 3 match those of the test Fog and Dust blocks (\cref{tab:synth-stats,fig:weather-calibration}).
-Only the block-level medians of \cref{tab:color-stats} enter the calibration; no pixel-level information or annotation of test images is used.
+Apart from the dust airlight above, which is estimated from the brightest pixels of the test Dust images, only the block-level median statistics enter the calibration; no annotation of test images is used.
 Matching the statistics alone was not sufficient:
 unconstrained searches produced a pinkish dust and an unnaturally cyan ground under fog,
 so the dust airlight hue was fixed and the fog saturation gain was capped at 1.6 after visual inspection, at the cost of a small residual offset (\eg a blue--red difference of $-0.124$ vs.\ $-0.099$ for dust).
@@ -102,7 +103,7 @@ whereas synthetic fog matches the color direction but is noticeably brighter tha
 
 \begin{table}[t]
   \centering
-  \caption{Median color statistics at severity 3 (200 training images) compared with the test blocks.}
+  \caption{Median color statistics at severity 3 (200 training images) compared with the test blocks. The test values were recomputed with the pixel sampling of the calibration, so their saturation differs from \cref{tab:color-stats} by 0.002.}
   \label{tab:synth-stats}
   \footnotesize
   \begin{tabular}{@{}lccc@{}}
