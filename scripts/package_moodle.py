@@ -34,6 +34,9 @@ CODE_PATHS = ["main.py", "requirements.txt", "pytest.ini", "README.md",
 FULL_REPORT = "report/archive/full_v1/report_full.pdf"
 DOCS_PATHS = ["dev"]
 RECORD_DIR = "moodle_submission"
+# Private strings (lab host alias, account names, ...) that must never be packed, one per line.
+# The file is git-ignored, so the strings themselves never enter the repo or the zip.
+BLOCKLIST = ".package_blocklist"
 # fig/: run outputs; numeric arrays (OOF probabilities, cached stats) are not logs
 FIG_PATHS = ["outputs", "submissions/log.csv"]
 FIG_SKIP_SUFFIXES = {".npy", ".npz", ".pt"}
@@ -77,6 +80,8 @@ def main():
         entries.append((ROOT / p, f"fig/{p}"))
     entries += [(ROOT / s, f"fig/{Path(s).name}") for s in SCREENSHOTS if (ROOT / s).exists()]
 
+    check_blocklist(entries)
+
     name = unicodedata.normalize("NFC", f"{STUDENT_ID}_{STUDENT_NAME}_HW2.zip")
     out = ROOT / args.out_dir / name
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -97,6 +102,24 @@ def main():
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 2**20:.1f} MB)")
     for k, v in sorted(counts.items()):
         print(f"  {k}: {v} files")
+
+
+def check_blocklist(entries):
+    """Abort if any packed text file contains a string listed in the local blocklist."""
+    path = ROOT / BLOCKLIST
+    if not path.exists():
+        print(f"WARNING: {BLOCKLIST} not found; private strings are not checked")
+        return
+    words = [w.strip().lower() for w in path.read_text(encoding="utf-8").splitlines()
+             if w.strip() and not w.startswith("#")]
+    hits = []
+    for src, arc in entries:
+        if not src.is_file() or src.suffix.lower() in {".png", ".jpg", ".pdf", ".zip", ".npz", ".npy"}:
+            continue
+        text = src.read_bytes().decode("utf-8", errors="ignore").lower()
+        hits += [arc for w in words if w in text]
+    if hits:
+        raise SystemExit("blocked strings found, nothing written:\n  " + "\n  ".join(sorted(set(hits))))
 
 
 def record(zip_path, entries):

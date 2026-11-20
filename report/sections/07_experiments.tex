@@ -71,7 +71,7 @@ Only the steps that were kept are listed; the full report contains the complete 
 
 \begin{table}[t]
   \centering
-  \caption{Key steps of the submitted system. Local: fold-0 score (f0) or leakage-free five-fold estimate (5f, \cref{sec:protocol}); n/a: five-fold ensemble of one architecture, for which no leakage-free estimate exists. Public: Kaggle public leaderboard. Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; B4: U-Net EfficientNet-B4 with CE + Lov\'asz; SF: SegFormer-B2; CT / CS: U-Net ConvNeXt-Tiny / -Small (ImageNet weights); ViT-L: DPT with the DINOv3 ViT-L/16 encoder; FT: fine-tuned on $1.5\times$ inputs; D-CS: U-Net with the DINOv3 ConvNeXt-Small encoder. All steps from the B4 row on use the filter, all from the fourth row on also TTA.}
+  \caption{Key steps of the submitted system. Local: fold-0 score (f0) or leakage-free five-fold estimate (5f, \cref{sec:protocol}); n/a: five-fold ensemble of one architecture, for which no leakage-free estimate exists. Public: Kaggle public leaderboard. Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; B4: U-Net EfficientNet-B4 with CE + Lov\'asz; SF: SegFormer-B2; CT / CS: U-Net ConvNeXt-Tiny / -Small (ImageNet weights); ViT-L: DPT with the DINOv3 ViT-L/16 encoder; FT: fine-tuned on $1.5\times$ inputs; D-CS: U-Net with the DINOv3 ConvNeXt-Small encoder. The filter is used from the second row on, TTA from the fourth row on.}
   \label{tab:progress}
   \footnotesize
   \setlength{\tabcolsep}{2.5pt}
@@ -104,7 +104,7 @@ The final ensemble improves on the baseline by 0.211 locally and 0.212 publicly.
 The largest single steps are the presence filter ($+0.0609$ public), the loss and encoder change ($+0.0358$), the DINOv3 ViT-L encoder ($+0.0232$ over the 20-model CNN ensemble), and its fine-tuning on upscaled inputs ($+0.0227$ for the five-fold model);
 ensembling, longer training, and TTA add a series of smaller gains.
 Wherever a local estimate exists and the local change exceeds the seed noise, the public change had the same sign and a similar size,
-so the local protocol was a reliable guide even though the public score is 0.025--0.035 lower (fold-0 estimates) or 0.032--0.042 lower (five-fold estimates);
+so the local protocol was a reliable guide even though the public score is 0.025--0.035 lower (fold-0 estimates) or 0.032--0.042 lower (five-fold estimates) across all submissions;
 the reason for this gap is discussed in \cref{sec:robustness}.
 Changes below the noise did not transfer reliably: the single 40-epoch EfficientNet-B4 and ConvNeXt-Tiny models differ by 0.004 locally and by 0.0000 publicly.
 
@@ -139,7 +139,7 @@ Except for the CE-only baseline, all models use the same data, augmentation, and
 \paragraph{Convolutional and Transformer models}
 The ranking of the folds is the same for every model (fold 3 easiest, fold 2 hardest, a spread of 0.05--0.08), and every change of encoder or schedule shifts all five folds in the same direction, so the fold-0 ablations generalize.
 Among the ImageNet-supervised models, SegFormer-B2 and EfficientNet-B4 are within 0.004 of each other on every fold, while ConvNeXt-Tiny is higher on every fold.
-Training for 60 instead of 40 epochs adds 0.0095--0.0163 per fold to ConvNeXt-Tiny, and ConvNeXt-Small at 60 epochs adds a further 0.0072--0.0126; the 40-epoch schedules were not converged (their cosine learning rate reaches zero while the 60-epoch runs keep improving until about epoch 50).
+Training for 60 instead of 40 epochs adds 0.0095--0.0163 per fold to ConvNeXt-Tiny, and ConvNeXt-Small at 60 epochs adds a further 0.0073--0.0126; the 40-epoch schedules were not converged (their cosine learning rate reaches zero while the 60-epoch runs keep improving until about epoch 50).
 SegFormer, despite its stride-4 output, is not worse on small classes such as \cls{fence} and \cls{car}; its deficit is on \cls{sky/bg} and \cls{tree-A}, whose boundaries run through foliage.
 
 \paragraph{DINOv3 encoders}
@@ -225,7 +225,7 @@ The weights are selected on a grid on the simplex (step 0.1, or 0.2 for five can
 \paragraph{Mixing families helps}
 On fold 0, averaging two EfficientNet-B4 models trained for 30 and 40 epochs did not improve on the better one ($-0.0008$), whereas every pair of different architectures improved on its better member by 0.005--0.012,
 and SegFormer-B2, the weakest single model, still added $+0.0092$ to EfficientNet-B4.
-The same holds at every later stage of \cref{tab:ensemble}: the 15-model ViT-L + ConvNeXt ensemble is above the ViT-L model alone on every held-out fold by 0.0079--0.0088, although each convolutional member is 0.03--0.05 below the ViT-L model,
+The same holds at every later stage of \cref{tab:ensemble}: the 15-model ViT-L + ConvNeXt ensemble is above the ViT-L model alone on every held-out fold by 0.0079--0.0088, although the convolutional members are 0.022--0.040 below the ViT-L model on every fold,
 and the final ensemble is above the five fine-tuned ViT-L models on every fold by 0.0022--0.0027 (mean $+0.0025$).
 This last gain is below the seed noise of a single model but has the same sign on all five folds and publicly ($+0.0017$).
 All five leave-one-fold-out runs selected the same weights for each fitted ensemble in the table except the first, where one fold chose 0.4 / 0.2 / 0.4.
@@ -282,7 +282,7 @@ FDA and pseudo-labeling use unlabeled test images and the synthesis is calibrate
 \paragraph{Remaining gap}
 Applying the same decomposition to the absolute scores, the public scores imply a score on Fog and Dust of about $(0.5193 - 0.8\times0.5542)/0.2 \approx 0.38$ for the baseline,
 $(0.67780 - 0.8\times0.7174)/0.2 \approx 0.52$ for the first four-family CNN ensemble, $(0.70720 - 0.8\times0.7393)/0.2 \approx 0.58$ for the five-fold ViT-L model, and $(0.73153 - 0.8\times0.7651)/0.2 \approx 0.60$ for the final ensemble,
-\ie 0.14--0.20 below seen weather across the submissions.
+\ie 0.16--0.20 below seen weather for these submissions (0.14--0.20 across all submissions in the full report).
 These estimates assume that the public split contains exactly 20\% unseen-weather images and that the local validation is representative of the seen-weather test images.
 The estimated Fog/Dust score rose together with the seen-weather score, but the gap stayed in this range. The public gain of the five-fold ViT-L model over the 20-model CNN ensemble ($+0.0232$) was larger than the local one ($+0.0166$), which may reflect better generalization of the foundation-model encoder to unseen weather; this was not tested separately.
 

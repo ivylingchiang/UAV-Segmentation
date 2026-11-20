@@ -169,11 +169,11 @@ E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path r
 | --- | --- | --- |
 | Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only: dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
 | Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside, git tag `report-full-v1`) | The complete 43-page report: all nine rounds, 34 submissions, every ablation, including the approaches that were not adopted |
-| Chinese translation | [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) | Traditional Chinese translation of the full report, numbered like its PDF (for proofreading) |
-| Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved |
+| Chinese translations | [`report/report_zh.md`](report/report_zh.md) (submitted report), [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) (full report) | Traditional Chinese translations numbered like their PDFs, for proofreading; not part of the submission |
+| Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved (including corrections made after checking the code) |
 | Moodle submission | [`moodle_submission/`](moodle_submission/) | The submitted `N26150728_江佩霖_HW2.zip` and `MANIFEST.tsv` (path, size and SHA-256 of every file in it) |
 
-The submission zip is built with `python scripts/package_moodle.py --record` after `make -C report`. It contains `report.pdf`, `code/` (the code, configs, tests and scripts; `code/docs/report_full.pdf` and the development notes `code/docs/dev/`) and `fig/` (logs, metrics and figures of every run, `submissions/log.csv`, and the Kaggle screenshots). Checkpoints, OOF arrays and the per-fold prediction grids are left out (`--with-predictions` adds the grids).
+The submission zip is built with `python scripts/package_moodle.py --record` after `make -C report`; the script aborts if a packed text file contains a string from the local, git-ignored `.package_blocklist` (private host and account names). It contains `report.pdf`, `code/` (the code, configs, tests and scripts; `code/docs/report_full.pdf` and the development notes `code/docs/dev/`) and `fig/` (logs, metrics and figures of every run, `submissions/log.csv`, and the Kaggle screenshots). Checkpoints, OOF arrays and the per-fold prediction grids are left out (`--with-predictions` adds the grids).
 
 ## Notes
 

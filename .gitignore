@@ -32,3 +32,6 @@ submissions/*
 build/
 dev/figures/e01/analysis_cache.npz
 assets/
+
+# private strings checked by scripts/package_moodle.py (never committed)
+.package_blocklist

@@ -11,7 +11,7 @@ the input is reflect-padded at the bottom to $800\times608$ (also a multiple of 
 The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}).
 It is fine-tuned on images upscaled bilinearly by $1.5\times$ ($1200\times900$; masks upscaled with nearest neighbor, which enlarges but does not remove small regions) and evaluated on upscaled images reflect-padded to $1216\times928$ (a multiple of 32);
 its logits are resized bilinearly to $800\times600$ before the $\arg\max$, so evaluation and submission still use the original labels.
-We keep color and do not convert to grayscale, since color separates vegetation, sky, and road and is the main cue between the tree and house sub-classes.
+We keep color and do not convert to grayscale, since color separates vegetation, sky, and road and may help distinguish the tree and house sub-classes.
 
 \begin{table}[t]
   \centering
@@ -27,7 +27,7 @@ We keep color and do not convert to grayscale, since color separates vegetation,
     Label check   & Assert all mask values lie in $0$--$15$ & verified on all 4000 masks; no void label exists \\
     Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: fine-tuned ViT-L, image upscaled $1.5\times$, logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
     Normalization & Per-channel ImageNet mean and std & match the statistics of the pretrained encoder \\
-    Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree species \\
+    Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree and house sub-classes \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -125,7 +125,7 @@ Since the local validation contains no fog or dust, we evaluate on \emph{Adverse
 On Adverse-Val, the calibrated synthesis closes most of the gap between clean and adverse images (from 0.075 to 0.014, $+0.056$),
 while the uncalibrated \code{RandomFog} gains only $+0.012$ and costs more on clean images ($-0.018$ vs.\ $-0.006$);
 calibration to the measured test statistics is thus clearly better than generic fog.
-A clean-to-adverse consistency loss (details in the full report, \code{code/docs/report_full.pdf}) lowers every score.
+A clean-to-adverse consistency loss (details in the full report, \code{code/docs/report_full.pdf}) lowers every score relative to the image-based synthesis without it.
 However, all variants lower the clean score, and seen weather makes up 80\% of the test set.
 \textbf{The gain on synthetic weather did not transfer to the public leaderboard}:
 the synthetic-weather model scores 0.0032 lower publicly (0.61272 vs.\ 0.61593) while its local clean score is 0.0060 lower,

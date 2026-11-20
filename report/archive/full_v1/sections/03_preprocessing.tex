@@ -13,7 +13,7 @@ and validation and test images are processed in full at $800\times600$.
 Because the convolutional encoders down-sample by a factor of 32 and $600$ is not a multiple of 32,
 the input is reflect-padded at the bottom to $800\times608$ and the output logits are cropped back to $800\times600$ before the $\arg\max$;
 no interpolation is involved.
-The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}): it is fine-tuned and evaluated on images upscaled bilinearly by $1.5\times$ ($1200\times900$, reflect-padded to $1200\times912$, a multiple of its patch size 16), and its logits are resized bilinearly to $800\times600$ before the $\arg\max$, so the labels are still never resampled.
+The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}): it is fine-tuned and evaluated on images upscaled bilinearly by $1.5\times$ ($1200\times900$, reflect-padded to $1216\times928$ at inference, a multiple of 32), and its logits are resized bilinearly to $800\times600$ before the $\arg\max$. For this fine-tuning the training masks are upscaled with nearest neighbor; evaluation and submission always use the original $800\times600$ labels.
 
 \begin{table}[t]
   \centering

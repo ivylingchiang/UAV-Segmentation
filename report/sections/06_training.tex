@@ -46,7 +46,7 @@ The training seed and the fold assignment are both 42 but controlled separately,
 
 The ViT-L model needs about 9.5~GB of GPU memory with bfloat16 and gradient checkpointing, and its five folds were trained sequentially in about 32~h.
 For the fine-tuning, each $768\times768$ crop of a $1.5\times$ image has 2.25 times as many tokens as a $512\times512$ crop.
-We therefore halve the batch to 4 and the learning rate to $5\times10^{-5}$.
+We therefore halve the batch to 4 and the fine-tuning learning rate from $10^{-4}$ to $5\times10^{-5}$.
 The ConvNeXt-Small models were trained on the lab GPU except fold 0, which ran on a Kaggle T4.
 
 \begin{table}[t]
@@ -102,7 +102,7 @@ With the encoder at $0.1\times$ (not shown), DINOv3 ConvNeXt-Small reaches 0.712
 The fine-tuning on $1.5\times$ inputs reaches 0.7415 after its first epoch and 0.7471 at its last.
 
 \paragraph{Overfitting}
-The validation loss of the ViT-L model is lowest at epoch 29 (0.298) and then rises to 0.329 at epoch 60, while the training loss keeps falling from 0.287 to 0.258.
+The validation loss of the ViT-L model is lowest at epoch 29 (0.298) and then rises to 0.329 at epoch 60, while the training loss keeps falling (0.287 at epoch 29, 0.258 at epoch 60).
 The reduced-rate DINOv3 ConvNeXt-Small behaves the same way: its validation loss is lowest at epoch 17 (0.355) and ends at 0.374.
 The widening gap indicates mild overfitting in the second half of training, in the sense that the models become more confident on the pixels they get wrong.
 Nevertheless, the official score keeps rising to the end (0.7120 at epoch 30 and 0.7223 at epoch 60 for the ViT-L model).
