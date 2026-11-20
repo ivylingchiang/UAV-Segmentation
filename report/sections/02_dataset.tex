@@ -230,7 +230,7 @@ These measurements define the calibration targets for the weather synthesis in \
     \centering\figorph[0.9\textwidth]{fig_color_stats.png}
     \caption{Distribution of brightness, contrast, saturation, and blue--red difference per block.}
   \end{subfigure}
-  \caption{Distribution shift between training and test images. Fog and Dust preserve brightness but roughly halve the contrast.}
+  \caption{Distribution shift between training and test images. Fog and Dust preserve brightness but reduce the contrast to about 0.6 (Fog) and 0.45 (Dust) of the training level.}
   \label{fig:shift}
 \end{figure*}
 
@@ -275,7 +275,7 @@ Three observations guide the design of our pipeline.
   Post-processing should therefore decide class presence at the image level.
   \item \textbf{Fine structure limits the score ceiling.}
   A $3\times3$ mode filter, which only removes the smallest fragments, already caps the score at 0.871,
-  and a uniform 2-pixel boundary shift at 0.571.
+  and eroding every region by 2 pixels at 0.571.
   Predictions should therefore preserve detail at the native resolution, and output smoothing lowers the attainable score.
   \item \textbf{Down-sampling is costly, and non-integer factors are worse.}
   Sampling through $600\times450$ (factor 0.75) scores lower than through $400\times300$ (factor 0.5),

@@ -7,7 +7,7 @@
 \Cref{tab:candidates} lists the architectures considered and their status.
 The selection follows the data analysis: the output should preserve pixel-level detail (\cref{sec:metric-analysis}),
 and the confusions between houses and background suggest that context also matters (\cref{sec:error}).
-All evaluated models were trained with identical data, augmentation, and optimizer settings, except for reduced encoder learning rates for the Transformer encoders (\cref{sec:loss}); the schedule length is given per column.
+All evaluated models were trained with identical data, augmentation, and optimizer settings, except for reduced encoder learning rates for the Transformer encoders and one DINOv3 ConvNeXt-Small variant (\cref{sec:loss}); the schedule length is given per column.
 
 \begin{table*}[t]
   \centering
@@ -27,7 +27,7 @@ All evaluated models were trained with identical data, augmentation, and optimiz
     U-Net                             & ConvNeXt-Tiny~\cite{liu2022convnext}       & IN     & 1 & 31.9M & --     & 0.6572 & 0.6677 & 0.6827 & ensemble member \\
     U-Net                             & ConvNeXt-Small                             & IN     & 1 & 53.6M & --     & --     & 0.6781 & 0.6903 & ensemble member \\
     U-Net                             & ConvNeXt-Small                             & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.6748 & fold 0 only \\
-    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & fold 0 only \\
+    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & ensemble member \\
     U-Net                             & ConvNeXt-Large                             & DINOv3 & 1 & 203M  & --     & --     & --     & 0.6811 & fold 0 only \\
     DPT~\cite{ranftl2021dpt}          & ViT-L/16~\cite{simeoni2025dinov3}          & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7223} & ensemble member \\
     \midrule
@@ -180,7 +180,7 @@ Mask-based decoders such as Mask2Former were not used, because they predict at s
 
 \paragraph{Fine-tuning on upscaled inputs}
 At the original resolution a patch of 16 pixels is coarse relative to the smallest regions.
-A variant of the ViT-L model is therefore fine-tuned on inputs upscaled by $1.5\times$ ($1200\times900$; images bilinear, masks nearest), so that a patch covers about 11 pixels of the original image and the image gives $75\times57$ tokens.
+A variant of the ViT-L model is therefore fine-tuned on inputs upscaled by $1.5\times$ ($1200\times900$, reflect-padded to $1200\times912$ at inference, a multiple of the patch size; images bilinear, masks nearest), so that a patch covers about 11 pixels of the original image and the image gives $75\times57$ tokens.
 It starts from the 60-epoch model of the same fold and is trained for 10 more epochs on $768\times768$ crops of the upscaled images.
 At inference the image is upscaled by the same factor and the logits are resized bilinearly to the original size, so the output, TTA, and presence filter are unchanged (\cref{sec:v9-results}).
 
@@ -229,6 +229,7 @@ extending each family to all folds improved the public score (\cref{sec:v6-resul
 and stronger ConvNeXt members improved the ensemble on every fold (\cref{sec:v7s2-results,sec:v8-results}).
 
 \paragraph{Presence head (evaluated, not adopted)}
+\label{sec:presence-head}
 Because false-positive classes are the largest source of error of the baseline (\cref{sec:presence-errors}),
 we also evaluated an auxiliary image-level classifier.
 It is attached to the deepest encoder feature and consists of global average pooling, dropout ($p=0.2$), and a linear layer with 16 outputs (8.2k parameters for ResNet-34);

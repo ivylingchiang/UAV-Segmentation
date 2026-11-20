@@ -45,7 +45,7 @@ so 40 epochs amount to 16{,}000 iterations.
 The model is validated on the full-resolution validation images after every epoch.
 After the baseline run, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
 the training seed (42) and the fold assignment (split seed 42) are controlled separately, so that seed variance can be measured on identical validation images.
-All runs were trained on a single NVIDIA Tesla T4 (16~GB).
+All runs of rounds 1--8 were trained on a single NVIDIA Tesla T4 (16~GB); the DINOv3 models of round 9 were trained on an RTX A5000, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (T4).
 Decoding PNG files on the four available CPU cores initially limited the GPU throughput;
 caching the decoded images as a uint8 memory map allowed two experiments to run concurrently on the two GPUs of a session at the per-epoch speed of a single run, doubling the experiment throughput.
 
@@ -99,7 +99,7 @@ Out-of-fold statistics, threshold selection, and test predictions for the ViT-L 
 
 \subsection{Overfitting Prevention}
 \begin{itemize}
-  \item \textbf{Transfer learning.} The encoder is initialized with ImageNet weights, so only a small fraction of the parameters (the 3.15M-parameter decoder) is learned from scratch on 3200 images.
+  \item \textbf{Transfer learning.} The encoder is initialized with pretrained weights, so only a small fraction of the parameters is learned from scratch on 3200 images: the 3.15M-parameter decoder of the baseline (ResNet-34, ImageNet), and the 39M-parameter DPT decoder of the final ViT-L model, whose 303M-parameter encoder is pretrained with DINOv3.
   \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) prevent memorization of fixed views; the 512-pixel crops expose different parts of each frame in every epoch.
   \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping; the EfficientNet-B4 encoder additionally uses stochastic depth (up to 0.2).
   \item \textbf{Weight averaging and model selection.} Validation uses the EMA weights, and the checkpoint with the highest official validation score is retained, which acts as early stopping.
