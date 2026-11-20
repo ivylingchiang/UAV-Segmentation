@@ -1,0 +1,22 @@
+2026-10-24 03:29:34 | exp=e01_unet_r34 fold=0 device=mps params=24.4M train=3200 val=800 steps/epoch=400 epochs=40
+2026-10-24 03:29:36 | epoch 1 step 0/400 loss 2.9675
+2026-10-24 03:29:54 | epoch 1 step 50/400 loss 2.3532
+2026-10-24 03:30:13 | epoch 1 step 100/400 loss 1.9531
+2026-10-24 03:30:31 | epoch 1 step 150/400 loss 1.5428
+2026-10-24 03:30:49 | epoch 1 step 200/400 loss 1.4287
+2026-10-24 03:31:07 | epoch 1 step 250/400 loss 0.9935
+2026-10-24 03:31:26 | epoch 1 step 300/400 loss 0.9542
+2026-10-24 03:31:44 | epoch 1 step 350/400 loss 1.1000
+2026-10-24 03:32:23 | epoch 1 | train_loss 1.5182 val_loss 0.9079 | val_official 0.3834 *best* | Normal=0.3374 Rain=0.4156 Snow=0.3710 Fallen=0.4096 | 167s
+2026-10-24 03:32:24 | epoch 2 step 0/400 loss 1.0616
+2026-10-24 03:32:42 | epoch 2 step 50/400 loss 1.0248
+2026-10-24 03:33:01 | epoch 2 step 100/400 loss 0.6941
+2026-10-24 03:33:19 | epoch 2 step 150/400 loss 0.8806
+2026-10-24 03:33:38 | epoch 2 step 200/400 loss 0.7114
+2026-10-24 03:33:56 | epoch 2 step 250/400 loss 1.0879
+2026-10-24 03:34:15 | epoch 2 step 300/400 loss 0.5708
+2026-10-24 03:34:34 | epoch 2 step 350/400 loss 0.6671
+2026-10-24 03:35:14 | epoch 2 | train_loss 0.8039 val_loss 0.7026 | val_official 0.4205 *best* | Normal=0.3784 Rain=0.4486 Snow=0.4119 Fallen=0.4430 | 169s
+2026-10-24 03:35:14 | epoch 3 step 0/400 loss 0.7045
+/Users/ivychiang/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 40 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

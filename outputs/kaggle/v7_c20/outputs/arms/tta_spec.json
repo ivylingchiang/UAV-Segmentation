@@ -1,0 +1,65 @@
+{
+ "members": {
+  "B4": {
+   "0": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v4-c7/outputs/e08_effb4_lovasz_40ep/fold0/best.pt"
+  },
+  "SegFormer": {
+   "0": "configs/v6/e10_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v7-c18/outputs/e10_40ep/fold0/best.pt"
+  },
+  "ConvNeXt": {
+   "0": "configs/v6/e12a_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v7-c17/outputs/e12a_40ep/fold0/best.pt"
+  },
+  "ConvNeXt60": {
+   "0": "configs/v7/e12a_60ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v7-c18/outputs/e12a_60ep/fold0/best.pt"
+  },
+  "ConvNeXtS": {
+   "0": "configs/v7/e12b_convnext_small.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v7-c17/outputs/e12b_convnext_small/fold0/best.pt"
+  }
+ },
+ "arms": {
+  "s20": {
+   "weights": {
+    "B4": 0.3,
+    "SegFormer": 0.3,
+    "ConvNeXt": 0.4
+   },
+   "scales": [
+    1.0
+   ]
+  },
+  "x1.25": {
+   "weights": {
+    "B4": 0.3,
+    "SegFormer": 0.3,
+    "ConvNeXt": 0.4
+   },
+   "scales": [
+    1.0,
+    1.25
+   ]
+  },
+  "x1.5": {
+   "weights": {
+    "B4": 0.3,
+    "SegFormer": 0.3,
+    "ConvNeXt": 0.4
+   },
+   "scales": [
+    1.0,
+    1.5
+   ]
+  },
+  "x1.25_x1.5": {
+   "weights": {
+    "B4": 0.3,
+    "SegFormer": 0.3,
+    "ConvNeXt": 0.4
+   },
+   "scales": [
+    1.0,
+    1.25,
+    1.5
+   ]
+  }
+ }
+}
