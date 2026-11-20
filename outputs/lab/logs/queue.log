@@ -1,0 +1,6 @@
+2026-11-14 16:42:45 start e50_dpt_vitl_dinov3 (commit c4fc167ffea44fc16d1491c0f1c12d4b2c8d0162)
+2026-11-14 23:09:47 end e50_dpt_vitl_dinov3 exit 0
+2026-11-14 23:09:47 start e51_unet_convnext_large_dinov3 (commit c4fc167ffea44fc16d1491c0f1c12d4b2c8d0162)
+2026-11-15 02:25:14 end e51_unet_convnext_large_dinov3 exit 0
+2026-11-15 02:25:14 start e52_unet_convnext_small_dinov3 (commit c4fc167ffea44fc16d1491c0f1c12d4b2c8d0162)
+2026-11-15 04:15:28 end e52_unet_convnext_small_dinov3 exit 0
