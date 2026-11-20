@@ -870,7 +870,7 @@ It enters the final ensemble with weight 0.2 (\cref{tab:v9-hr-ens}).
   \caption{DINOv3 encoders on fold 0 (60 epochs, raw score, no TTA, no filtering). DPT ViT-L: DPT decoder on the DINOv3 ViT-L/16 encoder; all others: U-Net decoder. IN: supervised ImageNet weights; DINOv3: self-supervised weights. LR: encoder learning rate relative to the decoder. $\Delta$: difference to the first row. mIoU: dataset-level. FP / FN: false-positive / missed classes per image. Time: training on one RTX A5000 (bf16).}
   \label{tab:v9-fold0}
   \footnotesize
-  \setlength{\tabcolsep}{2.5pt}
+  \setlength{\tabcolsep}{2.4pt}
   \begin{tabular}{@{}lcccccc@{}}
     \toprule
     Model & LR & Raw & $\Delta$ & mIoU & FP / FN & Time \\
@@ -905,6 +905,7 @@ The best epoch is 58--60 on all folds.
   \label{tab:v9-folds}
   \footnotesize
   \setlength{\tabcolsep}{2.5pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}lcccccc@{}}
     \toprule
     Fold & Small 60 & ViT-L raw & $\Delta$ & FP / FN & ViT-L leak.-free & CNN ens. \\
@@ -917,7 +918,7 @@ The best epoch is 58--60 on all folds.
     \midrule
     Mean & 0.7091 & \best{0.7367} & $+0.0276$ & 0.07 / 0.84 & \best{0.7393} & 0.7227 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \paragraph{TTA and presence thresholds}
