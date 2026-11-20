@@ -1,0 +1,14 @@
+2026-10-25 13:15:59 | [adverse] clean      official 0.6117 filtered 0.6261 fp/img 0.42 fn/img 1.45
+2026-10-25 13:18:34 | [adverse] fog:1      official 0.6077 filtered 0.6220 fp/img 0.40 fn/img 1.52
+2026-10-25 13:21:11 | [adverse] fog:2      official 0.5947 filtered 0.6080 fp/img 0.40 fn/img 1.63
+2026-10-25 13:23:48 | [adverse] fog:3      official 0.5714 filtered 0.5850 fp/img 0.41 fn/img 1.78
+2026-10-25 13:26:25 | [adverse] fog:4      official 0.5696 filtered 0.5829 fp/img 0.40 fn/img 1.77
+2026-10-25 13:29:00 | [adverse] fog:5      official 0.5673 filtered 0.5811 fp/img 0.41 fn/img 1.79
+2026-10-25 13:31:35 | [adverse] dust:1     official 0.5891 filtered 0.6055 fp/img 0.45 fn/img 1.49
+2026-10-25 13:34:09 | [adverse] dust:2     official 0.5820 filtered 0.5966 fp/img 0.42 fn/img 1.61
+2026-10-25 13:36:44 | [adverse] dust:3     official 0.5644 filtered 0.5764 fp/img 0.39 fn/img 1.81
+2026-10-25 13:39:19 | [adverse] dust:4     official 0.5399 filtered 0.5516 fp/img 0.40 fn/img 2.01
+2026-10-25 13:41:51 | [adverse] dust:5     official 0.5132 filtered 0.5274 fp/img 0.43 fn/img 2.16
+2026-10-25 13:44:22 | [adverse] alt-fog:3  official 0.6025 filtered 0.6152 fp/img 0.40 fn/img 1.54
+2026-10-25 13:46:52 | [adverse] alt-dust:3 official 0.5989 filtered 0.6124 fp/img 0.39 fn/img 1.60
+2026-10-25 13:46:52 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D
