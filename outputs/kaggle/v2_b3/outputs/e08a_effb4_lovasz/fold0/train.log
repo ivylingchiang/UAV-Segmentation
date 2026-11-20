@@ -1,0 +1,274 @@
+2026-10-24 08:24:56 | env: python 3.13.15 | torch 2.11.0+cu128 | smp 0.5.0 | albumentations 2.0.8 | timm 1.0.29 | numpy 2.1.3 | device Tesla T4
+2026-10-24 08:24:56 | exp=e08a_effb4_lovasz fold=0 device=cuda params=20.2M train=3200 val=800 steps/epoch=400 epochs=30
+2026-10-24 08:25:14 | epoch 1 step 0/400 loss 3.3492
+2026-10-24 08:25:44 | epoch 1 step 50/400 loss 2.9800
+2026-10-24 08:26:15 | epoch 1 step 100/400 loss 2.6338
+2026-10-24 08:26:46 | epoch 1 step 150/400 loss 2.0820
+2026-10-24 08:27:18 | epoch 1 step 200/400 loss 1.7815
+2026-10-24 08:27:50 | epoch 1 step 250/400 loss 1.4715
+2026-10-24 08:28:21 | epoch 1 step 300/400 loss 1.2155
+2026-10-24 08:28:54 | epoch 1 step 350/400 loss 1.1211
+2026-10-24 08:30:16 | epoch 1 | train_loss 1.9363 val_loss 0.9057 | val_official 0.4087 *best* | Normal=0.3543 Rain=0.4442 Snow=0.4016 Fallen=0.4345 | fp/img 0.22 fn/img 5.50 | 319s
+2026-10-24 08:30:17 | epoch 2 step 0/400 loss 0.8994
+2026-10-24 08:30:50 | epoch 2 step 50/400 loss 1.0206
+2026-10-24 08:31:22 | epoch 2 step 100/400 loss 1.2331
+2026-10-24 08:31:54 | epoch 2 step 150/400 loss 1.1728
+2026-10-24 08:32:26 | epoch 2 step 200/400 loss 1.1961
+2026-10-24 08:32:58 | epoch 2 step 250/400 loss 1.0520
+2026-10-24 08:33:31 | epoch 2 step 300/400 loss 1.0028
+2026-10-24 08:34:03 | epoch 2 step 350/400 loss 0.7013
+2026-10-24 08:35:18 | epoch 2 | train_loss 0.9949 val_loss 0.6646 | val_official 0.4450 *best* | Normal=0.3904 Rain=0.4803 Snow=0.4341 Fallen=0.4753 | fp/img 0.33 fn/img 4.56 | 300s
+2026-10-24 08:35:19 | epoch 3 step 0/400 loss 0.8583
+2026-10-24 08:35:51 | epoch 3 step 50/400 loss 1.0686
+2026-10-24 08:36:24 | epoch 3 step 100/400 loss 0.8155
+2026-10-24 08:36:57 | epoch 3 step 150/400 loss 0.9691
+2026-10-24 08:37:30 | epoch 3 step 200/400 loss 1.0865
+2026-10-24 08:38:02 | epoch 3 step 250/400 loss 0.9943
+2026-10-24 08:38:34 | epoch 3 step 300/400 loss 0.9967
+2026-10-24 08:39:07 | epoch 3 step 350/400 loss 0.6577
+2026-10-24 08:40:20 | epoch 3 | train_loss 0.8249 val_loss 0.5823 | val_official 0.4881 *best* | Normal=0.4431 Rain=0.5194 Snow=0.4720 Fallen=0.5181 | fp/img 0.39 fn/img 3.56 | 301s
+2026-10-24 08:40:22 | epoch 4 step 0/400 loss 0.6200
+2026-10-24 08:40:54 | epoch 4 step 50/400 loss 0.6933
+2026-10-24 08:41:26 | epoch 4 step 100/400 loss 0.6928
+2026-10-24 08:41:59 | epoch 4 step 150/400 loss 0.4672
+2026-10-24 08:42:31 | epoch 4 step 200/400 loss 0.8788
+2026-10-24 08:43:03 | epoch 4 step 250/400 loss 0.7100
+2026-10-24 08:43:35 | epoch 4 step 300/400 loss 1.0810
+2026-10-24 08:44:07 | epoch 4 step 350/400 loss 0.7234
+2026-10-24 08:45:22 | epoch 4 | train_loss 0.7438 val_loss 0.5314 | val_official 0.5124 *best* | Normal=0.4698 Rain=0.5360 Snow=0.5053 Fallen=0.5386 | fp/img 0.43 fn/img 2.90 | 300s
+2026-10-24 08:45:24 | epoch 5 step 0/400 loss 0.6909
+2026-10-24 08:45:56 | epoch 5 step 50/400 loss 0.6979
+2026-10-24 08:46:28 | epoch 5 step 100/400 loss 0.6428
+2026-10-24 08:47:00 | epoch 5 step 150/400 loss 0.7632
+2026-10-24 08:47:32 | epoch 5 step 200/400 loss 0.7280
+2026-10-24 08:48:05 | epoch 5 step 250/400 loss 0.5497
+2026-10-24 08:48:37 | epoch 5 step 300/400 loss 0.6794
+2026-10-24 08:49:10 | epoch 5 step 350/400 loss 0.5881
+2026-10-24 08:50:24 | epoch 5 | train_loss 0.6851 val_loss 0.5001 | val_official 0.5252 *best* | Normal=0.4793 Rain=0.5466 Snow=0.5209 Fallen=0.5540 | fp/img 0.52 fn/img 2.16 | 300s
+2026-10-24 08:50:26 | epoch 6 step 0/400 loss 0.6987
+2026-10-24 08:50:58 | epoch 6 step 50/400 loss 0.7031
+2026-10-24 08:51:31 | epoch 6 step 100/400 loss 0.5880
+2026-10-24 08:52:03 | epoch 6 step 150/400 loss 0.5082
+2026-10-24 08:52:36 | epoch 6 step 200/400 loss 0.6309
+2026-10-24 08:53:08 | epoch 6 step 250/400 loss 0.6824
+2026-10-24 08:53:41 | epoch 6 step 300/400 loss 0.8475
+2026-10-24 08:54:13 | epoch 6 step 350/400 loss 0.6663
+2026-10-24 08:55:27 | epoch 6 | train_loss 0.6371 val_loss 0.4727 | val_official 0.5449 *best* | Normal=0.5054 Rain=0.5643 Snow=0.5391 Fallen=0.5707 | fp/img 0.51 fn/img 2.07 | 301s
+2026-10-24 08:55:29 | epoch 7 step 0/400 loss 0.5247
+2026-10-24 08:56:01 | epoch 7 step 50/400 loss 0.7264
+2026-10-24 08:56:33 | epoch 7 step 100/400 loss 0.5252
+2026-10-24 08:57:05 | epoch 7 step 150/400 loss 0.5427
+2026-10-24 08:57:37 | epoch 7 step 200/400 loss 0.5670
+2026-10-24 08:58:09 | epoch 7 step 250/400 loss 0.4650
+2026-10-24 08:58:41 | epoch 7 step 300/400 loss 0.5760
+2026-10-24 08:59:13 | epoch 7 step 350/400 loss 0.6733
+2026-10-24 09:00:28 | epoch 7 | train_loss 0.5997 val_loss 0.4528 | val_official 0.5593 *best* | Normal=0.5239 Rain=0.5811 Snow=0.5510 Fallen=0.5814 | fp/img 0.49 fn/img 2.02 | 299s
+2026-10-24 09:00:30 | epoch 8 step 0/400 loss 0.4460
+2026-10-24 09:01:02 | epoch 8 step 50/400 loss 0.6175
+2026-10-24 09:01:34 | epoch 8 step 100/400 loss 0.5436
+2026-10-24 09:02:06 | epoch 8 step 150/400 loss 0.7126
+2026-10-24 09:02:39 | epoch 8 step 200/400 loss 0.5839
+2026-10-24 09:03:11 | epoch 8 step 250/400 loss 0.5275
+2026-10-24 09:03:44 | epoch 8 step 300/400 loss 0.5106
+2026-10-24 09:04:16 | epoch 8 step 350/400 loss 0.5689
+2026-10-24 09:05:30 | epoch 8 | train_loss 0.5763 val_loss 0.4402 | val_official 0.5698 *best* | Normal=0.5353 Rain=0.5899 Snow=0.5634 Fallen=0.5904 | fp/img 0.46 fn/img 1.91 | 301s
+2026-10-24 09:05:32 | epoch 9 step 0/400 loss 0.7129
+2026-10-24 09:06:04 | epoch 9 step 50/400 loss 0.6543
+2026-10-24 09:06:36 | epoch 9 step 100/400 loss 0.4807
+2026-10-24 09:07:08 | epoch 9 step 150/400 loss 0.4385
+2026-10-24 09:07:40 | epoch 9 step 200/400 loss 0.4630
+2026-10-24 09:08:13 | epoch 9 step 250/400 loss 0.6324
+2026-10-24 09:08:45 | epoch 9 step 300/400 loss 0.5765
+2026-10-24 09:09:17 | epoch 9 step 350/400 loss 0.4864
+2026-10-24 09:10:32 | epoch 9 | train_loss 0.5454 val_loss 0.4277 | val_official 0.5775 *best* | Normal=0.5442 Rain=0.5947 Snow=0.5725 Fallen=0.5986 | fp/img 0.46 fn/img 1.86 | 300s
+2026-10-24 09:10:34 | epoch 10 step 0/400 loss 0.6406
+2026-10-24 09:11:06 | epoch 10 step 50/400 loss 0.4366
+2026-10-24 09:11:39 | epoch 10 step 100/400 loss 0.5034
+2026-10-24 09:12:11 | epoch 10 step 150/400 loss 0.3869
+2026-10-24 09:12:43 | epoch 10 step 200/400 loss 0.6430
+2026-10-24 09:13:16 | epoch 10 step 250/400 loss 0.4585
+2026-10-24 09:13:48 | epoch 10 step 300/400 loss 0.6080
+2026-10-24 09:14:20 | epoch 10 step 350/400 loss 0.3818
+2026-10-24 09:15:34 | epoch 10 | train_loss 0.5188 val_loss 0.4156 | val_official 0.5834 *best* | Normal=0.5530 Rain=0.6014 Snow=0.5742 Fallen=0.6052 | fp/img 0.46 fn/img 1.82 | 300s
+2026-10-24 09:15:36 | epoch 11 step 0/400 loss 0.4349
+2026-10-24 09:16:08 | epoch 11 step 50/400 loss 0.4576
+2026-10-24 09:16:40 | epoch 11 step 100/400 loss 0.5964
+2026-10-24 09:17:12 | epoch 11 step 150/400 loss 0.5179
+2026-10-24 09:17:45 | epoch 11 step 200/400 loss 0.4877
+2026-10-24 09:18:17 | epoch 11 step 250/400 loss 0.5737
+2026-10-24 09:18:49 | epoch 11 step 300/400 loss 0.5550
+2026-10-24 09:19:21 | epoch 11 step 350/400 loss 0.4597
+2026-10-24 09:20:37 | epoch 11 | train_loss 0.5000 val_loss 0.4124 | val_official 0.5894 *best* | Normal=0.5597 Rain=0.6059 Snow=0.5814 Fallen=0.6104 | fp/img 0.44 fn/img 1.74 | 301s
+2026-10-24 09:20:38 | epoch 12 step 0/400 loss 0.5516
+2026-10-24 09:21:10 | epoch 12 step 50/400 loss 0.5092
+2026-10-24 09:21:42 | epoch 12 step 100/400 loss 0.3837
+2026-10-24 09:22:14 | epoch 12 step 150/400 loss 0.3857
+2026-10-24 09:22:46 | epoch 12 step 200/400 loss 0.5384
+2026-10-24 09:23:18 | epoch 12 step 250/400 loss 0.5479
+2026-10-24 09:23:50 | epoch 12 step 300/400 loss 0.4885
+2026-10-24 09:24:22 | epoch 12 step 350/400 loss 0.5026
+2026-10-24 09:25:36 | epoch 12 | train_loss 0.4839 val_loss 0.4086 | val_official 0.5948 *best* | Normal=0.5653 Rain=0.6121 Snow=0.5840 Fallen=0.6178 | fp/img 0.42 fn/img 1.70 | 297s
+2026-10-24 09:25:37 | epoch 13 step 0/400 loss 0.4504
+2026-10-24 09:26:10 | epoch 13 step 50/400 loss 0.3518
+2026-10-24 09:26:41 | epoch 13 step 100/400 loss 0.6274
+2026-10-24 09:27:12 | epoch 13 step 150/400 loss 0.5312
+2026-10-24 09:27:44 | epoch 13 step 200/400 loss 0.3586
+2026-10-24 09:28:15 | epoch 13 step 250/400 loss 0.4327
+2026-10-24 09:28:46 | epoch 13 step 300/400 loss 0.6699
+2026-10-24 09:29:17 | epoch 13 step 350/400 loss 0.6079
+2026-10-24 09:30:26 | epoch 13 | train_loss 0.4641 val_loss 0.4071 | val_official 0.5989 *best* | Normal=0.5684 Rain=0.6173 Snow=0.5869 Fallen=0.6229 | fp/img 0.41 fn/img 1.59 | 289s
+2026-10-24 09:30:27 | epoch 14 step 0/400 loss 0.4478
+2026-10-24 09:30:58 | epoch 14 step 50/400 loss 0.4820
+2026-10-24 09:31:28 | epoch 14 step 100/400 loss 0.5694
+2026-10-24 09:31:58 | epoch 14 step 150/400 loss 0.4961
+2026-10-24 09:32:28 | epoch 14 step 200/400 loss 0.4173
+2026-10-24 09:32:57 | epoch 14 step 250/400 loss 0.4124
+2026-10-24 09:33:27 | epoch 14 step 300/400 loss 0.4397
+2026-10-24 09:33:57 | epoch 14 step 350/400 loss 0.4321
+2026-10-24 09:35:08 | epoch 14 | train_loss 0.4503 val_loss 0.4016 | val_official 0.6016 *best* | Normal=0.5720 Rain=0.6187 Snow=0.5899 Fallen=0.6260 | fp/img 0.43 fn/img 1.49 | 280s
+2026-10-24 09:35:09 | epoch 15 step 0/400 loss 0.3999
+2026-10-24 09:35:39 | epoch 15 step 50/400 loss 0.3585
+2026-10-24 09:36:09 | epoch 15 step 100/400 loss 0.4294
+2026-10-24 09:36:39 | epoch 15 step 150/400 loss 0.6244
+2026-10-24 09:37:09 | epoch 15 step 200/400 loss 0.5583
+2026-10-24 09:37:39 | epoch 15 step 250/400 loss 0.4044
+2026-10-24 09:38:09 | epoch 15 step 300/400 loss 0.4252
+2026-10-24 09:38:40 | epoch 15 step 350/400 loss 0.3899
+2026-10-24 09:39:49 | epoch 15 | train_loss 0.4374 val_loss 0.3988 | val_official 0.6055 *best* | Normal=0.5765 Rain=0.6207 Snow=0.5925 Fallen=0.6323 | fp/img 0.45 fn/img 1.47 | 280s
+2026-10-24 09:39:51 | epoch 16 step 0/400 loss 0.4996
+2026-10-24 09:40:21 | epoch 16 step 50/400 loss 0.5570
+2026-10-24 09:40:51 | epoch 16 step 100/400 loss 0.3728
+2026-10-24 09:41:21 | epoch 16 step 150/400 loss 0.3428
+2026-10-24 09:41:51 | epoch 16 step 200/400 loss 0.4664
+2026-10-24 09:42:21 | epoch 16 step 250/400 loss 0.3908
+2026-10-24 09:42:51 | epoch 16 step 300/400 loss 0.3645
+2026-10-24 09:43:21 | epoch 16 step 350/400 loss 0.3411
+2026-10-24 09:44:31 | epoch 16 | train_loss 0.4278 val_loss 0.3958 | val_official 0.6103 *best* | Normal=0.5803 Rain=0.6262 Snow=0.5956 Fallen=0.6390 | fp/img 0.42 fn/img 1.44 | 281s
+2026-10-24 09:44:33 | epoch 17 step 0/400 loss 0.3409
+2026-10-24 09:45:03 | epoch 17 step 50/400 loss 0.4454
+2026-10-24 09:45:33 | epoch 17 step 100/400 loss 0.5497
+2026-10-24 09:46:03 | epoch 17 step 150/400 loss 0.4023
+2026-10-24 09:46:33 | epoch 17 step 200/400 loss 0.3335
+2026-10-24 09:47:03 | epoch 17 step 250/400 loss 0.3307
+2026-10-24 09:47:33 | epoch 17 step 300/400 loss 0.4398
+2026-10-24 09:48:03 | epoch 17 step 350/400 loss 0.3707
+2026-10-24 09:49:13 | epoch 17 | train_loss 0.4155 val_loss 0.3908 | val_official 0.6138 *best* | Normal=0.5851 Rain=0.6289 Snow=0.5991 Fallen=0.6420 | fp/img 0.42 fn/img 1.44 | 280s
+2026-10-24 09:49:14 | epoch 18 step 0/400 loss 0.3057
+2026-10-24 09:49:44 | epoch 18 step 50/400 loss 0.3497
+2026-10-24 09:50:14 | epoch 18 step 100/400 loss 0.3064
+2026-10-24 09:50:44 | epoch 18 step 150/400 loss 0.3266
+2026-10-24 09:51:14 | epoch 18 step 200/400 loss 0.3065
+2026-10-24 09:51:45 | epoch 18 step 250/400 loss 0.3574
+2026-10-24 09:52:15 | epoch 18 step 300/400 loss 0.3798
+2026-10-24 09:52:45 | epoch 18 step 350/400 loss 0.4292
+2026-10-24 09:53:55 | epoch 18 | train_loss 0.4059 val_loss 0.3879 | val_official 0.6163 *best* | Normal=0.5888 Rain=0.6328 Snow=0.6004 Fallen=0.6433 | fp/img 0.42 fn/img 1.42 | 281s
+2026-10-24 09:53:56 | epoch 19 step 0/400 loss 0.3632
+2026-10-24 09:54:26 | epoch 19 step 50/400 loss 0.3462
+2026-10-24 09:54:56 | epoch 19 step 100/400 loss 0.5019
+2026-10-24 09:55:26 | epoch 19 step 150/400 loss 0.4568
+2026-10-24 09:55:56 | epoch 19 step 200/400 loss 0.3704
+2026-10-24 09:56:26 | epoch 19 step 250/400 loss 0.3946
+2026-10-24 09:56:56 | epoch 19 step 300/400 loss 0.3776
+2026-10-24 09:57:26 | epoch 19 step 350/400 loss 0.4437
+2026-10-24 09:58:36 | epoch 19 | train_loss 0.4000 val_loss 0.3868 | val_official 0.6196 *best* | Normal=0.5917 Rain=0.6353 Snow=0.6046 Fallen=0.6467 | fp/img 0.41 fn/img 1.42 | 280s
+2026-10-24 09:58:38 | epoch 20 step 0/400 loss 0.3407
+2026-10-24 09:59:08 | epoch 20 step 50/400 loss 0.4442
+2026-10-24 09:59:38 | epoch 20 step 100/400 loss 0.4285
+2026-10-24 10:00:08 | epoch 20 step 150/400 loss 0.3583
+2026-10-24 10:00:38 | epoch 20 step 200/400 loss 0.3831
+2026-10-24 10:01:09 | epoch 20 step 250/400 loss 0.3554
+2026-10-24 10:01:39 | epoch 20 step 300/400 loss 0.3959
+2026-10-24 10:02:09 | epoch 20 step 350/400 loss 0.3763
+2026-10-24 10:03:18 | epoch 20 | train_loss 0.3967 val_loss 0.3843 | val_official 0.6231 *best* | Normal=0.5949 Rain=0.6384 Snow=0.6088 Fallen=0.6501 | fp/img 0.38 fn/img 1.40 | 281s
+2026-10-24 10:03:20 | epoch 21 step 0/400 loss 0.3298
+2026-10-24 10:03:50 | epoch 21 step 50/400 loss 0.5114
+2026-10-24 10:04:20 | epoch 21 step 100/400 loss 0.2470
+2026-10-24 10:04:50 | epoch 21 step 150/400 loss 0.4155
+2026-10-24 10:05:20 | epoch 21 step 200/400 loss 0.3787
+2026-10-24 10:05:50 | epoch 21 step 250/400 loss 0.2919
+2026-10-24 10:06:20 | epoch 21 step 300/400 loss 0.4422
+2026-10-24 10:06:50 | epoch 21 step 350/400 loss 0.3338
+2026-10-24 10:08:00 | epoch 21 | train_loss 0.3873 val_loss 0.3848 | val_official 0.6252 *best* | Normal=0.5975 Rain=0.6401 Snow=0.6115 Fallen=0.6518 | fp/img 0.37 fn/img 1.40 | 280s
+2026-10-24 10:08:01 | epoch 22 step 0/400 loss 0.3689
+2026-10-24 10:08:31 | epoch 22 step 50/400 loss 0.3525
+2026-10-24 10:09:01 | epoch 22 step 100/400 loss 0.3572
+2026-10-24 10:09:31 | epoch 22 step 150/400 loss 0.3748
+2026-10-24 10:10:01 | epoch 22 step 200/400 loss 0.4369
+2026-10-24 10:10:31 | epoch 22 step 250/400 loss 0.4550
+2026-10-24 10:11:01 | epoch 22 step 300/400 loss 0.2375
+2026-10-24 10:11:31 | epoch 22 step 350/400 loss 0.3201
+2026-10-24 10:12:41 | epoch 22 | train_loss 0.3823 val_loss 0.3835 | val_official 0.6266 *best* | Normal=0.5999 Rain=0.6414 Snow=0.6127 Fallen=0.6525 | fp/img 0.38 fn/img 1.39 | 280s
+2026-10-24 10:12:43 | epoch 23 step 0/400 loss 0.4519
+2026-10-24 10:13:13 | epoch 23 step 50/400 loss 0.4178
+2026-10-24 10:13:43 | epoch 23 step 100/400 loss 0.4182
+2026-10-24 10:14:13 | epoch 23 step 150/400 loss 0.3853
+2026-10-24 10:14:44 | epoch 23 step 200/400 loss 0.4725
+2026-10-24 10:15:14 | epoch 23 step 250/400 loss 0.3288
+2026-10-24 10:15:44 | epoch 23 step 300/400 loss 0.2638
+2026-10-24 10:16:14 | epoch 23 step 350/400 loss 0.3413
+2026-10-24 10:17:24 | epoch 23 | train_loss 0.3779 val_loss 0.3809 | val_official 0.6283 *best* | Normal=0.6020 Rain=0.6430 Snow=0.6147 Fallen=0.6536 | fp/img 0.37 fn/img 1.38 | 281s
+2026-10-24 10:17:25 | epoch 24 step 0/400 loss 0.3280
+2026-10-24 10:17:56 | epoch 24 step 50/400 loss 0.4752
+2026-10-24 10:18:26 | epoch 24 step 100/400 loss 0.3102
+2026-10-24 10:18:56 | epoch 24 step 150/400 loss 0.3336
+2026-10-24 10:19:26 | epoch 24 step 200/400 loss 0.3661
+2026-10-24 10:19:56 | epoch 24 step 250/400 loss 0.5260
+2026-10-24 10:20:26 | epoch 24 step 300/400 loss 0.3053
+2026-10-24 10:20:56 | epoch 24 step 350/400 loss 0.3789
+2026-10-24 10:22:04 | epoch 24 | train_loss 0.3746 val_loss 0.3807 | val_official 0.6289 *best* | Normal=0.6026 Rain=0.6438 Snow=0.6154 Fallen=0.6538 | fp/img 0.38 fn/img 1.36 | 279s
+2026-10-24 10:22:06 | epoch 25 step 0/400 loss 0.3783
+2026-10-24 10:22:36 | epoch 25 step 50/400 loss 0.2927
+2026-10-24 10:23:06 | epoch 25 step 100/400 loss 0.3834
+2026-10-24 10:23:36 | epoch 25 step 150/400 loss 0.3497
+2026-10-24 10:24:06 | epoch 25 step 200/400 loss 0.3907
+2026-10-24 10:24:36 | epoch 25 step 250/400 loss 0.4177
+2026-10-24 10:25:06 | epoch 25 step 300/400 loss 0.4178
+2026-10-24 10:25:37 | epoch 25 step 350/400 loss 0.3249
+2026-10-24 10:26:46 | epoch 25 | train_loss 0.3692 val_loss 0.3810 | val_official 0.6296 *best* | Normal=0.6035 Rain=0.6448 Snow=0.6152 Fallen=0.6548 | fp/img 0.38 fn/img 1.36 | 280s
+2026-10-24 10:26:48 | epoch 26 step 0/400 loss 0.2788
+2026-10-24 10:27:18 | epoch 26 step 50/400 loss 0.4614
+2026-10-24 10:27:48 | epoch 26 step 100/400 loss 0.2245
+2026-10-24 10:28:18 | epoch 26 step 150/400 loss 0.4857
+2026-10-24 10:28:48 | epoch 26 step 200/400 loss 0.3858
+2026-10-24 10:29:18 | epoch 26 step 250/400 loss 0.3075
+2026-10-24 10:29:48 | epoch 26 step 300/400 loss 0.4391
+2026-10-24 10:30:18 | epoch 26 step 350/400 loss 0.3910
+2026-10-24 10:31:27 | epoch 26 | train_loss 0.3704 val_loss 0.3822 | val_official 0.6300 *best* | Normal=0.6045 Rain=0.6444 Snow=0.6156 Fallen=0.6555 | fp/img 0.38 fn/img 1.35 | 280s
+2026-10-24 10:31:29 | epoch 27 step 0/400 loss 0.2981
+2026-10-24 10:31:59 | epoch 27 step 50/400 loss 0.3996
+2026-10-24 10:32:29 | epoch 27 step 100/400 loss 0.2849
+2026-10-24 10:32:58 | epoch 27 step 150/400 loss 0.4193
+2026-10-24 10:33:28 | epoch 27 step 200/400 loss 0.3187
+2026-10-24 10:33:58 | epoch 27 step 250/400 loss 0.3768
+2026-10-24 10:34:28 | epoch 27 step 300/400 loss 0.3477
+2026-10-24 10:34:58 | epoch 27 step 350/400 loss 0.3311
+2026-10-24 10:36:07 | epoch 27 | train_loss 0.3668 val_loss 0.3830 | val_official 0.6310 *best* | Normal=0.6052 Rain=0.6464 Snow=0.6158 Fallen=0.6565 | fp/img 0.38 fn/img 1.34 | 278s
+2026-10-24 10:36:08 | epoch 28 step 0/400 loss 0.3811
+2026-10-24 10:36:39 | epoch 28 step 50/400 loss 0.3432
+2026-10-24 10:37:09 | epoch 28 step 100/400 loss 0.4173
+2026-10-24 10:37:39 | epoch 28 step 150/400 loss 0.2398
+2026-10-24 10:38:09 | epoch 28 step 200/400 loss 0.3892
+2026-10-24 10:38:39 | epoch 28 step 250/400 loss 0.3244
+2026-10-24 10:39:08 | epoch 28 step 300/400 loss 0.4151
+2026-10-24 10:39:38 | epoch 28 step 350/400 loss 0.3873
+2026-10-24 10:40:47 | epoch 28 | train_loss 0.3656 val_loss 0.3836 | val_official 0.6318 *best* | Normal=0.6069 Rain=0.6471 Snow=0.6167 Fallen=0.6563 | fp/img 0.37 fn/img 1.34 | 279s
+2026-10-24 10:40:48 | epoch 29 step 0/400 loss 0.5187
+2026-10-24 10:41:18 | epoch 29 step 50/400 loss 0.3772
+2026-10-24 10:41:48 | epoch 29 step 100/400 loss 0.4715
+2026-10-24 10:42:18 | epoch 29 step 150/400 loss 0.3619
+2026-10-24 10:42:48 | epoch 29 step 200/400 loss 0.5000
+2026-10-24 10:43:18 | epoch 29 step 250/400 loss 0.2820
+2026-10-24 10:43:48 | epoch 29 step 300/400 loss 0.3515
+2026-10-24 10:44:18 | epoch 29 step 350/400 loss 0.3292
+2026-10-24 10:45:27 | epoch 29 | train_loss 0.3667 val_loss 0.3832 | val_official 0.6321 *best* | Normal=0.6072 Rain=0.6473 Snow=0.6170 Fallen=0.6567 | fp/img 0.38 fn/img 1.34 | 279s
+2026-10-24 10:45:28 | epoch 30 step 0/400 loss 0.4355
+2026-10-24 10:45:59 | epoch 30 step 50/400 loss 0.3204
+2026-10-24 10:46:29 | epoch 30 step 100/400 loss 0.3168
+2026-10-24 10:46:59 | epoch 30 step 150/400 loss 0.3864
+2026-10-24 10:47:28 | epoch 30 step 200/400 loss 0.4177
+2026-10-24 10:47:58 | epoch 30 step 250/400 loss 0.3994
+2026-10-24 10:48:28 | epoch 30 step 300/400 loss 0.4531
+2026-10-24 10:48:58 | epoch 30 step 350/400 loss 0.4548
+2026-10-24 10:50:08 | epoch 30 | train_loss 0.3624 val_loss 0.3828 | val_official 0.6321 *best* | Normal=0.6070 Rain=0.6475 Snow=0.6170 Fallen=0.6570 | fp/img 0.38 fn/img 1.33 | 279s
+2026-10-24 10:52:21 | best epoch 30 | val_official 0.6321 | dataset mIoU 0.6820 | fp/img 0.38 fn/img 1.33 | sparse 0.8939
+2026-10-24 10:52:21 | per-class IoU: 0:sky/bg=0.874  1:tree-A=0.781  2:road=0.788  3:ground-misc=0.578  4:house-A=0.657  5:tree-B=0.507  6:hedge=0.709  7:conifer=0.565  8:driveway=0.474  9:house-B=0.550  10:house-C=0.576  11:tree-C=0.664  12:fence=0.482  13:car=0.642  14:tree-D=0.654  15:roof-D=0.612

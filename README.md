@@ -129,7 +129,7 @@ dev/                    # design documents, experiment logs, reports (Chinese) a
 report/                 # LaTeX report (English)
 ```
 
-`datasets/`, `outputs/`, `submissions/`, `assets/` and `build/` are local and not tracked.
+Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9) and `outputs/lab/` (lab A5000, v9) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` files sit at the repo root (see `outputs/lab/README.md`). `datasets/` and `build/` are local only.
 
 ## Usage
 

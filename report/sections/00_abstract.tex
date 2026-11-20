@@ -9,5 +9,5 @@ Further gains that were confirmed on both local validation and the public leader
 A DPT decoder on a self-supervised DINOv3 ViT-L encoder exceeds this ensemble on every fold as a single model; DINOv3 ConvNeXt weights improved on supervised ones only with a reduced encoder learning rate.
 Fine-tuning the ViT-L model on inputs upscaled by $1.5\times$ raises its score on every fold by 0.021--0.025 (five-fold mean 0.7367 to 0.7600).
 Our final submission averages the five fine-tuned models with five DINOv3 ConvNeXt-Small U-Nets, with weights and presence thresholds fitted on out-of-fold predictions, and reaches a leakage-free five-fold score of 0.7651 (fold 0 of the ResNet-34 baseline: 0.5542) and 0.73153 on the public leaderboard (baseline: 0.51930), without using test images.
-For the unseen weather, calibrated synthetic fog and dust, Fourier domain adaptation, and pseudo-labels improved a synthetic validation set but not measurably the public score. \todo{private score}
+For the unseen weather, calibrated synthetic fog and dust, Fourier domain adaptation, and pseudo-labels improved a synthetic validation set but not measurably the public score.
 \end{abstract}
