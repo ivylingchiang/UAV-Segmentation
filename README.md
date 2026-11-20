@@ -13,7 +13,7 @@ Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentatio
 | S24            | Best without a foundation-model encoder: EfficientNet-B4, SegFormer-B2, ConvNeXt-T, ConvNeXt-S (x 5 folds each) | 0.7227                      | 0.6840     |
 | S1             | Baseline: U-Net + ResNet34, fold 0                                                                              | 0.5542 (fold 0)             | 0.5193     |
 
-Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English); the final report is in [`report/`](report/) (LaTeX, English).
+Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes the final system; the complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
 
 ## Best model
 
@@ -124,9 +124,12 @@ src/
 kaggle/run_experiment.py  # Kaggle kernel entry: runs one experiment per T4 GPU
 scripts/package_kaggle.py # packages the code as a private Kaggle dataset and builds the kernel
 scripts/lab/run_ens.sh    # lab GPU: out-of-fold tuning, leakage-free evaluation and test prediction of an ensemble
+scripts/package_moodle.py # builds the Moodle submission zip (report.pdf, code/, fig/)
 tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, components of v4-v9)
 dev/                    # design documents, experiment logs, reports (Chinese) and figures
-report/                 # LaTeX report (English)
+report/                 # submitted LaTeX report (English, final system only)
+  archive/full_v1/      # complete report (43 pages, all nine rounds), Chinese translation, review checklist
+moodle_submission/      # the submitted Moodle zip and its file manifest
 ```
 
 Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9) and `outputs/lab/` (lab A5000, v9) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` files sit at the repo root (see `outputs/lab/README.md`). `datasets/` and `build/` are local only.
@@ -159,6 +162,18 @@ python src/analysis/readme_figures.py --out dev/figures/readme
 ```
 
 E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path relative to the lab layout), so E50 ([`configs/v9/e50_dpt_vitl_dinov3.yaml`](configs/v9/e50_dpt_vitl_dinov3.yaml)) must be trained first. Versions 1-8 were trained on Kaggle (2x T4 per session, one experiment per GPU) via `scripts/package_kaggle.py` and `kaggle/run_experiment.py`. The DINOv3 models of version 9 were trained on one RTX A5000 (24 GB); the procedure is in [`dev/e09_lab_a5000.md`](dev/e09_lab_a5000.md). The DINOv3 weights need `timm>=1.0.20`.
+
+## Report and submission
+
+| Item | Location | Content |
+| --- | --- | --- |
+| Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only: dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
+| Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside, git tag `report-full-v1`) | The complete 43-page report: all nine rounds, 34 submissions, every ablation, including the approaches that were not adopted |
+| Chinese translation | [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) | Traditional Chinese translation of the full report, numbered like its PDF (for proofreading) |
+| Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved |
+| Moodle submission | [`moodle_submission/`](moodle_submission/) | The submitted `N26150728_江佩霖_HW2.zip` and `MANIFEST.tsv` (path, size and SHA-256 of every file in it) |
+
+The submission zip is built with `python scripts/package_moodle.py --record` after `make -C report`. It contains `report.pdf`, `code/` (the code, configs, tests and scripts; `code/docs/report_full.pdf` and the development notes `code/docs/dev/`) and `fig/` (logs, metrics and figures of every run, `submissions/log.csv`, and the Kaggle screenshots). Checkpoints, OOF arrays and the per-fold prediction grids are left out (`--with-predictions` adds the grids).
 
 ## Notes
 

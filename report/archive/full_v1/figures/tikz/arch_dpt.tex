@@ -1,0 +1,50 @@
+% DPT decoder on a DINOv3 ViT-L/16 encoder (final model)
+\begin{tikzpicture}[arch]
+  \def\ya{0} \def\yb{-1.1} \def\yc{-2.2} \def\yd{-3.3}
+  % input and patch embedding
+  \node[io,  minimum width=2.0cm, minimum height=8mm] (in) at (1.0, \ya) {Input\\$3\times800\times608$};
+  \node[vit, minimum width=2.1cm, minimum height=8mm] (pe) at (3.4, \ya) {Patch embedding\\$16\times16$, 1024-d};
+  \node[note, anchor=north, align=left] at (2.2, -0.75) {%
+    $50\times38$ patch tokens\\+ class token and 4 register tokens\\[3pt]
+    Training: $512\times512$ crops (1024 tokens)\\
+    Inference: full image (1900 tokens)\\[3pt]
+    Encoder learning rate $\times0.1$,\\bf16 mixed precision};
+  % encoder
+  \node[coltitle] at (5.9, 0.85) {DINOv3 ViT-L/16 encoder (303M)};
+  \foreach \n/\y/\t in {a/\ya/{Blocks 1--5}, b/\yb/{Blocks 6--12}, c/\yc/{Blocks 13--18}, d/\yd/{Blocks 19--24}}
+    \node[vit, minimum width=2.2cm, minimum height=8mm] (g\n) at (5.9, \y) {\t};
+  \node[note, anchor=north] at (5.9, -4.0) {16 heads, rotary position embedding};
+  % reassemble
+  \node[coltitle] at (9.75, 0.85) {Reassemble};
+  \foreach \n/\y/\t in {a/\ya/{256 ch, $\times4$ transposed conv\\stride 4: $200\times152$},
+                        b/\yb/{512 ch, $\times2$ transposed conv\\stride 8: $100\times76$},
+                        c/\yc/{1024 ch, no resampling\\stride 16: $50\times38$},
+                        d/\yd/{1024 ch, stride-2 conv\\stride 32: $25\times19$}}
+    \node[dec, minimum width=3.2cm, minimum height=8mm] (r\n) at (9.75, \y) {\t};
+  \node[note, anchor=north] at (9.75, -4.0) {class-token readout, $1\times1$ conv, resampling,\\$3\times3$ conv to 256 channels};
+  % fusion
+  \node[coltitle] at (12.85, 0.85) {Fusion};
+  \foreach \n/\y/\i in {a/\ya/1, b/\yb/2, c/\yc/3, d/\yd/4}
+    \node[dec, minimum width=1.9cm, minimum height=8mm] (f\n) at (12.85, \y) {Fusion \i\\256 ch, $\times2$ up};
+  \node[note, anchor=north] at (12.85, -4.0) {two residual conv units,\\bilinear $\times2$, $1\times1$ conv};
+  % head
+  \node[coltitle] at (16.05, 0.85) {Head};
+  \node[head, minimum width=2.3cm, minimum height=8mm] (hd)  at (16.05, \ya) {$3\times3$ conv--BN--ReLU\\$1\times1$ conv: 16 logits};
+  \node[op,   minimum width=2.3cm, minimum height=8mm] (up)  at (16.05, \yb) {Bilinear $\times2$};
+  \node[io,   minimum width=2.3cm, minimum height=8mm] (out) at (16.05, \yc) {Logits\\$16\times800\times608$};
+  % arrows
+  \draw[flow] (in) -- (pe);
+  \draw[flow] (pe) -- (ga);
+  \foreach \a/\b in {ga/gb, gb/gc, gc/gd, hd/up, up/out} \draw[flow] (\a) -- (\b);
+  \foreach \n/\k in {a/5, b/12, c/18, d/24} {
+    \draw[flow] (g\n) -- node[note, above] {block \k} (r\n);
+    \draw[flow] (r\n) -- (f\n);
+  }
+  \draw[flow] (fd) -- node[note, right, xshift=1pt] {stride 16} (fc);
+  \draw[flow] (fc) -- node[note, right, xshift=1pt] {stride 8}  (fb);
+  \draw[flow] (fb) -- node[note, right, xshift=1pt] {stride 4}  (fa);
+  \draw[flow] (fa) -- node[note, above] {stride 2} (hd);
+  \begin{scope}[on background layer]
+    \node[draw=cVitL, densely dashed, rounded corners=2pt, inner sep=4pt, fit=(ga)(gd)] {};
+  \end{scope}
+\end{tikzpicture}
