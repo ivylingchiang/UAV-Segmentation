@@ -1,0 +1,72 @@
+validation batch 0/200
+validation batch 25/200
+validation batch 50/200
+validation batch 75/200
+validation batch 100/200
+validation batch 125/200
+validation batch 150/200
+validation batch 175/200
+{
+ "val_official_raw": 0.5541804199071632,
+ "val_official_oracle_presence": 0.6348706270448647,
+ "area_filter_sweep": {
+  "0": 0.5541804199071632,
+  "25": 0.5859754339590814,
+  "50": 0.5936119254564681,
+  "100": 0.6003243931980031,
+  "200": 0.6058237688378258,
+  "400": 0.6066277365719017,
+  "800": 0.6015209267620868,
+  "1600": 0.588862889089523,
+  "3200": 0.5644224828591373
+ },
+ "best_area_threshold": 400,
+ "fp_classes_per_image": 1.28375,
+ "fn_classes_per_image": 0.855,
+ "gt_classes_per_image": 12.29625,
+ "pred_classes_per_image": 12.725,
+ "fp_rate_per_class": {
+  "sky/bg": 0.0,
+  "tree-A": 1.0,
+  "road": 0.3368421052631579,
+  "ground-misc": 1.0,
+  "house-A": 0.5098039215686274,
+  "tree-B": 0.6018518518518519,
+  "hedge": 0.3,
+  "conifer": 0.5451713395638629,
+  "driveway": 0.30973451327433627,
+  "house-B": 0.2391304347826087,
+  "house-C": 0.4554140127388535,
+  "tree-C": 0.45073891625615764,
+  "fence": 0.5675675675675675,
+  "car": 0.12949640287769784,
+  "tree-D": 0.25523012552301255,
+  "roof-D": 0.09932279909706546
+ },
+ "absent_images_per_class": {
+  "sky/bg": 0,
+  "tree-A": 1,
+  "road": 95,
+  "ground-misc": 3,
+  "house-A": 51,
+  "tree-B": 108,
+  "hedge": 30,
+  "conifer": 321,
+  "driveway": 113,
+  "house-B": 276,
+  "house-C": 314,
+  "tree-C": 406,
+  "fence": 185,
+  "car": 139,
+  "tree-D": 478,
+  "roof-D": 443
+ },
+ "per_image_score": {
+  "min": 0.11095557230121329,
+  "p10": 0.3683971963270335,
+  "median": 0.547575095230459,
+  "max": 0.9720463566158623
+ },
+ "score_vs_boundary_pearson": -0.1739817610059331,
+ "error_share_within_super_category": 0.4282419190968804
+}

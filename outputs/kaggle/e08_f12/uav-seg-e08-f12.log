@@ -1,0 +1,575 @@
+[{"stream_name":"stdout","time":19.059185328,"data":"torch 2.11.0+cu128, cuda available: True, devices: 2\n"}
+,{"stream_name":"stdout","time":19.084539494,"data":"GPU 0: Tesla T4\n"}
+,{"stream_name":"stdout","time":19.084586704,"data":"GPU 1: Tesla T4\n"}
+,{"stream_name":"stdout","time":36.821944694,"data":"code: /kaggle/input/datasets/peilinchiang/uav-seg-code\n"}
+,{"stream_name":"stdout","time":36.821989336,"data":"data: /kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset\n"}
+,{"stream_name":"stdout","time":40.928168745,"data":"+ /usr/bin/python3 -m pip install -q segmentation-models-pytorch\u003e=0.3.4\n"}
+,{"stream_name":"stdout","time":45.671690516,"data":"[cache] + /usr/bin/python3 main.py build-cache --config configs/base.yaml --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":89.378325584,"data":"[cache] 2026-10-24 11:25:16 | cache: train_images (4000, 600, 800, 3) written\n"}
+,{"stream_name":"stdout","time":104.758059626,"data":"[cache] 2026-10-24 11:25:31 | cache: train_masks (4000, 600, 800) written\n"}
+,{"stream_name":"stdout","time":118.236768842,"data":"[cache] 2026-10-24 11:25:45 | cache: test_images (1000, 600, 800, 3) written\n"}
+,{"stream_name":"stdout","time":118.36310933,"data":"[gpu0 e08a f1] + /usr/bin/python3 main.py train --config configs/e08a_effb4_lovasz.yaml --fold 1 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":118.363504768,"data":"[gpu1 e08a f2] + /usr/bin/python3 main.py train --config configs/e08a_effb4_lovasz.yaml --fold 2 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":138.883162427,"data":"[gpu0 e08a f1] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":141.33378831,"data":"[gpu1 e08a f2] 2026-10-24 11:26:08 | env: python 3.13.15 | torch 2.11.0+cu128 | smp 0.5.0 | albumentations 2.0.8 | timm 1.0.29 | numpy 2.1.3 | device Tesla T4\n"}
+,{"stream_name":"stdout","time":141.334219141,"data":"[gpu0 e08a f1] 2026-10-24 11:26:08 | env: python 3.13.15 | torch 2.11.0+cu128 | smp 0.5.0 | albumentations 2.0.8 | timm 1.0.29 | numpy 2.1.3 | device Tesla T4\n"}
+,{"stream_name":"stdout","time":141.338221675,"data":"[gpu1 e08a f2] 2026-10-24 11:26:08 | exp=e08a_effb4_lovasz fold=2 device=cuda params=20.2M train=3200 val=800 steps/epoch=400 epochs=30\n"}
+,{"stream_name":"stdout","time":141.338239854,"data":"[gpu0 e08a f1] 2026-10-24 11:26:08 | exp=e08a_effb4_lovasz fold=1 device=cuda params=20.2M train=3200 val=800 steps/epoch=400 epochs=30\n"}
+,{"stream_name":"stdout","time":159.367304756,"data":"[gpu0 e08a f1] 2026-10-24 11:26:26 | epoch 1 step 0/400 loss 3.3360\n"}
+,{"stream_name":"stdout","time":159.370187749,"data":"[gpu1 e08a f2] 2026-10-24 11:26:26 | epoch 1 step 0/400 loss 3.1965\n"}
+,{"stream_name":"stdout","time":186.622885035,"data":"[gpu0 e08a f1] 2026-10-24 11:26:53 | epoch 1 step 50/400 loss 2.9708\n"}
+,{"stream_name":"stdout","time":186.956802944,"data":"[gpu1 e08a f2] 2026-10-24 11:26:53 | epoch 1 step 50/400 loss 2.9760\n"}
+,{"stream_name":"stdout","time":214.433096783,"data":"[gpu0 e08a f1] 2026-10-24 11:27:21 | epoch 1 step 100/400 loss 2.4239\n"}
+,{"stream_name":"stdout","time":215.449127415,"data":"[gpu1 e08a f2] 2026-10-24 11:27:22 | epoch 1 step 100/400 loss 2.3950\n"}
+,{"stream_name":"stdout","time":243.207696784,"data":"[gpu0 e08a f1] 2026-10-24 11:27:49 | epoch 1 step 150/400 loss 2.2554\n"}
+,{"stream_name":"stdout","time":245.610149144,"data":"[gpu1 e08a f2] 2026-10-24 11:27:52 | epoch 1 step 150/400 loss 2.0358\n"}
+,{"stream_name":"stdout","time":271.935920072,"data":"[gpu0 e08a f1] 2026-10-24 11:28:18 | epoch 1 step 200/400 loss 1.7955\n"}
+,{"stream_name":"stdout","time":275.238845132,"data":"[gpu1 e08a f2] 2026-10-24 11:28:22 | epoch 1 step 200/400 loss 1.8276\n"}
+,{"stream_name":"stdout","time":300.585439478,"data":"[gpu0 e08a f1] 2026-10-24 11:28:47 | epoch 1 step 250/400 loss 1.3668\n"}
+,{"stream_name":"stdout","time":304.569698492,"data":"[gpu1 e08a f2] 2026-10-24 11:28:51 | epoch 1 step 250/400 loss 1.5387\n"}
+,{"stream_name":"stdout","time":329.315418526,"data":"[gpu0 e08a f1] 2026-10-24 11:29:16 | epoch 1 step 300/400 loss 1.3710\n"}
+,{"stream_name":"stdout","time":334.270452968,"data":"[gpu1 e08a f2] 2026-10-24 11:29:21 | epoch 1 step 300/400 loss 1.1661\n"}
+,{"stream_name":"stdout","time":358.123563713,"data":"[gpu0 e08a f1] 2026-10-24 11:29:44 | epoch 1 step 350/400 loss 1.2507\n"}
+,{"stream_name":"stdout","time":363.950643754,"data":"[gpu1 e08a f2] 2026-10-24 11:29:50 | epoch 1 step 350/400 loss 1.0446\n"}
+,{"stream_name":"stdout","time":431.712866738,"data":"[gpu0 e08a f1] 2026-10-24 11:30:58 | epoch 1 | train_loss 1.9769 val_loss 0.8018 | val_official 0.4324 *best* | Normal=0.3495 Rain=0.5383 Snow=0.4244 Fallen=0.4175 | fp/img 0.29 fn/img 5.52 | 290s\n"}
+,{"stream_name":"stdout","time":433.41015687,"data":"[gpu0 e08a f1] 2026-10-24 11:31:00 | epoch 2 step 0/400 loss 1.0862\n"}
+,{"stream_name":"stdout","time":439.279327994,"data":"[gpu1 e08a f2] 2026-10-24 11:31:06 | epoch 1 | train_loss 1.9652 val_loss 0.8227 | val_official 0.3962 *best* | Normal=0.3624 Rain=0.4278 Snow=0.3755 Fallen=0.4189 | fp/img 0.26 fn/img 5.73 | 297s\n"}
+,{"stream_name":"stdout","time":440.673332081,"data":"[gpu1 e08a f2] 2026-10-24 11:31:07 | epoch 2 step 0/400 loss 1.0406\n"}
+,{"stream_name":"stdout","time":462.508647931,"data":"[gpu0 e08a f1] 2026-10-24 11:31:29 | epoch 2 step 50/400 loss 1.1781\n"}
+,{"stream_name":"stdout","time":470.524682607,"data":"[gpu1 e08a f2] 2026-10-24 11:31:37 | epoch 2 step 50/400 loss 1.2380\n"}
+,{"stream_name":"stdout","time":491.299919256,"data":"[gpu0 e08a f1] 2026-10-24 11:31:58 | epoch 2 step 100/400 loss 0.8572\n"}
+,{"stream_name":"stdout","time":500.090577401,"data":"[gpu1 e08a f2] 2026-10-24 11:32:06 | epoch 2 step 100/400 loss 0.9911\n"}
+,{"stream_name":"stdout","time":520.045756226,"data":"[gpu0 e08a f1] 2026-10-24 11:32:26 | epoch 2 step 150/400 loss 1.0805\n"}
+,{"stream_name":"stdout","time":529.604404066,"data":"[gpu1 e08a f2] 2026-10-24 11:32:36 | epoch 2 step 150/400 loss 1.1340\n"}
+,{"stream_name":"stdout","time":549.695287635,"data":"[gpu0 e08a f1] 2026-10-24 11:32:56 | epoch 2 step 200/400 loss 0.7631\n"}
+,{"stream_name":"stdout","time":559.806535075,"data":"[gpu1 e08a f2] 2026-10-24 11:33:06 | epoch 2 step 200/400 loss 1.0116\n"}
+,{"stream_name":"stdout","time":578.788429607,"data":"[gpu0 e08a f1] 2026-10-24 11:33:25 | epoch 2 step 250/400 loss 0.8207\n"}
+,{"stream_name":"stdout","time":589.342504397,"data":"[gpu1 e08a f2] 2026-10-24 11:33:36 | epoch 2 step 250/400 loss 1.0207\n"}
+,{"stream_name":"stdout","time":607.481818349,"data":"[gpu0 e08a f1] 2026-10-24 11:33:54 | epoch 2 step 300/400 loss 1.1625\n"}
+,{"stream_name":"stdout","time":618.94811071,"data":"[gpu1 e08a f2] 2026-10-24 11:34:05 | epoch 2 step 300/400 loss 0.8934\n"}
+,{"stream_name":"stdout","time":636.544646471,"data":"[gpu0 e08a f1] 2026-10-24 11:34:23 | epoch 2 step 350/400 loss 0.9459\n"}
+,{"stream_name":"stdout","time":648.520751908,"data":"[gpu1 e08a f2] 2026-10-24 11:34:35 | epoch 2 step 350/400 loss 0.8196\n"}
+,{"stream_name":"stdout","time":703.333533761,"data":"[gpu0 e08a f1] 2026-10-24 11:35:30 | epoch 2 | train_loss 1.0271 val_loss 0.5593 | val_official 0.4763 *best* | Normal=0.3896 Rain=0.5902 Snow=0.4659 Fallen=0.4595 | fp/img 0.29 fn/img 4.25 | 270s\n"}
+,{"stream_name":"stdout","time":704.637113158,"data":"[gpu0 e08a f1] 2026-10-24 11:35:31 | epoch 3 step 0/400 loss 0.9046\n"}
+,{"stream_name":"stdout","time":716.822609317,"data":"[gpu1 e08a f2] 2026-10-24 11:35:43 | epoch 2 | train_loss 1.0121 val_loss 0.5698 | val_official 0.4372 *best* | Normal=0.4037 Rain=0.4673 Snow=0.4166 Fallen=0.4611 | fp/img 0.29 fn/img 4.64 | 276s\n"}
+,{"stream_name":"stdout","time":718.162341787,"data":"[gpu1 e08a f2] 2026-10-24 11:35:44 | epoch 3 step 0/400 loss 0.9306\n"}
+,{"stream_name":"stdout","time":733.807179534,"data":"[gpu0 e08a f1] 2026-10-24 11:36:00 | epoch 3 step 50/400 loss 0.6368\n"}
+,{"stream_name":"stdout","time":747.739706966,"data":"[gpu1 e08a f2] 2026-10-24 11:36:14 | epoch 3 step 50/400 loss 0.8524\n"}
+,{"stream_name":"stdout","time":762.313403571,"data":"[gpu0 e08a f1] 2026-10-24 11:36:29 | epoch 3 step 100/400 loss 0.8342\n"}
+,{"stream_name":"stdout","time":777.167761006,"data":"[gpu1 e08a f2] 2026-10-24 11:36:43 | epoch 3 step 100/400 loss 1.2207\n"}
+,{"stream_name":"stdout","time":790.822667475,"data":"[gpu0 e08a f1] 2026-10-24 11:36:57 | epoch 3 step 150/400 loss 0.7903\n"}
+,{"stream_name":"stdout","time":806.486245726,"data":"[gpu1 e08a f2] 2026-10-24 11:37:13 | epoch 3 step 150/400 loss 0.9558\n"}
+,{"stream_name":"stdout","time":819.318025715,"data":"[gpu0 e08a f1] 2026-10-24 11:37:26 | epoch 3 step 200/400 loss 0.8763\n"}
+,{"stream_name":"stdout","time":835.957939093,"data":"[gpu1 e08a f2] 2026-10-24 11:37:42 | epoch 3 step 200/400 loss 0.7501\n"}
+,{"stream_name":"stdout","time":848.32473912,"data":"[gpu0 e08a f1] 2026-10-24 11:37:55 | epoch 3 step 250/400 loss 0.8953\n"}
+,{"stream_name":"stdout","time":865.561032081,"data":"[gpu1 e08a f2] 2026-10-24 11:38:12 | epoch 3 step 250/400 loss 1.1167\n"}
+,{"stream_name":"stdout","time":876.692862668,"data":"[gpu0 e08a f1] 2026-10-24 11:38:23 | epoch 3 step 300/400 loss 0.7442\n"}
+,{"stream_name":"stdout","time":895.076274428,"data":"[gpu1 e08a f2] 2026-10-24 11:38:41 | epoch 3 step 300/400 loss 0.5933\n"}
+,{"stream_name":"stdout","time":905.949857467,"data":"[gpu0 e08a f1] 2026-10-24 11:38:52 | epoch 3 step 350/400 loss 0.5795\n"}
+,{"stream_name":"stdout","time":924.603686614,"data":"[gpu1 e08a f2] 2026-10-24 11:39:11 | epoch 3 step 350/400 loss 0.6998\n"}
+,{"stream_name":"stdout","time":972.510280937,"data":"[gpu0 e08a f1] 2026-10-24 11:39:59 | epoch 3 | train_loss 0.8545 val_loss 0.4741 | val_official 0.5231 *best* | Normal=0.4429 Rain=0.6235 Snow=0.5071 Fallen=0.5187 | fp/img 0.38 fn/img 2.96 | 268s\n"}
+,{"stream_name":"stdout","time":974.034175238,"data":"[gpu0 e08a f1] 2026-10-24 11:40:00 | epoch 4 step 0/400 loss 0.6982\n"}
+,{"stream_name":"stdout","time":992.439541259,"data":"[gpu1 e08a f2] 2026-10-24 11:40:19 | epoch 3 | train_loss 0.8400 val_loss 0.4858 | val_official 0.4823 *best* | Normal=0.4502 Rain=0.5139 Snow=0.4637 Fallen=0.5014 | fp/img 0.43 fn/img 3.11 | 274s\n"}
+,{"stream_name":"stdout","time":993.765310904,"data":"[gpu1 e08a f2] 2026-10-24 11:40:20 | epoch 4 step 0/400 loss 0.6405\n"}
+,{"stream_name":"stdout","time":1003.098608989,"data":"[gpu0 e08a f1] 2026-10-24 11:40:29 | epoch 4 step 50/400 loss 0.6674\n"}
+,{"stream_name":"stdout","time":1023.549482314,"data":"[gpu1 e08a f2] 2026-10-24 11:40:50 | epoch 4 step 50/400 loss 0.7197\n"}
+,{"stream_name":"stdout","time":1031.998636893,"data":"[gpu0 e08a f1] 2026-10-24 11:40:58 | epoch 4 step 100/400 loss 0.7783\n"}
+,{"stream_name":"stdout","time":1053.47516794,"data":"[gpu1 e08a f2] 2026-10-24 11:41:20 | epoch 4 step 100/400 loss 0.7994\n"}
+,{"stream_name":"stdout","time":1061.190760213,"data":"[gpu0 e08a f1] 2026-10-24 11:41:27 | epoch 4 step 150/400 loss 0.5489\n"}
+,{"stream_name":"stdout","time":1082.930587055,"data":"[gpu1 e08a f2] 2026-10-24 11:41:49 | epoch 4 step 150/400 loss 0.6594\n"}
+,{"stream_name":"stdout","time":1089.650977165,"data":"[gpu0 e08a f1] 2026-10-24 11:41:56 | epoch 4 step 200/400 loss 0.8264\n"}
+,{"stream_name":"stdout","time":1112.496768871,"data":"[gpu1 e08a f2] 2026-10-24 11:42:19 | epoch 4 step 200/400 loss 0.7751\n"}
+,{"stream_name":"stdout","time":1118.44426455,"data":"[gpu0 e08a f1] 2026-10-24 11:42:25 | epoch 4 step 250/400 loss 0.9369\n"}
+,{"stream_name":"stdout","time":1142.135640283,"data":"[gpu1 e08a f2] 2026-10-24 11:42:48 | epoch 4 step 250/400 loss 0.7732\n"}
+,{"stream_name":"stdout","time":1147.033706259,"data":"[gpu0 e08a f1] 2026-10-24 11:42:53 | epoch 4 step 300/400 loss 1.1594\n"}
+,{"stream_name":"stdout","time":1171.542664918,"data":"[gpu1 e08a f2] 2026-10-24 11:43:18 | epoch 4 step 300/400 loss 0.7567\n"}
+,{"stream_name":"stdout","time":1175.787247188,"data":"[gpu0 e08a f1] 2026-10-24 11:43:22 | epoch 4 step 350/400 loss 0.6050\n"}
+,{"stream_name":"stdout","time":1201.381801261,"data":"[gpu1 e08a f2] 2026-10-24 11:43:48 | epoch 4 step 350/400 loss 0.6840\n"}
+,{"stream_name":"stdout","time":1242.974759467,"data":"[gpu0 e08a f1] 2026-10-24 11:44:29 | epoch 4 | train_loss 0.7643 val_loss 0.4371 | val_official 0.5445 *best* | Normal=0.4647 Rain=0.6422 Snow=0.5279 Fallen=0.5431 | fp/img 0.37 fn/img 2.69 | 269s\n"}
+,{"stream_name":"stdout","time":1244.485416478,"data":"[gpu0 e08a f1] 2026-10-24 11:44:31 | epoch 5 step 0/400 loss 0.8417\n"}
+,{"stream_name":"stdout","time":1269.908713589,"data":"[gpu1 e08a f2] 2026-10-24 11:44:56 | epoch 4 | train_loss 0.7584 val_loss 0.4390 | val_official 0.4977 *best* | Normal=0.4631 Rain=0.5297 Snow=0.4777 Fallen=0.5201 | fp/img 0.46 fn/img 2.76 | 276s\n"}
+,{"stream_name":"stdout","time":1271.150946957,"data":"[gpu1 e08a f2] 2026-10-24 11:44:57 | epoch 5 step 0/400 loss 0.5517\n"}
+,{"stream_name":"stdout","time":1273.650895839,"data":"[gpu0 e08a f1] 2026-10-24 11:45:00 | epoch 5 step 50/400 loss 0.6494\n"}
+,{"stream_name":"stdout","time":1300.928089156,"data":"[gpu1 e08a f2] 2026-10-24 11:45:27 | epoch 5 step 50/400 loss 0.7296\n"}
+,{"stream_name":"stdout","time":1302.649249818,"data":"[gpu0 e08a f1] 2026-10-24 11:45:29 | epoch 5 step 100/400 loss 0.5809\n"}
+,{"stream_name":"stdout","time":1330.166590288,"data":"[gpu1 e08a f2] 2026-10-24 11:45:56 | epoch 5 step 100/400 loss 0.7168\n"}
+,{"stream_name":"stdout","time":1331.502251569,"data":"[gpu0 e08a f1] 2026-10-24 11:45:58 | epoch 5 step 150/400 loss 0.6452\n"}
+,{"stream_name":"stdout","time":1359.413597456,"data":"[gpu1 e08a f2] 2026-10-24 11:46:26 | epoch 5 step 150/400 loss 1.3437\n"}
+,{"stream_name":"stdout","time":1360.228604784,"data":"[gpu0 e08a f1] 2026-10-24 11:46:27 | epoch 5 step 200/400 loss 0.8555\n"}
+,{"stream_name":"stdout","time":1388.94090166,"data":"[gpu1 e08a f2] 2026-10-24 11:46:55 | epoch 5 step 200/400 loss 1.0234\n"}
+,{"stream_name":"stdout","time":1389.257616164,"data":"[gpu0 e08a f1] 2026-10-24 11:46:56 | epoch 5 step 250/400 loss 0.4459\n"}
+,{"stream_name":"stdout","time":1418.017673048,"data":"[gpu0 e08a f1] 2026-10-24 11:47:24 | epoch 5 step 300/400 loss 0.9139\n"}
+,{"stream_name":"stdout","time":1418.487702447,"data":"[gpu1 e08a f2] 2026-10-24 11:47:25 | epoch 5 step 250/400 loss 0.7241\n"}
+,{"stream_name":"stdout","time":1446.708834916,"data":"[gpu0 e08a f1] 2026-10-24 11:47:53 | epoch 5 step 350/400 loss 0.6031\n"}
+,{"stream_name":"stdout","time":1447.714923509,"data":"[gpu1 e08a f2] 2026-10-24 11:47:54 | epoch 5 step 300/400 loss 0.5473\n"}
+,{"stream_name":"stdout","time":1477.814486105,"data":"[gpu1 e08a f2] 2026-10-24 11:48:24 | epoch 5 step 350/400 loss 0.6816\n"}
+,{"stream_name":"stdout","time":1513.924293329,"data":"[gpu0 e08a f1] 2026-10-24 11:49:00 | epoch 5 | train_loss 0.7049 val_loss 0.4012 | val_official 0.5521 *best* | Normal=0.4744 Rain=0.6461 Snow=0.5328 Fallen=0.5549 | fp/img 0.51 fn/img 2.02 | 269s\n"}
+,{"stream_name":"stdout","time":1515.468462821,"data":"[gpu0 e08a f1] 2026-10-24 11:49:02 | epoch 6 step 0/400 loss 0.7669\n"}
+,{"stream_name":"stdout","time":1545.049272582,"data":"[gpu0 e08a f1] 2026-10-24 11:49:31 | epoch 6 step 50/400 loss 0.5882\n"}
+,{"stream_name":"stdout","time":1546.820270368,"data":"[gpu1 e08a f2] 2026-10-24 11:49:33 | epoch 5 | train_loss 0.6958 val_loss 0.4047 | val_official 0.5111 *best* | Normal=0.4753 Rain=0.5411 Snow=0.4894 Fallen=0.5385 | fp/img 0.55 fn/img 2.24 | 276s\n"}
+,{"stream_name":"stdout","time":1548.26272505,"data":"[gpu1 e08a f2] 2026-10-24 11:49:35 | epoch 6 step 0/400 loss 0.7359\n"}
+,{"stream_name":"stdout","time":1574.774492872,"data":"[gpu0 e08a f1] 2026-10-24 11:50:01 | epoch 6 step 100/400 loss 0.7158\n"}
+,{"stream_name":"stdout","time":1578.579202958,"data":"[gpu1 e08a f2] 2026-10-24 11:50:05 | epoch 6 step 50/400 loss 0.8087\n"}
+,{"stream_name":"stdout","time":1604.335956112,"data":"[gpu0 e08a f1] 2026-10-24 11:50:31 | epoch 6 step 150/400 loss 0.4929\n"}
+,{"stream_name":"stdout","time":1608.706994636,"data":"[gpu1 e08a f2] 2026-10-24 11:50:35 | epoch 6 step 100/400 loss 0.5174\n"}
+,{"stream_name":"stdout","time":1633.416698016,"data":"[gpu0 e08a f1] 2026-10-24 11:51:00 | epoch 6 step 200/400 loss 0.6232\n"}
+,{"stream_name":"stdout","time":1638.557269111,"data":"[gpu1 e08a f2] 2026-10-24 11:51:05 | epoch 6 step 150/400 loss 0.7040\n"}
+,{"stream_name":"stdout","time":1662.339028972,"data":"[gpu0 e08a f1] 2026-10-24 11:51:29 | epoch 6 step 250/400 loss 0.5795\n"}
+,{"stream_name":"stdout","time":1668.213210017,"data":"[gpu1 e08a f2] 2026-10-24 11:51:34 | epoch 6 step 200/400 loss 0.5885\n"}
+,{"stream_name":"stdout","time":1690.929211114,"data":"[gpu0 e08a f1] 2026-10-24 11:51:57 | epoch 6 step 300/400 loss 0.6467\n"}
+,{"stream_name":"stdout","time":1697.715112332,"data":"[gpu1 e08a f2] 2026-10-24 11:52:04 | epoch 6 step 250/400 loss 0.5578\n"}
+,{"stream_name":"stdout","time":1719.681056898,"data":"[gpu0 e08a f1] 2026-10-24 11:52:26 | epoch 6 step 350/400 loss 0.6787\n"}
+,{"stream_name":"stdout","time":1727.392374222,"data":"[gpu1 e08a f2] 2026-10-24 11:52:34 | epoch 6 step 300/400 loss 0.7772\n"}
+,{"stream_name":"stdout","time":1757.293287847,"data":"[gpu1 e08a f2] 2026-10-24 11:53:04 | epoch 6 step 350/400 loss 0.7052\n"}
+,{"stream_name":"stdout","time":1785.21035586,"data":"[gpu0 e08a f1] 2026-10-24 11:53:31 | epoch 6 | train_loss 0.6613 val_loss 0.3808 | val_official 0.5644 *best* | Normal=0.4883 Rain=0.6542 Snow=0.5443 Fallen=0.5709 | fp/img 0.56 fn/img 1.91 | 270s\n"}
+,{"stream_name":"stdout","time":1786.428811957,"data":"[gpu0 e08a f1] 2026-10-24 11:53:33 | epoch 7 step 0/400 loss 0.4767\n"}
+,{"stream_name":"stdout","time":1816.306574435,"data":"[gpu0 e08a f1] 2026-10-24 11:54:03 | epoch 7 step 50/400 loss 0.5237\n"}
+,{"stream_name":"stdout","time":1825.932312563,"data":"[gpu1 e08a f2] 2026-10-24 11:54:12 | epoch 6 | train_loss 0.6560 val_loss 0.3811 | val_official 0.5312 *best* | Normal=0.4996 Rain=0.5566 Snow=0.5108 Fallen=0.5579 | fp/img 0.52 fn/img 2.15 | 278s\n"}
+,{"stream_name":"stdout","time":1827.254945579,"data":"[gpu1 e08a f2] 2026-10-24 11:54:14 | epoch 7 step 0/400 loss 0.6082\n"}
+,{"stream_name":"stdout","time":1845.516728981,"data":"[gpu0 e08a f1] 2026-10-24 11:54:32 | epoch 7 step 100/400 loss 0.6102\n"}
+,{"stream_name":"stdout","time":1857.330325121,"data":"[gpu1 e08a f2] 2026-10-24 11:54:44 | epoch 7 step 50/400 loss 0.5901\n"}
+,{"stream_name":"stdout","time":1874.50618614,"data":"[gpu0 e08a f1] 2026-10-24 11:55:01 | epoch 7 step 150/400 loss 0.6206\n"}
+,{"stream_name":"stdout","time":1886.819636026,"data":"[gpu1 e08a f2] 2026-10-24 11:55:13 | epoch 7 step 100/400 loss 0.4320\n"}
+,{"stream_name":"stdout","time":1903.300043858,"data":"[gpu0 e08a f1] 2026-10-24 11:55:30 | epoch 7 step 200/400 loss 0.6508\n"}
+,{"stream_name":"stdout","time":1916.510753292,"data":"[gpu1 e08a f2] 2026-10-24 11:55:43 | epoch 7 step 150/400 loss 0.5690\n"}
+,{"stream_name":"stdout","time":1932.176109421,"data":"[gpu0 e08a f1] 2026-10-24 11:55:58 | epoch 7 step 250/400 loss 0.6676\n"}
+,{"stream_name":"stdout","time":1946.08048321,"data":"[gpu1 e08a f2] 2026-10-24 11:56:12 | epoch 7 step 200/400 loss 0.5884\n"}
+,{"stream_name":"stdout","time":1961.411226342,"data":"[gpu0 e08a f1] 2026-10-24 11:56:28 | epoch 7 step 300/400 loss 0.5429\n"}
+,{"stream_name":"stdout","time":1975.822606277,"data":"[gpu1 e08a f2] 2026-10-24 11:56:42 | epoch 7 step 250/400 loss 0.8581\n"}
+,{"stream_name":"stdout","time":1990.475875855,"data":"[gpu0 e08a f1] 2026-10-24 11:56:57 | epoch 7 step 350/400 loss 0.8225\n"}
+,{"stream_name":"stdout","time":2005.355054152,"data":"[gpu1 e08a f2] 2026-10-24 11:57:12 | epoch 7 step 300/400 loss 0.6595\n"}
+,{"stream_name":"stdout","time":2035.491107903,"data":"[gpu1 e08a f2] 2026-10-24 11:57:42 | epoch 7 step 350/400 loss 0.7389\n"}
+,{"stream_name":"stdout","time":2056.571373088,"data":"[gpu0 e08a f1] 2026-10-24 11:58:03 | epoch 7 | train_loss 0.6243 val_loss 0.3596 | val_official 0.5810 *best* | Normal=0.5074 Rain=0.6642 Snow=0.5625 Fallen=0.5900 | fp/img 0.50 fn/img 1.79 | 270s\n"}
+,{"stream_name":"stdout","time":2057.918973595,"data":"[gpu0 e08a f1] 2026-10-24 11:58:04 | epoch 8 step 0/400 loss 0.6641\n"}
+,{"stream_name":"stdout","time":2087.065839182,"data":"[gpu0 e08a f1] 2026-10-24 11:58:33 | epoch 8 step 50/400 loss 0.5506\n"}
+,{"stream_name":"stdout","time":2103.640898603,"data":"[gpu1 e08a f2] 2026-10-24 11:58:50 | epoch 7 | train_loss 0.6120 val_loss 0.3621 | val_official 0.5458 *best* | Normal=0.5152 Rain=0.5739 Snow=0.5242 Fallen=0.5700 | fp/img 0.49 fn/img 2.02 | 276s\n"}
+,{"stream_name":"stdout","time":2104.943993056,"data":"[gpu1 e08a f2] 2026-10-24 11:58:51 | epoch 8 step 0/400 loss 0.5741\n"}
+,{"stream_name":"stdout","time":2116.079491638,"data":"[gpu0 e08a f1] 2026-10-24 11:59:02 | epoch 8 step 100/400 loss 0.5348\n"}
+,{"stream_name":"stdout","time":2134.757432551,"data":"[gpu1 e08a f2] 2026-10-24 11:59:21 | epoch 8 step 50/400 loss 0.7055\n"}
+,{"stream_name":"stdout","time":2144.726019242,"data":"[gpu0 e08a f1] 2026-10-24 11:59:31 | epoch 8 step 150/400 loss 0.6952\n"}
+,{"stream_name":"stdout","time":2163.978828289,"data":"[gpu1 e08a f2] 2026-10-24 11:59:50 | epoch 8 step 100/400 loss 0.5769\n"}
+,{"stream_name":"stdout","time":2173.430882828,"data":"[gpu0 e08a f1] 2026-10-24 12:00:00 | epoch 8 step 200/400 loss 0.5995\n"}
+,{"stream_name":"stdout","time":2193.308023063,"data":"[gpu1 e08a f2] 2026-10-24 12:00:20 | epoch 8 step 150/400 loss 0.5150\n"}
+,{"stream_name":"stdout","time":2202.183232373,"data":"[gpu0 e08a f1] 2026-10-24 12:00:28 | epoch 8 step 250/400 loss 0.6058\n"}
+,{"stream_name":"stdout","time":2222.930252398,"data":"[gpu1 e08a f2] 2026-10-24 12:00:49 | epoch 8 step 200/400 loss 0.4928\n"}
+,{"stream_name":"stdout","time":2230.719298956,"data":"[gpu0 e08a f1] 2026-10-24 12:00:57 | epoch 8 step 300/400 loss 0.4218\n"}
+,{"stream_name":"stdout","time":2252.43865199,"data":"[gpu1 e08a f2] 2026-10-24 12:01:19 | epoch 8 step 250/400 loss 0.6104\n"}
+,{"stream_name":"stdout","time":2259.48219847,"data":"[gpu0 e08a f1] 2026-10-24 12:01:26 | epoch 8 step 350/400 loss 0.5331\n"}
+,{"stream_name":"stdout","time":2282.154337951,"data":"[gpu1 e08a f2] 2026-10-24 12:01:48 | epoch 8 step 300/400 loss 0.5372\n"}
+,{"stream_name":"stdout","time":2312.476841334,"data":"[gpu1 e08a f2] 2026-10-24 12:02:19 | epoch 8 step 350/400 loss 0.5762\n"}
+,{"stream_name":"stdout","time":2325.125209722,"data":"[gpu0 e08a f1] 2026-10-24 12:02:31 | epoch 8 | train_loss 0.5914 val_loss 0.3467 | val_official 0.5936 *best* | Normal=0.5186 Rain=0.6735 Snow=0.5771 Fallen=0.6052 | fp/img 0.44 fn/img 1.79 | 267s\n"}
+,{"stream_name":"stdout","time":2326.501797364,"data":"[gpu0 e08a f1] 2026-10-24 12:02:33 | epoch 9 step 0/400 loss 0.3882\n"}
+,{"stream_name":"stdout","time":2355.312770476,"data":"[gpu0 e08a f1] 2026-10-24 12:03:02 | epoch 9 step 50/400 loss 0.9339\n"}
+,{"stream_name":"stdout","time":2380.27463879,"data":"[gpu1 e08a f2] 2026-10-24 12:03:27 | epoch 8 | train_loss 0.5814 val_loss 0.3486 | val_official 0.5564 *best* | Normal=0.5263 Rain=0.5871 Snow=0.5339 Fallen=0.5782 | fp/img 0.46 fn/img 1.91 | 275s\n"}
+,{"stream_name":"stdout","time":2381.611070271,"data":"[gpu1 e08a f2] 2026-10-24 12:03:28 | epoch 9 step 0/400 loss 0.7692\n"}
+,{"stream_name":"stdout","time":2384.730268795,"data":"[gpu0 e08a f1] 2026-10-24 12:03:31 | epoch 9 step 100/400 loss 0.4504\n"}
+,{"stream_name":"stdout","time":2411.762460854,"data":"[gpu1 e08a f2] 2026-10-24 12:03:58 | epoch 9 step 50/400 loss 0.6289\n"}
+,{"stream_name":"stdout","time":2413.803463664,"data":"[gpu0 e08a f1] 2026-10-24 12:04:00 | epoch 9 step 150/400 loss 0.4700\n"}
+,{"stream_name":"stdout","time":2441.37057354,"data":"[gpu1 e08a f2] 2026-10-24 12:04:28 | epoch 9 step 100/400 loss 0.3966\n"}
+,{"stream_name":"stdout","time":2442.780002469,"data":"[gpu0 e08a f1] 2026-10-24 12:04:29 | epoch 9 step 200/400 loss 0.5470\n"}
+,{"stream_name":"stdout","time":2471.156665423,"data":"[gpu1 e08a f2] 2026-10-24 12:04:57 | epoch 9 step 150/400 loss 0.3644\n"}
+,{"stream_name":"stdout","time":2471.836390606,"data":"[gpu0 e08a f1] 2026-10-24 12:04:58 | epoch 9 step 250/400 loss 0.6306\n"}
+,{"stream_name":"stdout","time":2501.257920111,"data":"[gpu0 e08a f1] 2026-10-24 12:05:28 | epoch 9 step 300/400 loss 0.6470\n"}
+,{"stream_name":"stdout","time":2501.622008463,"data":"[gpu1 e08a f2] 2026-10-24 12:05:28 | epoch 9 step 200/400 loss 0.6343\n"}
+,{"stream_name":"stdout","time":2530.562305526,"data":"[gpu0 e08a f1] 2026-10-24 12:05:57 | epoch 9 step 350/400 loss 0.5935\n"}
+,{"stream_name":"stdout","time":2531.687494104,"data":"[gpu1 e08a f2] 2026-10-24 12:05:58 | epoch 9 step 250/400 loss 0.5245\n"}
+,{"stream_name":"stdout","time":2561.511918957,"data":"[gpu1 e08a f2] 2026-10-24 12:06:28 | epoch 9 step 300/400 loss 0.6355\n"}
+,{"stream_name":"stdout","time":2591.929273191,"data":"[gpu1 e08a f2] 2026-10-24 12:06:58 | epoch 9 step 350/400 loss 0.5576\n"}
+,{"stream_name":"stdout","time":2597.04981316,"data":"[gpu0 e08a f1] 2026-10-24 12:07:03 | epoch 9 | train_loss 0.5672 val_loss 0.3345 | val_official 0.6027 *best* | Normal=0.5296 Rain=0.6802 Snow=0.5845 Fallen=0.6167 | fp/img 0.40 fn/img 1.77 | 270s\n"}
+,{"stream_name":"stdout","time":2598.488361286,"data":"[gpu0 e08a f1] 2026-10-24 12:07:05 | epoch 10 step 0/400 loss 0.5831\n"}
+,{"stream_name":"stdout","time":2627.52226934,"data":"[gpu0 e08a f1] 2026-10-24 12:07:34 | epoch 10 step 50/400 loss 0.5290\n"}
+,{"stream_name":"stdout","time":2656.916452428,"data":"[gpu0 e08a f1] 2026-10-24 12:08:03 | epoch 10 step 100/400 loss 0.4108\n"}
+,{"stream_name":"stdout","time":2659.662763012,"data":"[gpu1 e08a f2] 2026-10-24 12:08:06 | epoch 9 | train_loss 0.5590 val_loss 0.3396 | val_official 0.5646 *best* | Normal=0.5344 Rain=0.5959 Snow=0.5422 Fallen=0.5859 | fp/img 0.45 fn/img 1.85 | 278s\n"}
+,{"stream_name":"stdout","time":2661.026570959,"data":"[gpu1 e08a f2] 2026-10-24 12:08:07 | epoch 10 step 0/400 loss 0.5664\n"}
+,{"stream_name":"stdout","time":2686.036834589,"data":"[gpu0 e08a f1] 2026-10-24 12:08:32 | epoch 10 step 150/400 loss 0.3863\n"}
+,{"stream_name":"stdout","time":2690.96063051,"data":"[gpu1 e08a f2] 2026-10-24 12:08:37 | epoch 10 step 50/400 loss 0.5693\n"}
+,{"stream_name":"stdout","time":2715.2744813,"data":"[gpu0 e08a f1] 2026-10-24 12:09:02 | epoch 10 step 200/400 loss 0.4565\n"}
+,{"stream_name":"stdout","time":2720.742174522,"data":"[gpu1 e08a f2] 2026-10-24 12:09:07 | epoch 10 step 100/400 loss 0.4617\n"}
+,{"stream_name":"stdout","time":2744.29606692,"data":"[gpu0 e08a f1] 2026-10-24 12:09:31 | epoch 10 step 250/400 loss 0.5186\n"}
+,{"stream_name":"stdout","time":2750.255413815,"data":"[gpu1 e08a f2] 2026-10-24 12:09:37 | epoch 10 step 150/400 loss 0.5837\n"}
+,{"stream_name":"stdout","time":2773.612226778,"data":"[gpu0 e08a f1] 2026-10-24 12:10:00 | epoch 10 step 300/400 loss 0.4422\n"}
+,{"stream_name":"stdout","time":2780.274928802,"data":"[gpu1 e08a f2] 2026-10-24 12:10:07 | epoch 10 step 200/400 loss 0.3240\n"}
+,{"stream_name":"stdout","time":2802.210724577,"data":"[gpu0 e08a f1] 2026-10-24 12:10:28 | epoch 10 step 350/400 loss 0.5881\n"}
+,{"stream_name":"stdout","time":2810.038753793,"data":"[gpu1 e08a f2] 2026-10-24 12:10:36 | epoch 10 step 250/400 loss 0.3806\n"}
+,{"stream_name":"stdout","time":2839.871350958,"data":"[gpu1 e08a f2] 2026-10-24 12:11:06 | epoch 10 step 300/400 loss 0.5397\n"}
+,{"stream_name":"stdout","time":2867.816547051,"data":"[gpu0 e08a f1] 2026-10-24 12:11:34 | epoch 10 | train_loss 0.5367 val_loss 0.3267 | val_official 0.6102 *best* | Normal=0.5359 Rain=0.6867 Snow=0.5927 Fallen=0.6254 | fp/img 0.37 fn/img 1.74 | 269s\n"}
+,{"stream_name":"stdout","time":2869.090086959,"data":"[gpu0 e08a f1] 2026-10-24 12:11:35 | epoch 11 step 0/400 loss 0.5730\n"}
+,{"stream_name":"stdout","time":2870.226535889,"data":"[gpu1 e08a f2] 2026-10-24 12:11:37 | epoch 10 step 350/400 loss 0.4792\n"}
+,{"stream_name":"stdout","time":2898.148168177,"data":"[gpu0 e08a f1] 2026-10-24 12:12:04 | epoch 11 step 50/400 loss 0.5796\n"}
+,{"stream_name":"stdout","time":2927.208320541,"data":"[gpu0 e08a f1] 2026-10-24 12:12:33 | epoch 11 step 100/400 loss 0.4728\n"}
+,{"stream_name":"stdout","time":2937.138818448,"data":"[gpu1 e08a f2] 2026-10-24 12:12:43 | epoch 10 | train_loss 0.5278 val_loss 0.3324 | val_official 0.5734 *best* | Normal=0.5445 Rain=0.6069 Snow=0.5491 Fallen=0.5930 | fp/img 0.41 fn/img 1.78 | 276s\n"}
+,{"stream_name":"stdout","time":2938.429452199,"data":"[gpu1 e08a f2] 2026-10-24 12:12:45 | epoch 11 step 0/400 loss 0.6355\n"}
+,{"stream_name":"stdout","time":2956.191466427,"data":"[gpu0 e08a f1] 2026-10-24 12:13:02 | epoch 11 step 150/400 loss 0.4621\n"}
+,{"stream_name":"stdout","time":2967.957160123,"data":"[gpu1 e08a f2] 2026-10-24 12:13:14 | epoch 11 step 50/400 loss 0.8103\n"}
+,{"stream_name":"stdout","time":2984.950424403,"data":"[gpu0 e08a f1] 2026-10-24 12:13:31 | epoch 11 step 200/400 loss 0.5125\n"}
+,{"stream_name":"stdout","time":2997.414336675,"data":"[gpu1 e08a f2] 2026-10-24 12:13:44 | epoch 11 step 100/400 loss 0.4498\n"}
+,{"stream_name":"stdout","time":3013.955624166,"data":"[gpu0 e08a f1] 2026-10-24 12:14:00 | epoch 11 step 250/400 loss 0.4416\n"}
+,{"stream_name":"stdout","time":3026.793207146,"data":"[gpu1 e08a f2] 2026-10-24 12:14:13 | epoch 11 step 150/400 loss 0.3735\n"}
+,{"stream_name":"stdout","time":3042.79719523,"data":"[gpu0 e08a f1] 2026-10-24 12:14:29 | epoch 11 step 300/400 loss 0.5088\n"}
+,{"stream_name":"stdout","time":3056.211597291,"data":"[gpu1 e08a f2] 2026-10-24 12:14:42 | epoch 11 step 200/400 loss 0.4497\n"}
+,{"stream_name":"stdout","time":3071.415568661,"data":"[gpu0 e08a f1] 2026-10-24 12:14:58 | epoch 11 step 350/400 loss 0.5509\n"}
+,{"stream_name":"stdout","time":3085.582620552,"data":"[gpu1 e08a f2] 2026-10-24 12:15:12 | epoch 11 step 250/400 loss 0.5054\n"}
+,{"stream_name":"stdout","time":3115.221162546,"data":"[gpu1 e08a f2] 2026-10-24 12:15:42 | epoch 11 step 300/400 loss 0.4798\n"}
+,{"stream_name":"stdout","time":3136.406461759,"data":"[gpu0 e08a f1] 2026-10-24 12:16:03 | epoch 11 | train_loss 0.5137 val_loss 0.3186 | val_official 0.6158 *best* | Normal=0.5429 Rain=0.6886 Snow=0.5996 Fallen=0.6320 | fp/img 0.36 fn/img 1.70 | 267s\n"}
+,{"stream_name":"stdout","time":3137.593976414,"data":"[gpu0 e08a f1] 2026-10-24 12:16:04 | epoch 12 step 0/400 loss 0.3464\n"}
+,{"stream_name":"stdout","time":3145.322969596,"data":"[gpu1 e08a f2] 2026-10-24 12:16:12 | epoch 11 step 350/400 loss 0.5490\n"}
+,{"stream_name":"stdout","time":3166.98505826,"data":"[gpu0 e08a f1] 2026-10-24 12:16:33 | epoch 12 step 50/400 loss 0.5834\n"}
+,{"stream_name":"stdout","time":3196.414353288,"data":"[gpu0 e08a f1] 2026-10-24 12:17:03 | epoch 12 step 100/400 loss 0.5123\n"}
+,{"stream_name":"stdout","time":3213.767704002,"data":"[gpu1 e08a f2] 2026-10-24 12:17:20 | epoch 11 | train_loss 0.5131 val_loss 0.3272 | val_official 0.5788 *best* | Normal=0.5476 Rain=0.6154 Snow=0.5538 Fallen=0.5983 | fp/img 0.40 fn/img 1.77 | 275s\n"}
+,{"stream_name":"stdout","time":3215.078274622,"data":"[gpu1 e08a f2] 2026-10-24 12:17:21 | epoch 12 step 0/400 loss 0.4344\n"}
+,{"stream_name":"stdout","time":3225.98883112,"data":"[gpu0 e08a f1] 2026-10-24 12:17:32 | epoch 12 step 150/400 loss 0.9874\n"}
+,{"stream_name":"stdout","time":3245.503814757,"data":"[gpu1 e08a f2] 2026-10-24 12:17:52 | epoch 12 step 50/400 loss 0.5641\n"}
+,{"stream_name":"stdout","time":3255.349003445,"data":"[gpu0 e08a f1] 2026-10-24 12:18:02 | epoch 12 step 200/400 loss 0.5128\n"}
+,{"stream_name":"stdout","time":3276.153459924,"data":"[gpu1 e08a f2] 2026-10-24 12:18:22 | epoch 12 step 100/400 loss 0.4462\n"}
+,{"stream_name":"stdout","time":3284.636953436,"data":"[gpu0 e08a f1] 2026-10-24 12:18:31 | epoch 12 step 250/400 loss 0.4974\n"}
+,{"stream_name":"stdout","time":3306.325285384,"data":"[gpu1 e08a f2] 2026-10-24 12:18:53 | epoch 12 step 150/400 loss 0.7110\n"}
+,{"stream_name":"stdout","time":3314.309347817,"data":"[gpu0 e08a f1] 2026-10-24 12:19:01 | epoch 12 step 300/400 loss 0.4430\n"}
+,{"stream_name":"stdout","time":3336.734196472,"data":"[gpu1 e08a f2] 2026-10-24 12:19:23 | epoch 12 step 200/400 loss 0.4868\n"}
+,{"stream_name":"stdout","time":3343.530894292,"data":"[gpu0 e08a f1] 2026-10-24 12:19:30 | epoch 12 step 350/400 loss 0.5981\n"}
+,{"stream_name":"stdout","time":3366.429460733,"data":"[gpu1 e08a f2] 2026-10-24 12:19:53 | epoch 12 step 250/400 loss 0.6518\n"}
+,{"stream_name":"stdout","time":3396.518248229,"data":"[gpu1 e08a f2] 2026-10-24 12:20:23 | epoch 12 step 300/400 loss 0.5913\n"}
+,{"stream_name":"stdout","time":3409.354204494,"data":"[gpu0 e08a f1] 2026-10-24 12:20:36 | epoch 12 | train_loss 0.4976 val_loss 0.3097 | val_official 0.6217 *best* | Normal=0.5487 Rain=0.6943 Snow=0.6054 Fallen=0.6385 | fp/img 0.34 fn/img 1.67 | 272s\n"}
+,{"stream_name":"stdout","time":3410.633797504,"data":"[gpu0 e08a f1] 2026-10-24 12:20:37 | epoch 13 step 0/400 loss 0.4519\n"}
+,{"stream_name":"stdout","time":3426.54957479,"data":"[gpu1 e08a f2] 2026-10-24 12:20:53 | epoch 12 step 350/400 loss 0.4855\n"}
+,{"stream_name":"stdout","time":3439.030232931,"data":"[gpu0 e08a f1] 2026-10-24 12:21:05 | epoch 13 step 50/400 loss 0.3674\n"}
+,{"stream_name":"stdout","time":3467.713091093,"data":"[gpu0 e08a f1] 2026-10-24 12:21:34 | epoch 13 step 100/400 loss 0.5315\n"}
+,{"stream_name":"stdout","time":3493.219337975,"data":"[gpu1 e08a f2] 2026-10-24 12:22:00 | epoch 12 | train_loss 0.4880 val_loss 0.3201 | val_official 0.5830 *best* | Normal=0.5511 Rain=0.6207 Snow=0.5560 Fallen=0.6040 | fp/img 0.40 fn/img 1.73 | 278s\n"}
+,{"stream_name":"stdout","time":3494.538133866,"data":"[gpu1 e08a f2] 2026-10-24 12:22:01 | epoch 13 step 0/400 loss 0.4880\n"}
+,{"stream_name":"stdout","time":3496.867373558,"data":"[gpu0 e08a f1] 2026-10-24 12:22:03 | epoch 13 step 150/400 loss 0.4513\n"}
+,{"stream_name":"stdout","time":3524.180277222,"data":"[gpu1 e08a f2] 2026-10-24 12:22:30 | epoch 13 step 50/400 loss 0.3782\n"}
+,{"stream_name":"stdout","time":3525.819311852,"data":"[gpu0 e08a f1] 2026-10-24 12:22:32 | epoch 13 step 200/400 loss 0.3454\n"}
+,{"stream_name":"stdout","time":3553.639617324,"data":"[gpu1 e08a f2] 2026-10-24 12:23:00 | epoch 13 step 100/400 loss 0.7210\n"}
+,{"stream_name":"stdout","time":3554.647217954,"data":"[gpu0 e08a f1] 2026-10-24 12:23:01 | epoch 13 step 250/400 loss 0.5741\n"}
+,{"stream_name":"stdout","time":3582.825291838,"data":"[gpu1 e08a f2] 2026-10-24 12:23:29 | epoch 13 step 150/400 loss 0.5953\n"}
+,{"stream_name":"stdout","time":3583.465434004,"data":"[gpu0 e08a f1] 2026-10-24 12:23:30 | epoch 13 step 300/400 loss 0.4809\n"}
+,{"stream_name":"stdout","time":3611.809934427,"data":"[gpu0 e08a f1] 2026-10-24 12:23:58 | epoch 13 step 350/400 loss 0.5093\n"}
+,{"stream_name":"stdout","time":3612.156970091,"data":"[gpu1 e08a f2] 2026-10-24 12:23:58 | epoch 13 step 200/400 loss 0.5542\n"}
+,{"stream_name":"stdout","time":3641.967449607,"data":"[gpu1 e08a f2] 2026-10-24 12:24:28 | epoch 13 step 250/400 loss 0.4121\n"}
+,{"stream_name":"stdout","time":3672.170361319,"data":"[gpu1 e08a f2] 2026-10-24 12:24:58 | epoch 13 step 300/400 loss 0.5136\n"}
+,{"stream_name":"stdout","time":3676.937337216,"data":"[gpu0 e08a f1] 2026-10-24 12:25:03 | epoch 13 | train_loss 0.4827 val_loss 0.3033 | val_official 0.6257 *best* | Normal=0.5524 Rain=0.6961 Snow=0.6116 Fallen=0.6429 | fp/img 0.35 fn/img 1.60 | 266s\n"}
+,{"stream_name":"stdout","time":3678.287068116,"data":"[gpu0 e08a f1] 2026-10-24 12:25:05 | epoch 14 step 0/400 loss 0.4986\n"}
+,{"stream_name":"stdout","time":3701.639506329,"data":"[gpu1 e08a f2] 2026-10-24 12:25:28 | epoch 13 step 350/400 loss 0.5770\n"}
+,{"stream_name":"stdout","time":3706.774153096,"data":"[gpu0 e08a f1] 2026-10-24 12:25:33 | epoch 14 step 50/400 loss 0.5125\n"}
+,{"stream_name":"stdout","time":3735.080106704,"data":"[gpu0 e08a f1] 2026-10-24 12:26:01 | epoch 14 step 100/400 loss 0.3956\n"}
+,{"stream_name":"stdout","time":3763.909196856,"data":"[gpu0 e08a f1] 2026-10-24 12:26:30 | epoch 14 step 150/400 loss 0.5290\n"}
+,{"stream_name":"stdout","time":3767.87644122,"data":"[gpu1 e08a f2] 2026-10-24 12:26:34 | epoch 13 | train_loss 0.4686 val_loss 0.3110 | val_official 0.5870 *best* | Normal=0.5557 Rain=0.6239 Snow=0.5588 Fallen=0.6097 | fp/img 0.40 fn/img 1.63 | 273s\n"}
+,{"stream_name":"stdout","time":3769.086654311,"data":"[gpu1 e08a f2] 2026-10-24 12:26:35 | epoch 14 step 0/400 loss 0.4954\n"}
+,{"stream_name":"stdout","time":3792.45110341,"data":"[gpu0 e08a f1] 2026-10-24 12:26:59 | epoch 14 step 200/400 loss 0.4812\n"}
+,{"stream_name":"stdout","time":3798.565985011,"data":"[gpu1 e08a f2] 2026-10-24 12:27:05 | epoch 14 step 50/400 loss 0.4900\n"}
+,{"stream_name":"stdout","time":3821.100278239,"data":"[gpu0 e08a f1] 2026-10-24 12:27:27 | epoch 14 step 250/400 loss 0.2765\n"}
+,{"stream_name":"stdout","time":3828.124859291,"data":"[gpu1 e08a f2] 2026-10-24 12:27:34 | epoch 14 step 100/400 loss 0.4075\n"}
+,{"stream_name":"stdout","time":3849.483596313,"data":"[gpu0 e08a f1] 2026-10-24 12:27:56 | epoch 14 step 300/400 loss 0.4972\n"}
+,{"stream_name":"stdout","time":3857.437949991,"data":"[gpu1 e08a f2] 2026-10-24 12:28:04 | epoch 14 step 150/400 loss 0.5292\n"}
+,{"stream_name":"stdout","time":3877.806110967,"data":"[gpu0 e08a f1] 2026-10-24 12:28:24 | epoch 14 step 350/400 loss 0.5433\n"}
+,{"stream_name":"stdout","time":3886.551249589,"data":"[gpu1 e08a f2] 2026-10-24 12:28:33 | epoch 14 step 200/400 loss 0.3825\n"}
+,{"stream_name":"stdout","time":3916.221761099,"data":"[gpu1 e08a f2] 2026-10-24 12:29:03 | epoch 14 step 250/400 loss 0.3918\n"}
+,{"stream_name":"stdout","time":3942.777092039,"data":"[gpu0 e08a f1] 2026-10-24 12:29:29 | epoch 14 | train_loss 0.4685 val_loss 0.2994 | val_official 0.6301 *best* | Normal=0.5561 Rain=0.6986 Snow=0.6170 Fallen=0.6487 | fp/img 0.33 fn/img 1.54 | 265s\n"}
+,{"stream_name":"stdout","time":3943.989883577,"data":"[gpu0 e08a f1] 2026-10-24 12:29:30 | epoch 15 step 0/400 loss 0.3606\n"}
+,{"stream_name":"stdout","time":3946.024155827,"data":"[gpu1 e08a f2] 2026-10-24 12:29:32 | epoch 14 step 300/400 loss 0.4045\n"}
+,{"stream_name":"stdout","time":3972.4981998,"data":"[gpu0 e08a f1] 2026-10-24 12:29:59 | epoch 15 step 50/400 loss 0.4135\n"}
+,{"stream_name":"stdout","time":3975.361963517,"data":"[gpu1 e08a f2] 2026-10-24 12:30:02 | epoch 14 step 350/400 loss 0.5380\n"}
+,{"stream_name":"stdout","time":4000.682555939,"data":"[gpu0 e08a f1] 2026-10-24 12:30:27 | epoch 15 step 100/400 loss 0.3869\n"}
+,{"stream_name":"stdout","time":4029.760300861,"data":"[gpu0 e08a f1] 2026-10-24 12:30:56 | epoch 15 step 150/400 loss 0.3487\n"}
+,{"stream_name":"stdout","time":4042.023756855,"data":"[gpu1 e08a f2] 2026-10-24 12:31:08 | epoch 14 | train_loss 0.4574 val_loss 0.3045 | val_official 0.5921 *best* | Normal=0.5619 Rain=0.6309 Snow=0.5619 Fallen=0.6135 | fp/img 0.39 fn/img 1.57 | 273s\n"}
+,{"stream_name":"stdout","time":4043.276912784,"data":"[gpu1 e08a f2] 2026-10-24 12:31:10 | epoch 15 step 0/400 loss 0.3395\n"}
+,{"stream_name":"stdout","time":4058.538967547,"data":"[gpu0 e08a f1] 2026-10-24 12:31:25 | epoch 15 step 200/400 loss 0.5622\n"}
+,{"stream_name":"stdout","time":4072.607305302,"data":"[gpu1 e08a f2] 2026-10-24 12:31:39 | epoch 15 step 50/400 loss 0.3041\n"}
+,{"stream_name":"stdout","time":4087.367845061,"data":"[gpu0 e08a f1] 2026-10-24 12:31:54 | epoch 15 step 250/400 loss 0.4674\n"}
+,{"stream_name":"stdout","time":4101.841248795,"data":"[gpu1 e08a f2] 2026-10-24 12:32:08 | epoch 15 step 100/400 loss 0.4407\n"}
+,{"stream_name":"stdout","time":4115.771654118,"data":"[gpu0 e08a f1] 2026-10-24 12:32:22 | epoch 15 step 300/400 loss 0.4062\n"}
+,{"stream_name":"stdout","time":4131.214359532,"data":"[gpu1 e08a f2] 2026-10-24 12:32:37 | epoch 15 step 150/400 loss 0.2681\n"}
+,{"stream_name":"stdout","time":4144.122072187,"data":"[gpu0 e08a f1] 2026-10-24 12:32:50 | epoch 15 step 350/400 loss 0.4288\n"}
+,{"stream_name":"stdout","time":4160.542984652,"data":"[gpu1 e08a f2] 2026-10-24 12:33:07 | epoch 15 step 200/400 loss 0.6103\n"}
+,{"stream_name":"stdout","time":4190.214950782,"data":"[gpu1 e08a f2] 2026-10-24 12:33:36 | epoch 15 step 250/400 loss 0.4685\n"}
+,{"stream_name":"stdout","time":4208.707577224,"data":"[gpu0 e08a f1] 2026-10-24 12:33:55 | epoch 15 | train_loss 0.4512 val_loss 0.2944 | val_official 0.6347 *best* | Normal=0.5625 Rain=0.7009 Snow=0.6217 Fallen=0.6537 | fp/img 0.32 fn/img 1.46 | 265s\n"}
+,{"stream_name":"stdout","time":4209.98060126,"data":"[gpu0 e08a f1] 2026-10-24 12:33:56 | epoch 16 step 0/400 loss 0.4116\n"}
+,{"stream_name":"stdout","time":4220.140809253,"data":"[gpu1 e08a f2] 2026-10-24 12:34:06 | epoch 15 step 300/400 loss 0.4409\n"}
+,{"stream_name":"stdout","time":4238.201668889,"data":"[gpu0 e08a f1] 2026-10-24 12:34:24 | epoch 16 step 50/400 loss 0.4207\n"}
+,{"stream_name":"stdout","time":4249.371272648,"data":"[gpu1 e08a f2] 2026-10-24 12:34:36 | epoch 15 step 350/400 loss 0.4190\n"}
+,{"stream_name":"stdout","time":4266.642788656,"data":"[gpu0 e08a f1] 2026-10-24 12:34:53 | epoch 16 step 100/400 loss 0.4780\n"}
+,{"stream_name":"stdout","time":4295.071239409,"data":"[gpu0 e08a f1] 2026-10-24 12:35:21 | epoch 16 step 150/400 loss 0.3685\n"}
+,{"stream_name":"stdout","time":4316.066531644,"data":"[gpu1 e08a f2] 2026-10-24 12:35:42 | epoch 15 | train_loss 0.4409 val_loss 0.3024 | val_official 0.5978 *best* | Normal=0.5683 Rain=0.6355 Snow=0.5673 Fallen=0.6203 | fp/img 0.36 fn/img 1.52 | 273s\n"}
+,{"stream_name":"stdout","time":4317.377478313,"data":"[gpu1 e08a f2] 2026-10-24 12:35:44 | epoch 16 step 0/400 loss 0.2545\n"}
+,{"stream_name":"stdout","time":4324.030271988,"data":"[gpu0 e08a f1] 2026-10-24 12:35:50 | epoch 16 step 200/400 loss 0.4459\n"}
+,{"stream_name":"stdout","time":4346.981926286,"data":"[gpu1 e08a f2] 2026-10-24 12:36:13 | epoch 16 step 50/400 loss 0.4540\n"}
+,{"stream_name":"stdout","time":4352.680200521,"data":"[gpu0 e08a f1] 2026-10-24 12:36:19 | epoch 16 step 250/400 loss 0.4366\n"}
+,{"stream_name":"stdout","time":4376.458709956,"data":"[gpu1 e08a f2] 2026-10-24 12:36:43 | epoch 16 step 100/400 loss 0.5030\n"}
+,{"stream_name":"stdout","time":4380.798793755,"data":"[gpu0 e08a f1] 2026-10-24 12:36:47 | epoch 16 step 300/400 loss 0.4973\n"}
+,{"stream_name":"stdout","time":4405.915544863,"data":"[gpu1 e08a f2] 2026-10-24 12:37:12 | epoch 16 step 150/400 loss 0.4920\n"}
+,{"stream_name":"stdout","time":4409.353632986,"data":"[gpu0 e08a f1] 2026-10-24 12:37:16 | epoch 16 step 350/400 loss 0.4458\n"}
+,{"stream_name":"stdout","time":4435.527084596,"data":"[gpu1 e08a f2] 2026-10-24 12:37:42 | epoch 16 step 200/400 loss 0.4305\n"}
+,{"stream_name":"stdout","time":4466.004579292,"data":"[gpu1 e08a f2] 2026-10-24 12:38:12 | epoch 16 step 250/400 loss 0.4431\n"}
+,{"stream_name":"stdout","time":4474.800343969,"data":"[gpu0 e08a f1] 2026-10-24 12:38:21 | epoch 16 | train_loss 0.4414 val_loss 0.2917 | val_official 0.6389 *best* | Normal=0.5661 Rain=0.7032 Snow=0.6277 Fallen=0.6587 | fp/img 0.32 fn/img 1.41 | 265s\n"}
+,{"stream_name":"stdout","time":4476.036295315,"data":"[gpu0 e08a f1] 2026-10-24 12:38:22 | epoch 17 step 0/400 loss 0.4857\n"}
+,{"stream_name":"stdout","time":4495.736634118,"data":"[gpu1 e08a f2] 2026-10-24 12:38:42 | epoch 16 step 300/400 loss 0.3877\n"}
+,{"stream_name":"stdout","time":4504.666295881,"data":"[gpu0 e08a f1] 2026-10-24 12:38:51 | epoch 17 step 50/400 loss 0.4129\n"}
+,{"stream_name":"stdout","time":4525.241017094,"data":"[gpu1 e08a f2] 2026-10-24 12:39:12 | epoch 16 step 350/400 loss 0.5124\n"}
+,{"stream_name":"stdout","time":4533.561373317,"data":"[gpu0 e08a f1] 2026-10-24 12:39:20 | epoch 17 step 100/400 loss 0.3833\n"}
+,{"stream_name":"stdout","time":4561.948715364,"data":"[gpu0 e08a f1] 2026-10-24 12:39:48 | epoch 17 step 150/400 loss 0.4223\n"}
+,{"stream_name":"stdout","time":4590.609803481,"data":"[gpu0 e08a f1] 2026-10-24 12:40:17 | epoch 17 step 200/400 loss 0.4124\n"}
+,{"stream_name":"stdout","time":4592.046804873,"data":"[gpu1 e08a f2] 2026-10-24 12:40:18 | epoch 16 | train_loss 0.4311 val_loss 0.2986 | val_official 0.6019 *best* | Normal=0.5731 Rain=0.6394 Snow=0.5712 Fallen=0.6240 | fp/img 0.35 fn/img 1.50 | 275s\n"}
+,{"stream_name":"stdout","time":4593.27443539,"data":"[gpu1 e08a f2] 2026-10-24 12:40:20 | epoch 17 step 0/400 loss 0.4796\n"}
+,{"stream_name":"stdout","time":4619.212901983,"data":"[gpu0 e08a f1] 2026-10-24 12:40:45 | epoch 17 step 250/400 loss 0.3930\n"}
+,{"stream_name":"stdout","time":4622.979206511,"data":"[gpu1 e08a f2] 2026-10-24 12:40:49 | epoch 17 step 50/400 loss 0.4131\n"}
+,{"stream_name":"stdout","time":4647.72745149,"data":"[gpu0 e08a f1] 2026-10-24 12:41:14 | epoch 17 step 300/400 loss 0.3707\n"}
+,{"stream_name":"stdout","time":4652.505355416,"data":"[gpu1 e08a f2] 2026-10-24 12:41:19 | epoch 17 step 100/400 loss 0.4063\n"}
+,{"stream_name":"stdout","time":4675.896609942,"data":"[gpu0 e08a f1] 2026-10-24 12:41:42 | epoch 17 step 350/400 loss 0.4776\n"}
+,{"stream_name":"stdout","time":4681.844623375,"data":"[gpu1 e08a f2] 2026-10-24 12:41:48 | epoch 17 step 150/400 loss 0.4534\n"}
+,{"stream_name":"stdout","time":4711.384784325,"data":"[gpu1 e08a f2] 2026-10-24 12:42:18 | epoch 17 step 200/400 loss 0.3514\n"}
+,{"stream_name":"stdout","time":4740.787487155,"data":"[gpu0 e08a f1] 2026-10-24 12:42:47 | epoch 17 | train_loss 0.4279 val_loss 0.2884 | val_official 0.6426 *best* | Normal=0.5715 Rain=0.7058 Snow=0.6325 Fallen=0.6606 | fp/img 0.31 fn/img 1.39 | 265s\n"}
+,{"stream_name":"stdout","time":4741.609338629,"data":"[gpu1 e08a f2] 2026-10-24 12:42:48 | epoch 17 step 250/400 loss 0.4728\n"}
+,{"stream_name":"stdout","time":4742.167738494,"data":"[gpu0 e08a f1] 2026-10-24 12:42:48 | epoch 18 step 0/400 loss 0.3468\n"}
+,{"stream_name":"stdout","time":4770.413073301,"data":"[gpu0 e08a f1] 2026-10-24 12:43:17 | epoch 18 step 50/400 loss 0.3483\n"}
+,{"stream_name":"stdout","time":4771.137554366,"data":"[gpu1 e08a f2] 2026-10-24 12:43:17 | epoch 17 step 300/400 loss 0.4130\n"}
+,{"stream_name":"stdout","time":4798.845205541,"data":"[gpu0 e08a f1] 2026-10-24 12:43:45 | epoch 18 step 100/400 loss 0.4043\n"}
+,{"stream_name":"stdout","time":4800.554967553,"data":"[gpu1 e08a f2] 2026-10-24 12:43:47 | epoch 17 step 350/400 loss 0.3884\n"}
+,{"stream_name":"stdout","time":4827.670325512,"data":"[gpu0 e08a f1] 2026-10-24 12:44:14 | epoch 18 step 150/400 loss 0.2653\n"}
+,{"stream_name":"stdout","time":4856.576662884,"data":"[gpu0 e08a f1] 2026-10-24 12:44:43 | epoch 18 step 200/400 loss 0.4744\n"}
+,{"stream_name":"stdout","time":4867.173206886,"data":"[gpu1 e08a f2] 2026-10-24 12:44:53 | epoch 17 | train_loss 0.4204 val_loss 0.2982 | val_official 0.6057 *best* | Normal=0.5760 Rain=0.6420 Snow=0.5748 Fallen=0.6299 | fp/img 0.33 fn/img 1.49 | 274s\n"}
+,{"stream_name":"stdout","time":4868.521257814,"data":"[gpu1 e08a f2] 2026-10-24 12:44:55 | epoch 18 step 0/400 loss 0.3678\n"}
+,{"stream_name":"stdout","time":4885.513915382,"data":"[gpu0 e08a f1] 2026-10-24 12:45:12 | epoch 18 step 250/400 loss 0.4706\n"}
+,{"stream_name":"stdout","time":4898.145831618,"data":"[gpu1 e08a f2] 2026-10-24 12:45:24 | epoch 18 step 50/400 loss 0.3965\n"}
+,{"stream_name":"stdout","time":4913.95314932,"data":"[gpu0 e08a f1] 2026-10-24 12:45:40 | epoch 18 step 300/400 loss 0.4125\n"}
+,{"stream_name":"stdout","time":4927.516377043,"data":"[gpu1 e08a f2] 2026-10-24 12:45:54 | epoch 18 step 100/400 loss 0.3875\n"}
+,{"stream_name":"stdout","time":4942.169135372,"data":"[gpu0 e08a f1] 2026-10-24 12:46:08 | epoch 18 step 350/400 loss 0.4266\n"}
+,{"stream_name":"stdout","time":4956.836270355,"data":"[gpu1 e08a f2] 2026-10-24 12:46:23 | epoch 18 step 150/400 loss 0.3470\n"}
+,{"stream_name":"stdout","time":4986.577024361,"data":"[gpu1 e08a f2] 2026-10-24 12:46:53 | epoch 18 step 200/400 loss 0.4776\n"}
+,{"stream_name":"stdout","time":5007.33054287,"data":"[gpu0 e08a f1] 2026-10-24 12:47:14 | epoch 18 | train_loss 0.4188 val_loss 0.2853 | val_official 0.6446 *best* | Normal=0.5748 Rain=0.7079 Snow=0.6319 Fallen=0.6636 | fp/img 0.32 fn/img 1.37 | 265s\n"}
+,{"stream_name":"stdout","time":5008.555373264,"data":"[gpu0 e08a f1] 2026-10-24 12:47:15 | epoch 19 step 0/400 loss 0.3471\n"}
+,{"stream_name":"stdout","time":5016.790280994,"data":"[gpu1 e08a f2] 2026-10-24 12:47:23 | epoch 18 step 250/400 loss 0.3045\n"}
+,{"stream_name":"stdout","time":5036.919723778,"data":"[gpu0 e08a f1] 2026-10-24 12:47:43 | epoch 19 step 50/400 loss 0.5030\n"}
+,{"stream_name":"stdout","time":5046.385150974,"data":"[gpu1 e08a f2] 2026-10-24 12:47:53 | epoch 18 step 300/400 loss 0.3963\n"}
+,{"stream_name":"stdout","time":5065.543919497,"data":"[gpu0 e08a f1] 2026-10-24 12:48:12 | epoch 19 step 100/400 loss 0.4013\n"}
+,{"stream_name":"stdout","time":5075.93222961,"data":"[gpu1 e08a f2] 2026-10-24 12:48:22 | epoch 18 step 350/400 loss 0.4673\n"}
+,{"stream_name":"stdout","time":5094.057377197,"data":"[gpu0 e08a f1] 2026-10-24 12:48:40 | epoch 19 step 150/400 loss 0.4595\n"}
+,{"stream_name":"stdout","time":5122.912848357,"data":"[gpu0 e08a f1] 2026-10-24 12:49:09 | epoch 19 step 200/400 loss 0.2760\n"}
+,{"stream_name":"stdout","time":5142.941032525,"data":"[gpu1 e08a f2] 2026-10-24 12:49:29 | epoch 18 | train_loss 0.4111 val_loss 0.2947 | val_official 0.6075 *best* | Normal=0.5785 Rain=0.6446 Snow=0.5761 Fallen=0.6308 | fp/img 0.34 fn/img 1.49 | 274s\n"}
+,{"stream_name":"stdout","time":5144.245078068,"data":"[gpu1 e08a f2] 2026-10-24 12:49:31 | epoch 19 step 0/400 loss 0.3932\n"}
+,{"stream_name":"stdout","time":5151.888768809,"data":"[gpu0 e08a f1] 2026-10-24 12:49:38 | epoch 19 step 250/400 loss 0.4251\n"}
+,{"stream_name":"stdout","time":5174.044228938,"data":"[gpu1 e08a f2] 2026-10-24 12:50:00 | epoch 19 step 50/400 loss 0.2974\n"}
+,{"stream_name":"stdout","time":5180.379106912,"data":"[gpu0 e08a f1] 2026-10-24 12:50:07 | epoch 19 step 300/400 loss 0.3071\n"}
+,{"stream_name":"stdout","time":5203.457333805,"data":"[gpu1 e08a f2] 2026-10-24 12:50:30 | epoch 19 step 100/400 loss 0.4474\n"}
+,{"stream_name":"stdout","time":5208.85670556,"data":"[gpu0 e08a f1] 2026-10-24 12:50:35 | epoch 19 step 350/400 loss 0.5454\n"}
+,{"stream_name":"stdout","time":5232.66230716,"data":"[gpu1 e08a f2] 2026-10-24 12:50:59 | epoch 19 step 150/400 loss 0.4297\n"}
+,{"stream_name":"stdout","time":5262.869459765,"data":"[gpu1 e08a f2] 2026-10-24 12:51:29 | epoch 19 step 200/400 loss 0.3332\n"}
+,{"stream_name":"stdout","time":5274.401710977,"data":"[gpu0 e08a f1] 2026-10-24 12:51:41 | epoch 19 | train_loss 0.4121 val_loss 0.2836 | val_official 0.6470 *best* | Normal=0.5781 Rain=0.7084 Snow=0.6348 Fallen=0.6665 | fp/img 0.31 fn/img 1.33 | 266s\n"}
+,{"stream_name":"stdout","time":5275.679031031,"data":"[gpu0 e08a f1] 2026-10-24 12:51:42 | epoch 20 step 0/400 loss 0.3569\n"}
+,{"stream_name":"stdout","time":5292.795835917,"data":"[gpu1 e08a f2] 2026-10-24 12:51:59 | epoch 19 step 250/400 loss 0.4844\n"}
+,{"stream_name":"stdout","time":5304.116070037,"data":"[gpu0 e08a f1] 2026-10-24 12:52:10 | epoch 20 step 50/400 loss 0.3824\n"}
+,{"stream_name":"stdout","time":5322.353198864,"data":"[gpu1 e08a f2] 2026-10-24 12:52:29 | epoch 19 step 300/400 loss 0.4059\n"}
+,{"stream_name":"stdout","time":5332.483327975,"data":"[gpu0 e08a f1] 2026-10-24 12:52:39 | epoch 20 step 100/400 loss 0.4820\n"}
+,{"stream_name":"stdout","time":5351.667335133,"data":"[gpu1 e08a f2] 2026-10-24 12:52:58 | epoch 19 step 350/400 loss 0.3939\n"}
+,{"stream_name":"stdout","time":5361.386370009,"data":"[gpu0 e08a f1] 2026-10-24 12:53:08 | epoch 20 step 150/400 loss 0.4748\n"}
+,{"stream_name":"stdout","time":5390.040910538,"data":"[gpu0 e08a f1] 2026-10-24 12:53:36 | epoch 20 step 200/400 loss 0.4547\n"}
+,{"stream_name":"stdout","time":5418.796024633,"data":"[gpu1 e08a f2] 2026-10-24 12:54:05 | epoch 19 | train_loss 0.4019 val_loss 0.2906 | val_official 0.6094 *best* | Normal=0.5806 Rain=0.6460 Snow=0.5778 Fallen=0.6333 | fp/img 0.35 fn/img 1.46 | 274s\n"}
+,{"stream_name":"stdout","time":5419.025236544,"data":"[gpu0 e08a f1] 2026-10-24 12:54:05 | epoch 20 step 250/400 loss 0.3054\n"}
+,{"stream_name":"stdout","time":5420.118710277,"data":"[gpu1 e08a f2] 2026-10-24 12:54:06 | epoch 20 step 0/400 loss 0.5148\n"}
+,{"stream_name":"stdout","time":5447.949342049,"data":"[gpu0 e08a f1] 2026-10-24 12:54:34 | epoch 20 step 300/400 loss 0.4790\n"}
+,{"stream_name":"stdout","time":5449.662344701,"data":"[gpu1 e08a f2] 2026-10-24 12:54:36 | epoch 20 step 50/400 loss 0.3518\n"}
+,{"stream_name":"stdout","time":5476.714904615,"data":"[gpu0 e08a f1] 2026-10-24 12:55:03 | epoch 20 step 350/400 loss 0.4528\n"}
+,{"stream_name":"stdout","time":5479.22178638,"data":"[gpu1 e08a f2] 2026-10-24 12:55:06 | epoch 20 step 100/400 loss 0.4605\n"}
+,{"stream_name":"stdout","time":5508.696380545,"data":"[gpu1 e08a f2] 2026-10-24 12:55:35 | epoch 20 step 150/400 loss 0.4184\n"}
+,{"stream_name":"stdout","time":5538.96276333,"data":"[gpu1 e08a f2] 2026-10-24 12:56:05 | epoch 20 step 200/400 loss 0.4205\n"}
+,{"stream_name":"stdout","time":5541.575112555,"data":"[gpu0 e08a f1] 2026-10-24 12:56:08 | epoch 20 | train_loss 0.4012 val_loss 0.2832 | val_official 0.6485 *best* | Normal=0.5813 Rain=0.7090 Snow=0.6358 Fallen=0.6681 | fp/img 0.31 fn/img 1.30 | 266s\n"}
+,{"stream_name":"stdout","time":5542.851469638,"data":"[gpu0 e08a f1] 2026-10-24 12:56:09 | epoch 21 step 0/400 loss 0.4280\n"}
+,{"stream_name":"stdout","time":5568.310809142,"data":"[gpu1 e08a f2] 2026-10-24 12:56:35 | epoch 20 step 250/400 loss 0.3192\n"}
+,{"stream_name":"stdout","time":5571.581178059,"data":"[gpu0 e08a f1] 2026-10-24 12:56:38 | epoch 21 step 50/400 loss 0.4049\n"}
+,{"stream_name":"stdout","time":5597.778353505,"data":"[gpu1 e08a f2] 2026-10-24 12:57:04 | epoch 20 step 300/400 loss 0.4612\n"}
+,{"stream_name":"stdout","time":5600.271729405,"data":"[gpu0 e08a f1] 2026-10-24 12:57:07 | epoch 21 step 100/400 loss 0.2735\n"}
+,{"stream_name":"stdout","time":5627.090700045,"data":"[gpu1 e08a f2] 2026-10-24 12:57:33 | epoch 20 step 350/400 loss 0.3121\n"}
+,{"stream_name":"stdout","time":5629.020337598,"data":"[gpu0 e08a f1] 2026-10-24 12:57:35 | epoch 21 step 150/400 loss 0.3644\n"}
+,{"stream_name":"stdout","time":5657.261608171,"data":"[gpu0 e08a f1] 2026-10-24 12:58:04 | epoch 21 step 200/400 loss 0.4977\n"}
+,{"stream_name":"stdout","time":5686.217345448,"data":"[gpu0 e08a f1] 2026-10-24 12:58:32 | epoch 21 step 250/400 loss 0.3811\n"}
+,{"stream_name":"stdout","time":5693.916176531,"data":"[gpu1 e08a f2] 2026-10-24 12:58:40 | epoch 20 | train_loss 0.3922 val_loss 0.2881 | val_official 0.6118 *best* | Normal=0.5820 Rain=0.6494 Snow=0.5795 Fallen=0.6362 | fp/img 0.34 fn/img 1.44 | 274s\n"}
+,{"stream_name":"stdout","time":5695.238208427,"data":"[gpu1 e08a f2] 2026-10-24 12:58:42 | epoch 21 step 0/400 loss 0.4211\n"}
+,{"stream_name":"stdout","time":5714.885380184,"data":"[gpu0 e08a f1] 2026-10-24 12:59:01 | epoch 21 step 300/400 loss 0.3278\n"}
+,{"stream_name":"stdout","time":5725.472295997,"data":"[gpu1 e08a f2] 2026-10-24 12:59:12 | epoch 21 step 50/400 loss 0.3114\n"}
+,{"stream_name":"stdout","time":5743.736585633,"data":"[gpu0 e08a f1] 2026-10-24 12:59:30 | epoch 21 step 350/400 loss 0.3206\n"}
+,{"stream_name":"stdout","time":5755.053549595,"data":"[gpu1 e08a f2] 2026-10-24 12:59:41 | epoch 21 step 100/400 loss 0.3896\n"}
+,{"stream_name":"stdout","time":5784.650480889,"data":"[gpu1 e08a f2] 2026-10-24 13:00:11 | epoch 21 step 150/400 loss 0.4177\n"}
+,{"stream_name":"stdout","time":5808.812473309,"data":"[gpu0 e08a f1] 2026-10-24 13:00:35 | epoch 21 | train_loss 0.3943 val_loss 0.2825 | val_official 0.6508 *best* | Normal=0.5836 Rain=0.7098 Snow=0.6388 Fallen=0.6708 | fp/img 0.30 fn/img 1.30 | 266s\n"}
+,{"stream_name":"stdout","time":5810.096531432,"data":"[gpu0 e08a f1] 2026-10-24 13:00:36 | epoch 22 step 0/400 loss 0.3248\n"}
+,{"stream_name":"stdout","time":5814.77288454,"data":"[gpu1 e08a f2] 2026-10-24 13:00:41 | epoch 21 step 200/400 loss 0.4276\n"}
+,{"stream_name":"stdout","time":5838.643736763,"data":"[gpu0 e08a f1] 2026-10-24 13:01:05 | epoch 22 step 50/400 loss 0.3350\n"}
+,{"stream_name":"stdout","time":5844.582549718,"data":"[gpu1 e08a f2] 2026-10-24 13:01:11 | epoch 21 step 250/400 loss 0.3198\n"}
+,{"stream_name":"stdout","time":5866.979207642,"data":"[gpu0 e08a f1] 2026-10-24 13:01:33 | epoch 22 step 100/400 loss 0.1917\n"}
+,{"stream_name":"stdout","time":5874.101848619,"data":"[gpu1 e08a f2] 2026-10-24 13:01:40 | epoch 21 step 300/400 loss 0.3680\n"}
+,{"stream_name":"stdout","time":5895.291035097,"data":"[gpu0 e08a f1] 2026-10-24 13:02:02 | epoch 22 step 150/400 loss 0.5639\n"}
+,{"stream_name":"stdout","time":5903.421273811,"data":"[gpu1 e08a f2] 2026-10-24 13:02:10 | epoch 21 step 350/400 loss 0.4224\n"}
+,{"stream_name":"stdout","time":5923.701787105,"data":"[gpu0 e08a f1] 2026-10-24 13:02:30 | epoch 22 step 200/400 loss 0.2600\n"}
+,{"stream_name":"stdout","time":5952.62665004,"data":"[gpu0 e08a f1] 2026-10-24 13:02:59 | epoch 22 step 250/400 loss 0.3822\n"}
+,{"stream_name":"stdout","time":5970.36159441,"data":"[gpu1 e08a f2] 2026-10-24 13:03:17 | epoch 21 | train_loss 0.3886 val_loss 0.2865 | val_official 0.6137 *best* | Normal=0.5837 Rain=0.6516 Snow=0.5812 Fallen=0.6384 | fp/img 0.34 fn/img 1.43 | 275s\n"}
+,{"stream_name":"stdout","time":5971.639227572,"data":"[gpu1 e08a f2] 2026-10-24 13:03:18 | epoch 22 step 0/400 loss 0.4025\n"}
+,{"stream_name":"stdout","time":5981.817630175,"data":"[gpu0 e08a f1] 2026-10-24 13:03:28 | epoch 22 step 300/400 loss 0.3719\n"}
+,{"stream_name":"stdout","time":6001.606731852,"data":"[gpu1 e08a f2] 2026-10-24 13:03:48 | epoch 22 step 50/400 loss 0.4569\n"}
+,{"stream_name":"stdout","time":6010.728910558,"data":"[gpu0 e08a f1] 2026-10-24 13:03:57 | epoch 22 step 350/400 loss 0.3469\n"}
+,{"stream_name":"stdout","time":6031.2509882,"data":"[gpu1 e08a f2] 2026-10-24 13:04:18 | epoch 22 step 100/400 loss 0.3812\n"}
+,{"stream_name":"stdout","time":6060.861060262,"data":"[gpu1 e08a f2] 2026-10-24 13:04:47 | epoch 22 step 150/400 loss 0.4157\n"}
+,{"stream_name":"stdout","time":6076.211268901,"data":"[gpu0 e08a f1] 2026-10-24 13:05:02 | epoch 22 | train_loss 0.3926 val_loss 0.2818 | val_official 0.6527 *best* | Normal=0.5863 Rain=0.7120 Snow=0.6398 Fallen=0.6729 | fp/img 0.29 fn/img 1.30 | 266s\n"}
+,{"stream_name":"stdout","time":6077.41050785,"data":"[gpu0 e08a f1] 2026-10-24 13:05:04 | epoch 23 step 0/400 loss 0.5534\n"}
+,{"stream_name":"stdout","time":6090.474848621,"data":"[gpu1 e08a f2] 2026-10-24 13:05:17 | epoch 22 step 200/400 loss 0.3349\n"}
+,{"stream_name":"stdout","time":6106.063740197,"data":"[gpu0 e08a f1] 2026-10-24 13:05:32 | epoch 23 step 50/400 loss 0.4354\n"}
+,{"stream_name":"stdout","time":6119.931468579,"data":"[gpu1 e08a f2] 2026-10-24 13:05:46 | epoch 22 step 250/400 loss 0.3883\n"}
+,{"stream_name":"stdout","time":6134.819970489,"data":"[gpu0 e08a f1] 2026-10-24 13:06:01 | epoch 23 step 100/400 loss 0.5130\n"}
+,{"stream_name":"stdout","time":6149.443618481,"data":"[gpu1 e08a f2] 2026-10-24 13:06:16 | epoch 22 step 300/400 loss 0.4019\n"}
+,{"stream_name":"stdout","time":6163.376271486,"data":"[gpu0 e08a f1] 2026-10-24 13:06:30 | epoch 23 step 150/400 loss 0.4878\n"}
+,{"stream_name":"stdout","time":6178.918887246,"data":"[gpu1 e08a f2] 2026-10-24 13:06:45 | epoch 22 step 350/400 loss 0.2942\n"}
+,{"stream_name":"stdout","time":6192.036226272,"data":"[gpu0 e08a f1] 2026-10-24 13:06:58 | epoch 23 step 200/400 loss 0.4199\n"}
+,{"stream_name":"stdout","time":6220.710302892,"data":"[gpu0 e08a f1] 2026-10-24 13:07:27 | epoch 23 step 250/400 loss 0.3893\n"}
+,{"stream_name":"stdout","time":6245.804079195,"data":"[gpu1 e08a f2] 2026-10-24 13:07:52 | epoch 22 | train_loss 0.3827 val_loss 0.2849 | val_official 0.6153 *best* | Normal=0.5851 Rain=0.6537 Snow=0.5831 Fallen=0.6392 | fp/img 0.33 fn/img 1.39 | 274s\n"}
+,{"stream_name":"stdout","time":6247.097810929,"data":"[gpu1 e08a f2] 2026-10-24 13:07:53 | epoch 23 step 0/400 loss 0.4011\n"}
+,{"stream_name":"stdout","time":6249.782673113,"data":"[gpu0 e08a f1] 2026-10-24 13:07:56 | epoch 23 step 300/400 loss 0.2297\n"}
+,{"stream_name":"stdout","time":6276.593278575,"data":"[gpu1 e08a f2] 2026-10-24 13:08:23 | epoch 23 step 50/400 loss 0.4904\n"}
+,{"stream_name":"stdout","time":6278.269811599,"data":"[gpu0 e08a f1] 2026-10-24 13:08:25 | epoch 23 step 350/400 loss 0.4540\n"}
+,{"stream_name":"stdout","time":6305.853078773,"data":"[gpu1 e08a f2] 2026-10-24 13:08:52 | epoch 23 step 100/400 loss 0.5100\n"}
+,{"stream_name":"stdout","time":6336.039238645,"data":"[gpu1 e08a f2] 2026-10-24 13:09:22 | epoch 23 step 150/400 loss 0.3786\n"}
+,{"stream_name":"stdout","time":6343.664555085,"data":"[gpu0 e08a f1] 2026-10-24 13:09:30 | epoch 23 | train_loss 0.3826 val_loss 0.2819 | val_official 0.6547 *best* | Normal=0.5877 Rain=0.7134 Snow=0.6421 Fallen=0.6755 | fp/img 0.28 fn/img 1.28 | 266s\n"}
+,{"stream_name":"stdout","time":6344.855647765,"data":"[gpu0 e08a f1] 2026-10-24 13:09:31 | epoch 24 step 0/400 loss 0.4217\n"}
+,{"stream_name":"stdout","time":6365.685620324,"data":"[gpu1 e08a f2] 2026-10-24 13:09:52 | epoch 23 step 200/400 loss 0.4092\n"}
+,{"stream_name":"stdout","time":6372.979782809,"data":"[gpu0 e08a f1] 2026-10-24 13:09:59 | epoch 24 step 50/400 loss 0.3806\n"}
+,{"stream_name":"stdout","time":6395.461788382,"data":"[gpu1 e08a f2] 2026-10-24 13:10:22 | epoch 23 step 250/400 loss 0.4235\n"}
+,{"stream_name":"stdout","time":6401.274216457,"data":"[gpu0 e08a f1] 2026-10-24 13:10:28 | epoch 24 step 100/400 loss 0.4174\n"}
+,{"stream_name":"stdout","time":6424.979726452,"data":"[gpu1 e08a f2] 2026-10-24 13:10:51 | epoch 23 step 300/400 loss 0.2250\n"}
+,{"stream_name":"stdout","time":6429.74238961,"data":"[gpu0 e08a f1] 2026-10-24 13:10:56 | epoch 24 step 150/400 loss 0.5100\n"}
+,{"stream_name":"stdout","time":6454.812059662,"data":"[gpu1 e08a f2] 2026-10-24 13:11:21 | epoch 23 step 350/400 loss 0.3687\n"}
+,{"stream_name":"stdout","time":6459.086423086,"data":"[gpu0 e08a f1] 2026-10-24 13:11:25 | epoch 24 step 200/400 loss 0.4070\n"}
+,{"stream_name":"stdout","time":6488.027940419,"data":"[gpu0 e08a f1] 2026-10-24 13:11:54 | epoch 24 step 250/400 loss 0.4194\n"}
+,{"stream_name":"stdout","time":6517.579482255,"data":"[gpu0 e08a f1] 2026-10-24 13:12:24 | epoch 24 step 300/400 loss 0.3170\n"}
+,{"stream_name":"stdout","time":6522.882876791,"data":"[gpu1 e08a f2] 2026-10-24 13:12:29 | epoch 23 | train_loss 0.3800 val_loss 0.2833 | val_official 0.6161 *best* | Normal=0.5859 Rain=0.6543 Snow=0.5836 Fallen=0.6405 | fp/img 0.34 fn/img 1.40 | 276s\n"}
+,{"stream_name":"stdout","time":6524.279280845,"data":"[gpu1 e08a f2] 2026-10-24 13:12:31 | epoch 24 step 0/400 loss 0.4384\n"}
+,{"stream_name":"stdout","time":6547.037805787,"data":"[gpu0 e08a f1] 2026-10-24 13:12:53 | epoch 24 step 350/400 loss 0.3777\n"}
+,{"stream_name":"stdout","time":6554.284036206,"data":"[gpu1 e08a f2] 2026-10-24 13:13:01 | epoch 24 step 50/400 loss 0.4246\n"}
+,{"stream_name":"stdout","time":6584.318875028,"data":"[gpu1 e08a f2] 2026-10-24 13:13:31 | epoch 24 step 100/400 loss 0.3455\n"}
+,{"stream_name":"stdout","time":6613.502217913,"data":"[gpu0 e08a f1] 2026-10-24 13:14:00 | epoch 24 | train_loss 0.3811 val_loss 0.2810 | val_official 0.6559 *best* | Normal=0.5895 Rain=0.7146 Snow=0.6418 Fallen=0.6775 | fp/img 0.28 fn/img 1.28 | 269s\n"}
+,{"stream_name":"stdout","time":6614.65490769,"data":"[gpu1 e08a f2] 2026-10-24 13:14:01 | epoch 24 step 150/400 loss 0.5115\n"}
+,{"stream_name":"stdout","time":6614.811149437,"data":"[gpu0 e08a f1] 2026-10-24 13:14:01 | epoch 25 step 0/400 loss 0.3086\n"}
+,{"stream_name":"stdout","time":6643.307090996,"data":"[gpu0 e08a f1] 2026-10-24 13:14:30 | epoch 25 step 50/400 loss 0.2683\n"}
+,{"stream_name":"stdout","time":6644.152603313,"data":"[gpu1 e08a f2] 2026-10-24 13:14:30 | epoch 24 step 200/400 loss 0.4029\n"}
+,{"stream_name":"stdout","time":6671.891838325,"data":"[gpu0 e08a f1] 2026-10-24 13:14:58 | epoch 25 step 100/400 loss 0.3406\n"}
+,{"stream_name":"stdout","time":6673.912158612,"data":"[gpu1 e08a f2] 2026-10-24 13:15:00 | epoch 24 step 250/400 loss 0.4910\n"}
+,{"stream_name":"stdout","time":6700.712143223,"data":"[gpu0 e08a f1] 2026-10-24 13:15:27 | epoch 25 step 150/400 loss 0.4736\n"}
+,{"stream_name":"stdout","time":6703.548108476,"data":"[gpu1 e08a f2] 2026-10-24 13:15:30 | epoch 24 step 300/400 loss 0.2839\n"}
+,{"stream_name":"stdout","time":6729.65303376,"data":"[gpu0 e08a f1] 2026-10-24 13:15:56 | epoch 25 step 200/400 loss 0.3364\n"}
+,{"stream_name":"stdout","time":6733.449557447,"data":"[gpu1 e08a f2] 2026-10-24 13:16:00 | epoch 24 step 350/400 loss 0.3400\n"}
+,{"stream_name":"stdout","time":6759.026573635,"data":"[gpu0 e08a f1] 2026-10-24 13:16:25 | epoch 25 step 250/400 loss 0.4115\n"}
+,{"stream_name":"stdout","time":6788.262852487,"data":"[gpu0 e08a f1] 2026-10-24 13:16:55 | epoch 25 step 300/400 loss 0.3884\n"}
+,{"stream_name":"stdout","time":6801.583274918,"data":"[gpu1 e08a f2] 2026-10-24 13:17:08 | epoch 24 | train_loss 0.3753 val_loss 0.2820 | val_official 0.6176 *best* | Normal=0.5872 Rain=0.6562 Snow=0.5845 Fallen=0.6423 | fp/img 0.33 fn/img 1.39 | 277s\n"}
+,{"stream_name":"stdout","time":6802.936707305,"data":"[gpu1 e08a f2] 2026-10-24 13:17:09 | epoch 25 step 0/400 loss 0.2980\n"}
+,{"stream_name":"stdout","time":6817.43964325,"data":"[gpu0 e08a f1] 2026-10-24 13:17:24 | epoch 25 step 350/400 loss 0.4168\n"}
+,{"stream_name":"stdout","time":6833.063467791,"data":"[gpu1 e08a f2] 2026-10-24 13:17:39 | epoch 25 step 50/400 loss 0.2800\n"}
+,{"stream_name":"stdout","time":6862.998271188,"data":"[gpu1 e08a f2] 2026-10-24 13:18:09 | epoch 25 step 100/400 loss 0.3933\n"}
+,{"stream_name":"stdout","time":6884.223131067,"data":"[gpu0 e08a f1] 2026-10-24 13:18:31 | epoch 25 | train_loss 0.3776 val_loss 0.2806 | val_official 0.6571 *best* | Normal=0.5908 Rain=0.7163 Snow=0.6427 Fallen=0.6786 | fp/img 0.27 fn/img 1.29 | 269s\n"}
+,{"stream_name":"stdout","time":6885.476966564,"data":"[gpu0 e08a f1] 2026-10-24 13:18:32 | epoch 26 step 0/400 loss 0.3730\n"}
+,{"stream_name":"stdout","time":6893.344775988,"data":"[gpu1 e08a f2] 2026-10-24 13:18:40 | epoch 25 step 150/400 loss 0.3834\n"}
+,{"stream_name":"stdout","time":6914.806250977,"data":"[gpu0 e08a f1] 2026-10-24 13:19:01 | epoch 26 step 50/400 loss 0.2897\n"}
+,{"stream_name":"stdout","time":6923.299152909,"data":"[gpu1 e08a f2] 2026-10-24 13:19:10 | epoch 25 step 200/400 loss 0.3763\n"}
+,{"stream_name":"stdout","time":6943.978636599,"data":"[gpu0 e08a f1] 2026-10-24 13:19:30 | epoch 26 step 100/400 loss 0.3267\n"}
+,{"stream_name":"stdout","time":6953.503113377,"data":"[gpu1 e08a f2] 2026-10-24 13:19:40 | epoch 25 step 250/400 loss 0.4108\n"}
+,{"stream_name":"stdout","time":6972.667685432,"data":"[gpu0 e08a f1] 2026-10-24 13:19:59 | epoch 26 step 150/400 loss 0.4324\n"}
+,{"stream_name":"stdout","time":6983.015926387,"data":"[gpu1 e08a f2] 2026-10-24 13:20:09 | epoch 25 step 300/400 loss 0.4916\n"}
+,{"stream_name":"stdout","time":7001.2002362,"data":"[gpu0 e08a f1] 2026-10-24 13:20:27 | epoch 26 step 200/400 loss 0.4196\n"}
+,{"stream_name":"stdout","time":7012.947203268,"data":"[gpu1 e08a f2] 2026-10-24 13:20:39 | epoch 25 step 350/400 loss 0.3549\n"}
+,{"stream_name":"stdout","time":7030.040863868,"data":"[gpu0 e08a f1] 2026-10-24 13:20:56 | epoch 26 step 250/400 loss 0.3311\n"}
+,{"stream_name":"stdout","time":7059.015128915,"data":"[gpu0 e08a f1] 2026-10-24 13:21:25 | epoch 26 step 300/400 loss 0.3636\n"}
+,{"stream_name":"stdout","time":7080.089463862,"data":"[gpu1 e08a f2] 2026-10-24 13:21:46 | epoch 25 | train_loss 0.3724 val_loss 0.2813 | val_official 0.6184 *best* | Normal=0.5894 Rain=0.6563 Snow=0.5843 Fallen=0.6436 | fp/img 0.33 fn/img 1.40 | 277s\n"}
+,{"stream_name":"stdout","time":7081.523148184,"data":"[gpu1 e08a f2] 2026-10-24 13:21:48 | epoch 26 step 0/400 loss 0.2647\n"}
+,{"stream_name":"stdout","time":7088.329572151,"data":"[gpu0 e08a f1] 2026-10-24 13:21:55 | epoch 26 step 350/400 loss 0.3310\n"}
+,{"stream_name":"stdout","time":7111.182349235,"data":"[gpu1 e08a f2] 2026-10-24 13:22:17 | epoch 26 step 50/400 loss 0.3445\n"}
+,{"stream_name":"stdout","time":7141.149320306,"data":"[gpu1 e08a f2] 2026-10-24 13:22:47 | epoch 26 step 100/400 loss 0.2918\n"}
+,{"stream_name":"stdout","time":7154.311491164,"data":"[gpu0 e08a f1] 2026-10-24 13:23:01 | epoch 26 | train_loss 0.3729 val_loss 0.2806 | val_official 0.6576 *best* | Normal=0.5918 Rain=0.7168 Snow=0.6435 Fallen=0.6783 | fp/img 0.28 fn/img 1.29 | 269s\n"}
+,{"stream_name":"stdout","time":7155.564255983,"data":"[gpu0 e08a f1] 2026-10-24 13:23:02 | epoch 27 step 0/400 loss 0.2851\n"}
+,{"stream_name":"stdout","time":7170.799484105,"data":"[gpu1 e08a f2] 2026-10-24 13:23:17 | epoch 26 step 150/400 loss 0.4372\n"}
+,{"stream_name":"stdout","time":7184.845031102,"data":"[gpu0 e08a f1] 2026-10-24 13:23:31 | epoch 27 step 50/400 loss 0.3860\n"}
+,{"stream_name":"stdout","time":7200.355709435,"data":"[gpu1 e08a f2] 2026-10-24 13:23:47 | epoch 26 step 200/400 loss 0.4247\n"}
+,{"stream_name":"stdout","time":7213.563720351,"data":"[gpu0 e08a f1] 2026-10-24 13:24:00 | epoch 27 step 100/400 loss 0.2917\n"}
+,{"stream_name":"stdout","time":7230.098869754,"data":"[gpu1 e08a f2] 2026-10-24 13:24:16 | epoch 26 step 250/400 loss 0.3770\n"}
+,{"stream_name":"stdout","time":7242.440189515,"data":"[gpu0 e08a f1] 2026-10-24 13:24:29 | epoch 27 step 150/400 loss 0.3199\n"}
+,{"stream_name":"stdout","time":7259.667095149,"data":"[gpu1 e08a f2] 2026-10-24 13:24:46 | epoch 26 step 300/400 loss 0.3579\n"}
+,{"stream_name":"stdout","time":7271.467708368,"data":"[gpu0 e08a f1] 2026-10-24 13:24:58 | epoch 27 step 200/400 loss 0.3384\n"}
+,{"stream_name":"stdout","time":7289.12561138,"data":"[gpu1 e08a f2] 2026-10-24 13:25:15 | epoch 26 step 350/400 loss 0.2584\n"}
+,{"stream_name":"stdout","time":7299.998268873,"data":"[gpu0 e08a f1] 2026-10-24 13:25:26 | epoch 27 step 250/400 loss 0.2800\n"}
+,{"stream_name":"stdout","time":7328.8701074,"data":"[gpu0 e08a f1] 2026-10-24 13:25:55 | epoch 27 step 300/400 loss 0.2563\n"}
+,{"stream_name":"stdout","time":7356.120141081,"data":"[gpu1 e08a f2] 2026-10-24 13:26:22 | epoch 26 | train_loss 0.3703 val_loss 0.2808 | val_official 0.6192 *best* | Normal=0.5892 Rain=0.6572 Snow=0.5854 Fallen=0.6450 | fp/img 0.32 fn/img 1.39 | 275s\n"}
+,{"stream_name":"stdout","time":7357.382950459,"data":"[gpu1 e08a f2] 2026-10-24 13:26:24 | epoch 27 step 0/400 loss 0.2847\n"}
+,{"stream_name":"stdout","time":7358.08479365,"data":"[gpu0 e08a f1] 2026-10-24 13:26:24 | epoch 27 step 350/400 loss 0.4347\n"}
+,{"stream_name":"stdout","time":7387.118501124,"data":"[gpu1 e08a f2] 2026-10-24 13:26:53 | epoch 27 step 50/400 loss 0.2630\n"}
+,{"stream_name":"stdout","time":7417.400004933,"data":"[gpu1 e08a f2] 2026-10-24 13:27:24 | epoch 27 step 100/400 loss 0.2667\n"}
+,{"stream_name":"stdout","time":7423.785589338,"data":"[gpu0 e08a f1] 2026-10-24 13:27:30 | epoch 27 | train_loss 0.3750 val_loss 0.2808 | val_official 0.6585 *best* | Normal=0.5931 Rain=0.7181 Snow=0.6439 Fallen=0.6788 | fp/img 0.27 fn/img 1.28 | 268s\n"}
+,{"stream_name":"stdout","time":7425.065845622,"data":"[gpu0 e08a f1] 2026-10-24 13:27:31 | epoch 28 step 0/400 loss 0.3806\n"}
+,{"stream_name":"stdout","time":7446.922567552,"data":"[gpu1 e08a f2] 2026-10-24 13:27:53 | epoch 27 step 150/400 loss 0.3743\n"}
+,{"stream_name":"stdout","time":7453.780421551,"data":"[gpu0 e08a f1] 2026-10-24 13:28:00 | epoch 28 step 50/400 loss 0.3759\n"}
+,{"stream_name":"stdout","time":7476.67339012,"data":"[gpu1 e08a f2] 2026-10-24 13:28:23 | epoch 27 step 200/400 loss 0.3254\n"}
+,{"stream_name":"stdout","time":7483.261235492,"data":"[gpu0 e08a f1] 2026-10-24 13:28:30 | epoch 28 step 100/400 loss 0.3418\n"}
+,{"stream_name":"stdout","time":7506.242502568,"data":"[gpu1 e08a f2] 2026-10-24 13:28:53 | epoch 27 step 250/400 loss 0.3048\n"}
+,{"stream_name":"stdout","time":7512.184192127,"data":"[gpu0 e08a f1] 2026-10-24 13:28:58 | epoch 28 step 150/400 loss 0.3124\n"}
+,{"stream_name":"stdout","time":7535.66418129,"data":"[gpu1 e08a f2] 2026-10-24 13:29:22 | epoch 27 step 300/400 loss 0.3046\n"}
+,{"stream_name":"stdout","time":7540.682414687,"data":"[gpu0 e08a f1] 2026-10-24 13:29:27 | epoch 28 step 200/400 loss 0.2631\n"}
+,{"stream_name":"stdout","time":7565.201511762,"data":"[gpu1 e08a f2] 2026-10-24 13:29:51 | epoch 27 step 350/400 loss 0.3061\n"}
+,{"stream_name":"stdout","time":7569.21693056,"data":"[gpu0 e08a f1] 2026-10-24 13:29:55 | epoch 28 step 250/400 loss 0.3804\n"}
+,{"stream_name":"stdout","time":7598.168661669,"data":"[gpu0 e08a f1] 2026-10-24 13:30:24 | epoch 28 step 300/400 loss 0.4316\n"}
+,{"stream_name":"stdout","time":7627.247330547,"data":"[gpu0 e08a f1] 2026-10-24 13:30:54 | epoch 28 step 350/400 loss 0.3774\n"}
+,{"stream_name":"stdout","time":7632.156690344,"data":"[gpu1 e08a f2] 2026-10-24 13:30:58 | epoch 27 | train_loss 0.3703 val_loss 0.2805 | val_official 0.6197 *best* | Normal=0.5894 Rain=0.6578 Snow=0.5856 Fallen=0.6458 | fp/img 0.32 fn/img 1.38 | 275s\n"}
+,{"stream_name":"stdout","time":7633.497491583,"data":"[gpu1 e08a f2] 2026-10-24 13:31:00 | epoch 28 step 0/400 loss 0.2853\n"}
+,{"stream_name":"stdout","time":7663.808255405,"data":"[gpu1 e08a f2] 2026-10-24 13:31:30 | epoch 28 step 50/400 loss 0.5372\n"}
+,{"stream_name":"stdout","time":7693.979938795,"data":"[gpu0 e08a f1] 2026-10-24 13:32:00 | epoch 28 | train_loss 0.3739 val_loss 0.2809 | val_official 0.6592 *best* | Normal=0.5937 Rain=0.7191 Snow=0.6443 Fallen=0.6799 | fp/img 0.27 fn/img 1.28 | 269s\n"}
+,{"stream_name":"stdout","time":7694.204790737,"data":"[gpu1 e08a f2] 2026-10-24 13:32:00 | epoch 28 step 100/400 loss 0.4323\n"}
+,{"stream_name":"stdout","time":7695.233202185,"data":"[gpu0 e08a f1] 2026-10-24 13:32:02 | epoch 29 step 0/400 loss 0.3576\n"}
+,{"stream_name":"stdout","time":7723.490284783,"data":"[gpu1 e08a f2] 2026-10-24 13:32:30 | epoch 28 step 150/400 loss 0.3976\n"}
+,{"stream_name":"stdout","time":7723.675735691,"data":"[gpu0 e08a f1] 2026-10-24 13:32:30 | epoch 29 step 50/400 loss 0.4301\n"}
+,{"stream_name":"stdout","time":7752.114049978,"data":"[gpu0 e08a f1] 2026-10-24 13:32:58 | epoch 29 step 100/400 loss 0.4097\n"}
+,{"stream_name":"stdout","time":7752.932263588,"data":"[gpu1 e08a f2] 2026-10-24 13:32:59 | epoch 28 step 200/400 loss 0.3994\n"}
+,{"stream_name":"stdout","time":7780.823257638,"data":"[gpu0 e08a f1] 2026-10-24 13:33:27 | epoch 29 step 150/400 loss 0.4368\n"}
+,{"stream_name":"stdout","time":7782.524307992,"data":"[gpu1 e08a f2] 2026-10-24 13:33:29 | epoch 28 step 250/400 loss 0.4333\n"}
+,{"stream_name":"stdout","time":7809.544461849,"data":"[gpu0 e08a f1] 2026-10-24 13:33:56 | epoch 29 step 200/400 loss 0.3522\n"}
+,{"stream_name":"stdout","time":7812.040258079,"data":"[gpu1 e08a f2] 2026-10-24 13:33:58 | epoch 28 step 300/400 loss 0.4270\n"}
+,{"stream_name":"stdout","time":7838.485882222,"data":"[gpu0 e08a f1] 2026-10-24 13:34:25 | epoch 29 step 250/400 loss 0.3500\n"}
+,{"stream_name":"stdout","time":7841.57027622,"data":"[gpu1 e08a f2] 2026-10-24 13:34:28 | epoch 28 step 350/400 loss 0.3405\n"}
+,{"stream_name":"stdout","time":7867.172305512,"data":"[gpu0 e08a f1] 2026-10-24 13:34:53 | epoch 29 step 300/400 loss 0.3013\n"}
+,{"stream_name":"stdout","time":7896.565189467,"data":"[gpu0 e08a f1] 2026-10-24 13:35:23 | epoch 29 step 350/400 loss 0.2218\n"}
+,{"stream_name":"stdout","time":7908.880339698,"data":"[gpu1 e08a f2] 2026-10-24 13:35:35 | epoch 28 | train_loss 0.3658 val_loss 0.2801 | val_official 0.6199 *best* | Normal=0.5905 Rain=0.6576 Snow=0.5853 Fallen=0.6463 | fp/img 0.32 fn/img 1.37 | 275s\n"}
+,{"stream_name":"stdout","time":7910.274736796,"data":"[gpu1 e08a f2] 2026-10-24 13:35:37 | epoch 29 step 0/400 loss 0.2812\n"}
+,{"stream_name":"stdout","time":7940.878338489,"data":"[gpu1 e08a f2] 2026-10-24 13:36:07 | epoch 29 step 50/400 loss 0.3660\n"}
+,{"stream_name":"stdout","time":7963.444285575,"data":"[gpu0 e08a f1] 2026-10-24 13:36:30 | epoch 29 | train_loss 0.3737 val_loss 0.2809 | val_official 0.6598 *best* | Normal=0.5946 Rain=0.7197 Snow=0.6448 Fallen=0.6803 | fp/img 0.26 fn/img 1.28 | 268s\n"}
+,{"stream_name":"stdout","time":7964.869220478,"data":"[gpu0 e08a f1] 2026-10-24 13:36:31 | epoch 30 step 0/400 loss 0.4386\n"}
+,{"stream_name":"stdout","time":7971.393934932,"data":"[gpu1 e08a f2] 2026-10-24 13:36:38 | epoch 29 step 100/400 loss 0.2768\n"}
+,{"stream_name":"stdout","time":7993.934874624,"data":"[gpu0 e08a f1] 2026-10-24 13:37:00 | epoch 30 step 50/400 loss 0.2698\n"}
+,{"stream_name":"stdout","time":8001.006338352,"data":"[gpu1 e08a f2] 2026-10-24 13:37:07 | epoch 29 step 150/400 loss 0.3143\n"}
+,{"stream_name":"stdout","time":8022.774775156,"data":"[gpu0 e08a f1] 2026-10-24 13:37:29 | epoch 30 step 100/400 loss 0.4000\n"}
+,{"stream_name":"stdout","time":8030.77645483,"data":"[gpu1 e08a f2] 2026-10-24 13:37:37 | epoch 29 step 200/400 loss 0.3103\n"}
+,{"stream_name":"stdout","time":8051.644346685,"data":"[gpu0 e08a f1] 2026-10-24 13:37:58 | epoch 30 step 150/400 loss 0.4715\n"}
+,{"stream_name":"stdout","time":8060.684567562,"data":"[gpu1 e08a f2] 2026-10-24 13:38:07 | epoch 29 step 250/400 loss 0.3473\n"}
+,{"stream_name":"stdout","time":8080.815473145,"data":"[gpu0 e08a f1] 2026-10-24 13:38:27 | epoch 30 step 200/400 loss 0.4286\n"}
+,{"stream_name":"stdout","time":8090.099020868,"data":"[gpu1 e08a f2] 2026-10-24 13:38:36 | epoch 29 step 300/400 loss 0.4135\n"}
+,{"stream_name":"stdout","time":8109.83686316,"data":"[gpu0 e08a f1] 2026-10-24 13:38:56 | epoch 30 step 250/400 loss 0.3096\n"}
+,{"stream_name":"stdout","time":8119.722870994,"data":"[gpu1 e08a f2] 2026-10-24 13:39:06 | epoch 29 step 350/400 loss 0.3549\n"}
+,{"stream_name":"stdout","time":8138.541337402,"data":"[gpu0 e08a f1] 2026-10-24 13:39:25 | epoch 30 step 300/400 loss 0.3162\n"}
+,{"stream_name":"stdout","time":8167.702787392,"data":"[gpu0 e08a f1] 2026-10-24 13:39:54 | epoch 30 step 350/400 loss 0.4568\n"}
+,{"stream_name":"stdout","time":8187.598289562,"data":"[gpu1 e08a f2] 2026-10-24 13:40:14 | epoch 29 | train_loss 0.3680 val_loss 0.2802 | val_official 0.6204 *best* | Normal=0.5909 Rain=0.6577 Snow=0.5851 Fallen=0.6476 | fp/img 0.32 fn/img 1.36 | 277s\n"}
+,{"stream_name":"stdout","time":8188.977178137,"data":"[gpu1 e08a f2] 2026-10-24 13:40:15 | epoch 30 step 0/400 loss 0.3612\n"}
+,{"stream_name":"stdout","time":8219.311034186,"data":"[gpu1 e08a f2] 2026-10-24 13:40:46 | epoch 30 step 50/400 loss 0.3447\n"}
+,{"stream_name":"stdout","time":8234.865154399,"data":"[gpu0 e08a f1] 2026-10-24 13:41:01 | epoch 30 | train_loss 0.3720 val_loss 0.2810 | val_official 0.6601 *best* | Normal=0.5949 Rain=0.7198 Snow=0.6450 Fallen=0.6806 | fp/img 0.26 fn/img 1.28 | 270s\n"}
+,{"stream_name":"stdout","time":8249.58827894,"data":"[gpu1 e08a f2] 2026-10-24 13:41:16 | epoch 30 step 100/400 loss 0.3701\n"}
+,{"stream_name":"stdout","time":8279.551048337,"data":"[gpu1 e08a f2] 2026-10-24 13:41:46 | epoch 30 step 150/400 loss 0.2950\n"}
+,{"stream_name":"stdout","time":8310.081447655,"data":"[gpu1 e08a f2] 2026-10-24 13:42:16 | epoch 30 step 200/400 loss 0.2836\n"}
+,{"stream_name":"stdout","time":8340.1900266,"data":"[gpu1 e08a f2] 2026-10-24 13:42:46 | epoch 30 step 250/400 loss 0.4979\n"}
+,{"stream_name":"stdout","time":8365.564901483,"data":"[gpu0 e08a f1] 2026-10-24 13:43:12 | best epoch 30 | val_official 0.6601 | dataset mIoU 0.7053 | fp/img 0.26 fn/img 1.28 | sparse 0.9441\n"}
+,{"stream_name":"stdout","time":8365.565757804,"data":"[gpu0 e08a f1] 2026-10-24 13:43:12 | per-class IoU: 0:sky/bg=0.888  1:tree-A=0.793  2:road=0.806  3:ground-misc=0.572  4:house-A=0.714  5:tree-B=0.585  6:hedge=0.734  7:conifer=0.526  8:driveway=0.525  9:house-B=0.545  10:house-C=0.708  11:tree-C=0.649  12:fence=0.538  13:car=0.702  14:tree-D=0.660  15:roof-D=0.616\n"}
+,{"stream_name":"stdout","time":8369.987040613,"data":"[gpu1 e08a f2] 2026-10-24 13:43:16 | epoch 30 step 300/400 loss 0.3767\n"}
+,{"stream_name":"stdout","time":8375.849473761,"data":"[gpu0 e08a f1] + /usr/bin/python3 main.py predict --config configs/e08a_effb4_lovasz.yaml --ckpt /kaggle/working/outputs/e08a_effb4_lovasz/fold1/best.pt --out /kaggle/working/outputs/e08a_effb4_lovasz/fold1/test_masks --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":8399.629300897,"data":"[gpu1 e08a f2] 2026-10-24 13:43:46 | epoch 30 step 350/400 loss 0.4514\n"}
+,{"stream_name":"stdout","time":8426.885267394,"data":"[gpu0 e08a f1] 2026-10-24 13:44:13 | Wrote 1000 masks to /kaggle/working/outputs/e08a_effb4_lovasz/fold1/test_masks\n"}
+,{"stream_name":"stdout","time":8429.062889445,"data":"[gpu0 e08a f1] DONE val_official 0.6601 fp/img 0.26 best_epoch 30\n"}
+,{"stream_name":"stdout","time":8466.655019271,"data":"[gpu1 e08a f2] 2026-10-24 13:44:53 | epoch 30 | train_loss 0.3681 val_loss 0.2802 | val_official 0.6209 *best* | Normal=0.5919 Rain=0.6579 Snow=0.5856 Fallen=0.6485 | fp/img 0.32 fn/img 1.36 | 278s\n"}
+,{"stream_name":"stdout","time":8592.132077353,"data":"[gpu1 e08a f2] 2026-10-24 13:46:58 | best epoch 30 | val_official 0.6209 | dataset mIoU 0.7059 | fp/img 0.32 fn/img 1.36 | sparse 0.9316\n"}
+,{"stream_name":"stdout","time":8592.132840458,"data":"[gpu1 e08a f2] 2026-10-24 13:46:58 | per-class IoU: 0:sky/bg=0.872  1:tree-A=0.789  2:road=0.761  3:ground-misc=0.576  4:house-A=0.655  5:tree-B=0.506  6:hedge=0.693  7:conifer=0.570  8:driveway=0.463  9:house-B=0.543  10:house-C=0.598  11:tree-C=0.625  12:fence=0.475  13:car=0.619  14:tree-D=0.646  15:roof-D=0.544\n"}
+,{"stream_name":"stdout","time":8594.205838864,"data":"[gpu1 e08a f2] + /usr/bin/python3 main.py predict --config configs/e08a_effb4_lovasz.yaml --ckpt /kaggle/working/outputs/e08a_effb4_lovasz/fold2/best.pt --out /kaggle/working/outputs/e08a_effb4_lovasz/fold2/test_masks --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":8644.052485385,"data":"[gpu1 e08a f2] 2026-10-24 13:47:50 | Wrote 1000 masks to /kaggle/working/outputs/e08a_effb4_lovasz/fold2/test_masks\n"}
+,{"stream_name":"stdout","time":8646.115387593,"data":"[gpu1 e08a f2] DONE val_official 0.6209 fp/img 0.32 best_epoch 30\n"}
+,{"stream_name":"stdout","time":8646.118036875,"data":"done: ['outputs'] errors: []\n"}
+,{"stream_name":"stderr","time":8649.581199262,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":8649.581235753,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":8650.061000291,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":8650.061027554,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":8651.387347246,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":8652.932312392,"data":"[NbConvertApp] Writing 306416 bytes to __results__.html\n"}
+]

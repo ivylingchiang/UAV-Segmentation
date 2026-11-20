@@ -1,0 +1,23 @@
+{
+ "B4": {
+  "0": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v4-c7/outputs/e08_effb4_lovasz_40ep/fold0/best.pt",
+  "1": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c14/outputs/e08_effb4_lovasz_40ep/fold1/best.pt",
+  "2": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c14/outputs/e08_effb4_lovasz_40ep/fold2/best.pt",
+  "3": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c15/outputs/e08_effb4_lovasz_40ep/fold3/best.pt",
+  "4": "configs/e08_effb4_lovasz_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c15/outputs/e08_effb4_lovasz_40ep/fold4/best.pt"
+ },
+ "SegFormer": {
+  "0": "configs/v5/e10_ft10.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v5-c9/outputs/e10_ft10/fold0/best.pt",
+  "1": "configs/v6/e10_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c12/outputs/e10_40ep/fold1/best.pt",
+  "2": "configs/v6/e10_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c12/outputs/e10_40ep/fold2/best.pt",
+  "3": "configs/v6/e10_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c13/outputs/e10_40ep/fold3/best.pt",
+  "4": "configs/v6/e10_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c13/outputs/e10_40ep/fold4/best.pt"
+ },
+ "ConvNeXt": {
+  "0": "configs/v5/e12a_ft10.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v5-c9/outputs/e12a_ft10/fold0/best.pt",
+  "1": "configs/v6/e12a_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c10/outputs/e12a_40ep/fold1/best.pt",
+  "2": "configs/v6/e12a_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c10/outputs/e12a_40ep/fold2/best.pt",
+  "3": "configs/v6/e12a_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c11/outputs/e12a_40ep/fold3/best.pt",
+  "4": "configs/v6/e12a_40ep.yaml:/kaggle/input/notebooks/peilinchiang/uav-seg-v6-c11/outputs/e12a_40ep/fold4/best.pt"
+ }
+}

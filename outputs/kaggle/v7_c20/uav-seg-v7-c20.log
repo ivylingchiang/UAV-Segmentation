@@ -1,0 +1,44 @@
+[{"stream_name":"stdout","time":7.686800255,"data":"torch 2.11.0+cu130, cuda available: True, devices: 2\n"}
+,{"stream_name":"stdout","time":7.693569994,"data":"GPU 0: Tesla T4\n"}
+,{"stream_name":"stdout","time":7.693592219,"data":"GPU 1: Tesla T4\n"}
+,{"stream_name":"stdout","time":28.609436519,"data":"code: /kaggle/input/datasets/peilinchiang/uav-seg-code\n"}
+,{"stream_name":"stdout","time":28.609475637,"data":"data: /kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset\n"}
+,{"stream_name":"stdout","time":37.717679094,"data":"+ /usr/bin/python3 -m pip install -q segmentation-models-pytorch\u003e=0.3.4\n"}
+,{"stream_name":"stdout","time":41.073579655,"data":"[cache] + /usr/bin/python3 main.py build-cache --config configs/base.yaml --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":87.049207804,"data":"[cache] 2026-11-04 01:51:27 | cache: train_images (4000, 600, 800, 3) written\n"}
+,{"stream_name":"stdout","time":102.353488086,"data":"[cache] 2026-11-04 01:51:43 | cache: train_masks (4000, 600, 800) written\n"}
+,{"stream_name":"stdout","time":116.012778239,"data":"[cache] 2026-11-04 01:51:56 | cache: test_images (1000, 600, 800, 3) written\n"}
+,{"stream_name":"stdout","time":127.410566971,"data":"[gpu0 tta] + /usr/bin/python3 -m src.engine.ensemble_tune arms --spec /kaggle/working/outputs/arms/tta_spec.json --thresholds configs/presence/v7_ens_f0.json --fold 0 --out /kaggle/working/outputs/arms/tta.json --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":127.410962725,"data":"[gpu1 members] + /usr/bin/python3 -m src.engine.ensemble_tune arms --spec /kaggle/working/outputs/arms/members_spec.json --thresholds configs/presence/v7_ens_f0.json --fold 0 --out /kaggle/working/outputs/arms/members.json --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2 data.cache_dir=/tmp/uav_cache\n"}
+,{"stream_name":"stdout","time":142.130977918,"data":"[gpu0 tta] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":142.133645473,"data":"[gpu1 members] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":147.845373742,"data":"[gpu0 tta] /usr/local/lib/python3.13/dist-packages/segmentation_models_pytorch/encoders/__init__.py:86: UserWarning: For 'tu-' (timm universal) encoders, `encoder_weights` should be set to True to download pretrained weights or None for random initialization. The pretrained variant is defined in the encoder name i.e 'tu-\u003cmodel_name\u003e.\u003cpretrained_tag\u003e'. Got encoder_weights='imagenet'.\n"}
+,{"stream_name":"stdout","time":147.845420934,"data":"[gpu0 tta]   warnings.warn(\n"}
+,{"stream_name":"stdout","time":147.848342568,"data":"[gpu1 members] /usr/local/lib/python3.13/dist-packages/segmentation_models_pytorch/encoders/__init__.py:86: UserWarning: For 'tu-' (timm universal) encoders, `encoder_weights` should be set to True to download pretrained weights or None for random initialization. The pretrained variant is defined in the encoder name i.e 'tu-\u003cmodel_name\u003e.\u003cpretrained_tag\u003e'. Got encoder_weights='imagenet'.\n"}
+,{"stream_name":"stdout","time":147.848365995,"data":"[gpu1 members]   warnings.warn(\n"}
+,{"stream_name":"stdout","time":454.430853627,"data":"[gpu1 members] 2026-11-04 01:57:35 | fold 0: 200 images\n"}
+,{"stream_name":"stdout","time":538.286199938,"data":"[gpu0 tta] 2026-11-04 01:58:58 | fold 0: 200 images\n"}
+,{"stream_name":"stdout","time":719.765632646,"data":"[gpu1 members] 2026-11-04 02:02:00 | fold 0: 400 images\n"}
+,{"stream_name":"stdout","time":900.16531182,"data":"[gpu0 tta] 2026-11-04 02:05:00 | fold 0: 400 images\n"}
+,{"stream_name":"stdout","time":981.599027286,"data":"[gpu1 members] 2026-11-04 02:06:22 | fold 0: 600 images\n"}
+,{"stream_name":"stdout","time":1240.937850034,"data":"[gpu1 members] 2026-11-04 02:10:41 | fold 0: 800 images\n"}
+,{"stream_name":"stdout","time":1240.943469648,"data":"[gpu1 members] 2026-11-04 02:10:41 | s20: raw 0.6864 filtered 0.6905\n"}
+,{"stream_name":"stdout","time":1240.943496064,"data":"[gpu1 members] 2026-11-04 02:10:41 | t60: raw 0.6952 filtered 0.6972\n"}
+,{"stream_name":"stdout","time":1240.943502258,"data":"[gpu1 members] 2026-11-04 02:10:41 | small: raw 0.6933 filtered 0.6958\n"}
+,{"stream_name":"stdout","time":1240.944093779,"data":"[gpu1 members] 2026-11-04 02:10:41 | t40_small_eq: raw 0.6943 filtered 0.6962\n"}
+,{"stream_name":"stdout","time":1240.944114114,"data":"[gpu1 members] 2026-11-04 02:10:41 | t40_small: raw 0.6939 filtered 0.6968\n"}
+,{"stream_name":"stdout","time":1240.944120474,"data":"[gpu1 members] 2026-11-04 02:10:41 | t60_small: raw 0.6998 filtered 0.7015\n"}
+,{"stream_name":"stdout","time":1259.822212538,"data":"[gpu0 tta] 2026-11-04 02:11:00 | fold 0: 600 images\n"}
+,{"stream_name":"stdout","time":1615.479533009,"data":"[gpu0 tta] 2026-11-04 02:16:56 | fold 0: 800 images\n"}
+,{"stream_name":"stdout","time":1615.483442942,"data":"[gpu0 tta] 2026-11-04 02:16:56 | s20: raw 0.6864 filtered 0.6905\n"}
+,{"stream_name":"stdout","time":1615.483465216,"data":"[gpu0 tta] 2026-11-04 02:16:56 | x1.25: raw 0.6798 filtered 0.6802\n"}
+,{"stream_name":"stdout","time":1615.484047302,"data":"[gpu0 tta] 2026-11-04 02:16:56 | x1.5: raw 0.6713 filtered 0.6708\n"}
+,{"stream_name":"stdout","time":1615.484059103,"data":"[gpu0 tta] 2026-11-04 02:16:56 | x1.25_x1.5: raw 0.6662 filtered 0.6658\n"}
+,{"stream_name":"stdout","time":1617.029785607,"data":"done: ['outputs'] errors: []\n"}
+,{"stream_name":"stderr","time":1619.477006677,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1619.477035569,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1619.710523753,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1619.710549809,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1620.517011861,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1621.482597193,"data":"[NbConvertApp] Writing 341214 bytes to __results__.html\n"}
+]
