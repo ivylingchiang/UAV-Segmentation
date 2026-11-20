@@ -11,7 +11,7 @@
     Encoder learning rate $\times0.1$,\\bf16 mixed precision};
   % encoder
   \node[coltitle] at (5.9, 0.85) {DINOv3 ViT-L/16 encoder (303M)};
-  \foreach \n/\y/\t in {a/\ya/{Blocks 1--5}, b/\yb/{Blocks 6--12}, c/\yc/{Blocks 13--18}, d/\yd/{Blocks 19--24}}
+  \foreach \n/\y/\t in {a/\ya/{Blocks 1--6}, b/\yb/{Blocks 7--12}, c/\yc/{Blocks 13--18}, d/\yd/{Blocks 19--24}}
     \node[vit, minimum width=2.2cm, minimum height=8mm] (g\n) at (5.9, \y) {\t};
   \node[note, anchor=north] at (5.9, -4.0) {16 heads, rotary position embedding};
   % reassemble
@@ -36,7 +36,7 @@
   \draw[flow] (in) -- (pe);
   \draw[flow] (pe) -- (ga);
   \foreach \a/\b in {ga/gb, gb/gc, gc/gd, hd/up, up/out} \draw[flow] (\a) -- (\b);
-  \foreach \n/\k in {a/5, b/12, c/18, d/24} {
+  \foreach \n/\k in {a/6, b/12, c/18, d/24} {
     \draw[flow] (g\n) -- node[note, above] {block \k} (r\n);
     \draw[flow] (r\n) -- (f\n);
   }

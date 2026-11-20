@@ -1,140 +1,112 @@
 \section{Training Process and Hyperparameters}
 \label{sec:training}
 
-\guide{Graded 5\%: ``Describe the batch size, number of epochs, validation split'' and ``Discuss any techniques used to prevent overfitting''. Explain why LOWO and Adverse-Val are needed (to mimic unseen test weather), and use the curves to discuss overfitting.}
-
 \subsection{Validation Protocol}
-Because consecutive frames remain correlated up to a gap of about 50 images (\cref{fig:adjacency}),
-a random split would place near-duplicates of validation images in the training set and inflate the validation score.
-We therefore partition the 4000 training images into 80 non-overlapping groups of 50 consecutive file names,
-whose boundaries align with the weather blocks (20 groups per condition),
-and perform grouped 5-fold cross-validation stratified by weather:
-the 20 groups of each condition are shuffled with a fixed seed (42) and dealt round-robin to the folds.
-Each fold thus holds out 800 images, exactly 200 per condition, and no group is shared between training and validation.
-Unit tests verify that the five validation sets are disjoint, cover all 4000 images, and satisfy these constraints.
-Unless stated otherwise, results are reported on fold 0 (3200 training / 800 validation images).
-
-Since this split only measures performance on seen weather, we add the validation sets in \cref{tab:val}.
-Adverse-Val is the only local proxy for the unseen test weather; it is computed after training rather than every epoch.
-All validation scores use the official metric (\cref{eq:metric}), implemented once and shared by training, analysis, and submission code;
-a self-check that submits the ground truth through the full encode--decode pipeline scores exactly 1.0.
+Consecutive frames of the training set remain correlated up to a gap of about 50 images (\cref{sec:dataset}).
+A random split would therefore place near-duplicates of validation images in the training set and inflate the validation score.
+We partition the 4000 training images into 80 non-overlapping groups of 50 consecutive file names, whose boundaries align with the weather blocks (20 groups per condition).
+We then perform grouped 5-fold cross-validation stratified by weather: the 20 groups of each condition are shuffled with a fixed seed (42) and dealt round-robin to the folds.
+Each fold holds out 800 images, exactly 200 per condition, and trains on the other 3200; no group is shared between training and validation.
+\Cref{tab:val} lists the validation sets.
+All scores use the official metric (\cref{eq:metric}), implemented once and shared by training, analysis, and submission code; submitting the ground truth through the full encode--decode pipeline scores exactly 1.0.
 
 \begin{table}[t]
   \centering
-  \caption{Validation sets.}
+  \caption{Validation sets and protocols. OOF: out-of-fold.}
   \label{tab:val}
   \footnotesize
+  \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\linewidth}{@{}lX@{}}
     \toprule
     Name & Definition and purpose \\
     \midrule
-    Val         & Grouped 5-fold CV (groups of 50 frames), 200 images per weather in each fold; model selection. \\
-    Adverse-Val & The same 800 images with synthetic fog and dust (\cref{sec:weather-synth}) at severity 1--5, with a fixed seed per image and fixed synthesis parameters for all models; main metric: mean of fog and dust at severity 3. Proxy for the Fog/Dust test images; optimistic for models trained with the same synthesizer. \\
-    Adverse-Alt & Uniform contrast reduction with color cast, not used in training; intended to detect overfitting to the synthesizer. \\
-    Sparse-Val  & Val images with at most 5 ground-truth classes (40 images in fold 0); sensitivity to presence errors. Reported for reference only, as two seeds differ by 0.036. \\
+    Val         & Grouped 5-fold CV (groups of 50 frames), 3200 training / 800 validation images per fold, 200 per weather; checkpoint and model selection. \\
+    Leakage-free & Ensemble weights and presence thresholds fitted on the OOF predictions of four folds and scored on the fifth, for each fold in turn (\cref{sec:protocol}). \\
+    Adverse-Val & The same 800 images with synthetic fog and dust (\cref{sec:weather-synth}) at severity 1--5, with a fixed seed per image; main metric: mean of fog and dust at severity 3. Local proxy for the unseen Fog/Dust test weather, computed after training. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+The grouped split measures only the four training weather conditions, so Adverse-Val is our only local estimate for the unseen test weather, and the leakage-free protocol keeps the ensemble tuning from seeing the fold on which it is scored.
+
 \subsection{Hyperparameters}
-\Cref{tab:hparams} lists the training hyperparameters.
-The baseline uses a batch of 8 random $512\times512$ crops,
-which covers about 55\% of the frame per sample and leaves memory for a full-resolution model.
-With 3200 training images and incomplete batches dropped, an epoch consists of 400 iterations,
-so 40 epochs amount to 16{,}000 iterations.
-The model is validated on the full-resolution validation images after every epoch.
-After the baseline run, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
-the training seed (42) and the fold assignment (split seed 42) are controlled separately, so that seed variance can be measured on identical validation images.
-All runs of rounds 1--8 were trained on a single NVIDIA Tesla T4 (16~GB); the DINOv3 models of round 9 were trained on an RTX A5000, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (T4).
-Decoding PNG files on the four available CPU cores initially limited the GPU throughput;
-caching the decoded images as a uint8 memory map allowed two experiments to run concurrently on the two GPUs of a session at the per-epoch speed of a single run, doubling the experiment throughput.
-
-\begin{table*}[t]
-  \centering
-  \caption{Training hyperparameters of the baseline, the round-2 model, and the fold-0 members of the three-family ensembles (fold 0: 3200 training / 800 validation images; batch 8; $512\times512$ crops; validation at $800\times600$ padded to 608; seed 42; one Tesla T4 per run). In the 15-model three-family ensemble, all three architectures are trained for 40 epochs from scratch on every fold, with the hyperparameters of the 40-epoch EfficientNet-B4 column and the encoder learning rate of the respective column.}
-  \label{tab:hparams}
-  \footnotesize
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    & Baseline & B4, 30 ep & B4, 40 ep & SegFormer, 30 + 10 ep & ConvNeXt-T, 30 + 10 ep \\
-    \midrule
-    Model              & U-Net ResNet-34 & U-Net EffNet-B4 & U-Net EffNet-B4 & SegFormer-B2 & U-Net ConvNeXt-T \\
-    Loss               & CE & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz & CE + 0.5 Lov\'asz \\
-    Epochs (iterations) & 40 (16k) & 30 (12k) & 40 (16k) & 30 + 10 (12k + 4k) & 30 + 10 (12k + 4k) \\
-    Base LR            & $3\times10^{-4}$ & $3\times10^{-4}$ & $3\times10^{-4}$ & $3\times10^{-4}$ / $10^{-4}$ (enc.\ $0.2\times$) & $3\times10^{-4}$ / $10^{-4}$ \\
-    Time / epoch$^\ast$ & 128 s & 280--319 s & $\approx$290 s & 253--258 s & 253--258 s \\
-    Train time         & 85.6 min & $\approx$2.4 h & $\approx$3.2 h & $\approx$2.1 h + 0.7 h & $\approx$2.1 h + 0.7 h \\
-    \bottomrule
-  \end{tabular}
-  \par\smallskip\raggedright\scriptsize $^\ast$Except for the baseline, with a second experiment running on the other GPU of the same session.
-\end{table*}
-
-\paragraph{Fine-tuning stage}
-Fine-tuning runs (the EfficientNet-B4 control and the three curriculum variants in round 4; SegFormer-B2 and ConvNeXt-Tiny in round 5) continue from the checkpoint of the respective model and fold, including its EMA weights, for 10 epochs (4000 iterations)
-with a base learning rate of $10^{-4}$, a linear warmup of half an epoch, and cosine decay; loss, batch size, crop size, and augmentation are unchanged.
-The initialization is checked to come from the same fold and split seed, so that the fold-0 validation images remain unseen.
-
-\paragraph{Compute budget}
-Kaggle provides a weekly GPU quota, and a session that exceeds it is terminated, possibly before its outputs are saved.
-Runs from round 5 on therefore used an optional time budget: after the first epoch, the number of epochs is reduced if the measured epoch time would exceed the budget, and the cosine schedule is rebuilt for the new length at the current step.
-In all reported runs the budget was not reached, so all models completed their nominal number of epochs.
-
-\paragraph{Five-fold training of the ensemble members}
-In round 6, the three architectures of the ensemble were trained on folds 1--4 for 40 epochs from scratch rather than 30 + 10 epochs, because 40 epochs from scratch was 0.0095 higher on fold 0 for EfficientNet-B4 (\cref{sec:training-length}) and needs no intermediate checkpoint.
-The fold-0 models of round 5 were kept, so that the fold-0 three-family ensemble remains a direct reference and about 3~GPU hours are saved; as a consequence, the fold-0 SegFormer and ConvNeXt models were trained differently (30 + 10 epochs) from those of folds 1--4.
-Each Kaggle session trained two folds of one architecture on its two GPUs (241--255~s per epoch for SegFormer and ConvNeXt, 2.7--3.4~h per session).
-The twelve training runs, the collection of out-of-fold statistics, the weight and threshold selection, and the test predictions took 19.7 GPU hours in total; all training, inference, and tuning in this round ran on Kaggle.
-In round 7, the fold-0 SegFormer and ConvNeXt models were retrained for 40 epochs from scratch, so that every fold of the ensemble follows the same recipe;
-together with the ConvNeXt-Small and 60-epoch ConvNeXt-Tiny runs on fold 0 and the ensemble refit, the first stage of this round used 9.6 GPU hours (\cref{sec:v7-results}).
-The second stage trained the 60-epoch ConvNeXt-Tiny and the ConvNeXt-Small on folds 1--4 (3.5--4.3~h per session of two folds) and refitted the four-architecture ensemble, using 19.4 GPU hours (\cref{sec:v7s2-results}).
-The distillation runs and a 60-epoch ConvNeXt-Small on fold 0 used another 10.0 GPU hours (\cref{sec:distill-results}); each distillation epoch took 380--420~s, 55--75\% longer than without teachers.
-
-\paragraph{Training on the lab GPU}
-The DINOv3 models of round 9 do not fit the Kaggle T4 comfortably (16~GB, 12-hour sessions) and were trained on one NVIDIA RTX A5000 (24~GB) in the lab, with the same code, data split, seed, crop size, and batch size (8).
-With bfloat16 and gradient checkpointing, the ViT-L model needs about 9.5~GB and 380~s per epoch (6.5~h for 60 epochs, including validation); the five folds were trained sequentially in about 32~h.
-The DINOv3 ConvNeXt-Large and ConvNeXt-Small runs took 3.3~h and 1.8~h; folds 1--4 of the reduced-rate DINOv3 ConvNeXt-Small took 1.8--2.0~h each (fp16).
-The fine-tuning on $1.5\times$ inputs uses a batch size of 4 (each crop has 2.25 times as many tokens), a learning rate of $5\times10^{-5}$ (half of the fine-tuning rate, in proportion to the batch size) with the encoder at $0.1\times$, and a warm-up of half an epoch; it needs about 13~GB and 15~min per epoch (2.6~h for 10 epochs per fold, 13~h for the five folds).
-Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h; 1.6~h for the fine-tuned model and 3.6~h for the selection among five families that gave the final ensemble).
-
-\subsection{Overfitting Prevention}
-\begin{itemize}
-  \item \textbf{Transfer learning.} The encoder is initialized with pretrained weights, so only a small fraction of the parameters is learned from scratch on 3200 images: the 3.15M-parameter decoder of the baseline (ResNet-34, ImageNet), and the 39M-parameter DPT decoder of the final ViT-L model, whose 303M-parameter encoder is pretrained with DINOv3.
-  \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) prevent memorization of fixed views; the 512-pixel crops expose different parts of each frame in every epoch.
-  \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping; the EfficientNet-B4 encoder additionally uses stochastic depth (up to 0.2).
-  \item \textbf{Weight averaging and model selection.} Validation uses the EMA weights, and the checkpoint with the highest official validation score is retained, which acts as early stopping.
-  \item \textbf{Leakage-free validation.} Grouped splitting ensures that the validation score is not inflated by near-duplicate frames, and model selection relies on cross-validation rather than the public leaderboard.
-\end{itemize}
-
-\subsection{Training Curves}
-\Cref{fig:curves} shows the training curves of the baseline; the curves of all ablations are compared in \cref{fig:ablation-curves}.
-
 \begin{figure}[t]
   \centering
-  \begin{subfigure}{0.49\linewidth}
-    \centering\figorph{fig_loss_curve.png}
-    \caption{Train / val loss.}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.49\linewidth}
-    \centering\figorph{fig_score_curve.png}
-    \caption{Val score (total and per weather).}
-  \end{subfigure}
-  \caption{Training curves of the baseline on fold 0. The red dot marks the selected epoch (38).}
+  \figorph{fig_curves_fold0.png}
+  \caption{Fold-0 validation score during training (raw, EMA weights) for ConvNeXt-Tiny and ConvNeXt-Small with ImageNet-supervised weights (40 and 60 epochs) and the three DINOv3 models (60 epochs; both DINOv3 ConvNeXt models at the full encoder learning rate). All runs use the same data, loss, augmentation, and schedule shape; labels give the best score.}
   \label{fig:curves}
 \end{figure}
 
+\Cref{tab:hparams} lists the hyperparameters of the three training runs behind the final model, each repeated on all five folds.
+All runs use a batch of random crops with horizontal flipping and photometric jitter (\cref{tab:aug}), the loss of \cref{eq:seg-loss}, and the optimizer of \cref{tab:optim}.
+The $512\times512$ crops cover about 55\% of an $800\times600$ frame.
+With 3200 training images and incomplete batches dropped, an epoch has 400 iterations at batch 8.
+The models are validated on the full-resolution validation images after every epoch.
+The training seed and the fold assignment are both 42 but controlled separately, so seed variance can be measured on identical validation images.
+
+The ViT-L model needs about 9.5~GB of GPU memory with bfloat16 and gradient checkpointing, and its five folds were trained sequentially in about 32~h.
+For the fine-tuning, each $768\times768$ crop of a $1.5\times$ image has 2.25 times as many tokens as a $512\times512$ crop.
+We therefore halve the batch to 4 and the learning rate to $5\times10^{-5}$.
+The ConvNeXt-Small models were trained on the lab GPU except fold 0, which ran on a Kaggle T4.
+
+\begin{table}[t]
+  \centering
+  \caption{Hyperparameters of the three training runs of the final model (per fold; 3200 training / 800 validation images; seed 42). ViT-L: DPT with DINOv3 ViT-L/16; FT: its fine-tuning on $1.5\times$ inputs; ConvNeXt-S: U-Net with DINOv3 ConvNeXt-Small. Enc.: encoder; A5000: one NVIDIA RTX A5000 (24~GB); T4: one Tesla T4 (16~GB).}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & ViT-L & ViT-L FT & ConvNeXt-S \\
+    \midrule
+    Initialization      & DINOv3 enc. & ViT-L, 60 ep & DINOv3 enc. \\
+    Input scale         & $1\times$ & $1.5\times$ & $1\times$ \\
+    Train crop          & $512^2$ & $768^2$ & $512^2$ \\
+    Batch size          & 8 & 4 & 8 \\
+    Epochs (iterations) & 60 (24k) & 10 (8k) & 60 (24k) \\
+    LR (dec. / enc.)    & $3{\times}10^{-4}$ / $3{\times}10^{-5}$ & $5{\times}10^{-5}$ / $5{\times}10^{-6}$ & $3{\times}10^{-4}$ / $3{\times}10^{-5}$ \\
+    Warmup              & 1 ep & 0.5 ep & 1 ep \\
+    Precision           & bf16 & bf16 & fp16 \\
+    GPU                 & A5000 & A5000 & A5000; T4 (fold 0) \\
+    GPU memory          & 9.5 GB & 13 GB & -- \\
+    Time / epoch        & 380 s & 15 min & 107 s (A5000) \\
+    Time / fold         & 6.5 h & 2.6 h & 1.8--2.0 h; $\approx$5 h (T4) \\
+    Best epoch          & 58--60 & 7--10 & 58--60 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\Cref{tab:hparams} shows that the 60-epoch ViT-L run dominates the cost.
+The fine-tuning adds 40\% to it and raises the score on every fold by 0.021--0.025 (\cref{sec:resolution}).
+The ConvNeXt-Small runs are more than three times faster per fold on the same GPU.
+The best epoch is at or near the end of the schedule for both 60-epoch runs, so the selected checkpoint is essentially the last one.
+
+\subsection{Overfitting Prevention}
+\begin{itemize}
+  \item \textbf{Transfer learning.} Both encoders start from DINOv3 weights pretrained on a large unlabeled image collection. All parameters are fine-tuned, but the encoders move at $0.1\times$ the decoder learning rate, so they stay close to their pretrained features. Only the decoders (39M and 4.1M parameters) are learned from scratch on 3200 images.
+  \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) prevent memorization of fixed views; the crops expose different parts of each frame in every epoch.
+  \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping.
+  \item \textbf{Weight averaging and checkpoint selection.} Validation uses the EMA weights, and the checkpoint with the highest official validation score is kept, which acts as early stopping.
+  \item \textbf{Leakage-free validation.} The grouped split keeps near-duplicate frames out of the validation fold, and ensemble weights and thresholds are fitted on out-of-fold predictions rather than on the public leaderboard.
+\end{itemize}
+
+\subsection{Training Curves}
+\Cref{fig:curves} shows the fold-0 validation score of the DINOv3 models and of the supervised ConvNeXt U-Nets during training.
+
 \paragraph{Convergence}
-Training and validation loss decrease rapidly during the first six epochs.
-The validation score rises fastest in the first three epochs (0.395 to 0.462), then gains only 0.004--0.009 per five epochs after epoch 15,
-and is nearly flat after epoch 30 (0.551 to 0.554); the best checkpoint is reached at epoch 38 (0.5542).
-The training loss in epoch 1 exceeds the validation loss because it averages over the whole epoch, including the initial iterations,
-whereas the validation loss is measured with the EMA weights at the end of the epoch.
-The ranking of the weather conditions is stable throughout training: Fallen is easiest (0.5765) and Snow hardest (0.5356).
+The ViT-L model converges much faster than the convolutional models: it reaches 0.675 after 10 epochs and exceeds the final score of every convolutional model after 20 epochs.
+After epoch 40 it gains only 0.0035 (0.7188 to 0.7223).
+The DINOv3 ConvNeXt models at the full encoder learning rate start more slowly than the supervised ones and stay below them.
+With the encoder at $0.1\times$ (not shown), DINOv3 ConvNeXt-Small reaches 0.7127 at epoch 58.
+The fine-tuning on $1.5\times$ inputs reaches 0.7415 after its first epoch and 0.7471 at its last.
 
 \paragraph{Overfitting}
-The validation loss reaches its minimum (0.4124) at epoch 27 and then rises slightly to 0.417, while the training loss keeps falling to 0.214;
-the widening gap indicates mild overfitting in the second half of training.
-Nevertheless, the official score continues to increase until epoch 38,
-because cross-entropy and the per-image IoU measure different properties: the loss penalizes over-confident errors on individual pixels, whereas the score depends on region overlap and class presence.
-We therefore select checkpoints by the official score rather than by validation loss.
-The 30-epoch EfficientNet-B4 model behaves similarly but with a lower validation loss (0.383 vs.\ 0.416) and a score that is still rising at its last epoch (\cref{fig:ablation-curves}).
+The validation loss of the ViT-L model is lowest at epoch 29 (0.298) and then rises to 0.329 at epoch 60, while the training loss keeps falling from 0.287 to 0.258.
+The reduced-rate DINOv3 ConvNeXt-Small behaves the same way: its validation loss is lowest at epoch 17 (0.355) and ends at 0.374.
+The widening gap indicates mild overfitting in the second half of training, in the sense that the models become more confident on the pixels they get wrong.
+Nevertheless, the official score keeps rising to the end (0.7120 at epoch 30 and 0.7223 at epoch 60 for the ViT-L model).
+The loss penalizes over-confident errors on individual pixels, whereas the score depends on region overlap and class presence.
+We therefore select checkpoints by the official score rather than by the validation loss.
+The gap between the training and validation losses stays small (0.071 at epoch 60), so overfitting to the training images is limited.
+The larger risk for the test set is the shift to unseen weather, which the validation folds do not contain (\cref{sec:robustness}).
