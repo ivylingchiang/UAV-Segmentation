@@ -59,12 +59,23 @@ A single fine-tuned fold model is submitted with \code{main.py predict --tta hfl
 The 15-model ensemble without the fine-tuning uses \code{configs/v9/ensemble_members_e50add.json} and \code{configs/presence/v9e50add_ens.json}, and the five-fold ViT-L ensemble at the original resolution \code{configs/v9/ensemble_members_e50.json} and \code{configs/presence/v9e50_ens.json}.
 The 20-model convolutional ensemble is reproduced in the same way with the members listed in \code{configs/v8/ensemble_members_swap.json} (Kaggle runs) and the thresholds and weights in \code{configs/presence/v8swap_ens.json}.
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \figorph{fig_kaggle_leaderboard.png}
-  \caption{Kaggle submission screenshot (team: \kaggleteam).}
+  \begin{subfigure}[b]{0.385\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig_kaggle_submissions.png}
+    \caption{Submissions, sorted by public score: S32 (0.73153) and S33 (0.72985) on top.}
+    \label{fig:kaggle-subs}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.595\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig_kaggle_leaderboard.png}
+    \caption{Public leaderboard: team \kaggleteam{} ranks 2nd with 0.73153 (35 entries). The rows of other teams are cropped out.}
+    \label{fig:kaggle-lb}
+  \end{subfigure}
+  \caption{Kaggle screenshots taken on 2026-11-20 (team: \kaggleteam). The private leaderboard is released after the report deadline.}
   \label{fig:kaggle}
-\end{figure}
+\end{figure*}
 
 \section{Use of Test Images and Third-party Resources}
 \label{app:disclosure}

@@ -12,4 +12,3 @@ Fine-tuning the ViT-L model on inputs upscaled by $1.5\times$ raised its score o
 Distilling an ensemble into a single model did not improve the student in three settings, and upscaled multi-scale TTA lowered the score of the convolutional ensemble.
 For Fog and Dust, neither calibrated synthetic weather, appearance transfer from real degraded test images, nor pseudo-labels improved the public score measurably, although they improved a synthetic validation set; synthetic validation therefore did not predict performance on the real unseen weather.
 The main limitations are the remaining gap on unseen weather (an estimated 0.14--0.19 below seen weather), a single training seed, and the input scale, of which only one value ($1.5\times$) was fine-tuned.
-\todo{Add the private score once available.}
