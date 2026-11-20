@@ -1,0 +1,9 @@
+# E60 (v10): augmentation ablation for the report. E06 control (U-Net ResNet-34, CE, 30 epochs, fold 0)
+# with flip and photometric jitter switched off; only the 512x512 random crop remains (needed for memory).
+# Compare with E06 (0.5437, seed 42) and E06s7 (0.5486, seed 7): seed noise ~0.005.
+_base_: e06_unet_r34_30ep.yaml
+exp_name: e60_r34_30ep_noaug
+augment:
+  hflip: 0
+  brightness_contrast: null
+  hue_sat_val: null
