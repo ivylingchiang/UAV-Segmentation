@@ -1,0 +1,10 @@
+2026-11-16 22:36:36 | Initialized from ../outputs/e50_dpt_vitl_dinov3/fold0/best.pt (epoch 60, val 0.7222654557642678)
+2026-11-16 22:36:36 | env: python 3.10.12 | torch 2.11.0+cu128 | smp 0.5.0 | albumentations 2.0.8 | timm 1.0.30 | numpy 2.2.6 | device NVIDIA RTX A5000
+2026-11-16 22:36:36 | exp=e54_e50_hr15_ft10_debug fold=0 device=cuda params=342.7M train=64 val=32 steps/epoch=16 epochs=2
+2026-11-16 22:36:38 | epoch 1 step 0/16 loss 0.1726
+2026-11-16 22:37:21 | epoch 1 | train_loss 0.2493 val_loss 0.2358 | val_official 0.7332 *best* | Normal=0.7498 Rain=0.7451 Snow=0.6953 Fallen=0.7426 | fp/img 0.00 fn/img 0.84 | 40s
+2026-11-16 22:37:24 | epoch 2 step 0/16 loss 0.2428
+2026-11-16 22:38:10 | epoch 2 | train_loss 0.2474 val_loss 0.2352 | val_official 0.7332 *best* | Normal=0.7524 Rain=0.7462 Snow=0.6891 Fallen=0.7453 | fp/img 0.03 fn/img 0.81 | 39s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-16 22:38:28 | best epoch 2 | val_official 0.7332 | dataset mIoU 0.7991 | fp/img 0.03 fn/img 0.81 | sparse nan
+2026-11-16 22:38:28 | per-class IoU: 0:sky/bg=0.864  1:tree-A=0.834  2:road=0.834  3:ground-misc=0.677  4:house-A=0.785  5:tree-B=0.647  6:hedge=0.793  7:conifer=0.704  8:driveway=0.659  9:house-B=0.804  10:house-C=0.706  11:tree-C=0.745  12:fence=0.628  13:car=0.737  14:tree-D=0.653  15:roof-D=0.662
