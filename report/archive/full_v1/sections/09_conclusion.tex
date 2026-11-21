@@ -1,0 +1,14 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\guide{4--6 sentences: method, best result, the most important finding (\eg the effect of weather synthesis and distillation on unseen weather), and limitations. No new information.}
+
+We addressed 16-class segmentation of synthetic UAV images under a per-image metric and a test set that contains two unseen weather conditions.
+The analysis of the data and the metric led to full-resolution decoding, a per-image Lov\'asz loss over all classes, and a class-level presence filter, which together with an EfficientNet-B4 encoder raised the fold-0 score of the baseline from 0.5542 to 0.6442.
+Longer training, horizontal-flip TTA, and an ensemble of three architecture families raised it further to 0.6850, and each of these steps was followed by a public-leaderboard gain of similar size.
+Training the families on all five folds and fitting the ensemble weights and presence thresholds on out-of-fold predictions, together with stronger ConvNeXt members (a larger encoder and 60 epochs), led to a 20-model convolutional ensemble with a leakage-free five-fold score of 0.7227 and a public score of 0.68404.
+Replacing the supervised encoders by a self-supervised DINOv3 ViT-L with a DPT decoder raised the single-model five-fold mean by 0.028 over the best convolutional model, and the five-fold DINOv3 ensemble reaches 0.7393 locally and 0.70720 on the public leaderboard. Averaging it with the ConvNeXt-Tiny and ConvNeXt-Small models, with weights fitted on out-of-fold predictions, reaches 0.7476 locally and 0.71245 on the public leaderboard. DINOv3 ConvNeXt weights scored below supervised ones at the full encoder learning rate (fold 0), whereas with one tenth of it the DINOv3 ConvNeXt-Small exceeded the supervised ConvNeXt-Small at the full rate on all five folds.
+Fine-tuning the ViT-L model on inputs upscaled by $1.5\times$ raised its score on every fold by 0.021--0.025; the five fine-tuned models, averaged with the reduced-rate DINOv3 ConvNeXt-Small with weights fitted on out-of-fold predictions, give our final submission, which reaches 0.7651 locally and 0.73153 on the public leaderboard without using test images.
+Distilling an ensemble into a single model did not improve the student in three settings, and upscaled multi-scale TTA lowered the score of the convolutional ensemble.
+For Fog and Dust, neither calibrated synthetic weather, appearance transfer from real degraded test images, nor pseudo-labels improved the public score measurably, although they improved a synthetic validation set; synthetic validation therefore did not predict performance on the real unseen weather.
+The main limitations are the remaining gap on unseen weather (an estimated 0.14--0.20 below seen weather), a single training seed, and the input scale, of which only one value ($1.5\times$) was fine-tuned.

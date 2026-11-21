@@ -1,20 +1,20 @@
 \section{Reproducibility}
 \label{app:repro}
 
-\guide{Supports the Code Implementation grade: code structure, how to run it, environment, and a Kaggle submission screenshot. The logs and screenshots themselves go into the \code{fig/} folder of the zip.}
-
 \paragraph{Environment}
-Development and debugging on an Apple M5 Pro (MPS backend, fp32) with Python 3.11, PyTorch 2.14.1, segmentation\_models\_pytorch 0.5.0, timm 1.0.30, Albumentations 2.0.8, OpenCV 5.0.0, and NumPy 2.4.6.
-Training on Kaggle notebooks with NVIDIA Tesla T4 GPUs (one experiment per GPU) with Python 3.13, PyTorch 2.11.0 (CUDA 12.8), segmentation\_models\_pytorch 0.5.0, timm 1.0.29, and Albumentations 2.0.8; the versions and GPU model are written at the top of every training log.
-The DINOv3 models, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (Kaggle T4), were trained on a lab workstation with one NVIDIA RTX A5000 (24~GB) with Python 3.10, PyTorch 2.11 (CUDA 12.8), segmentation\_models\_pytorch 0.5.0, timm 1.0.30, and Albumentations 2.0.8, using the same code (synchronized by commit).
+Development and debugging used an Apple M5 Pro (MPS backend, fp32) with Python 3.11 and PyTorch 2.14.1.
+The convolutional models were trained on Kaggle notebooks with NVIDIA Tesla T4 GPUs (Python 3.13, PyTorch 2.11.0 with CUDA 12.8).
+The DINOv3 models, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (Kaggle T4), were trained on a lab workstation with one NVIDIA RTX A5000 (24~GB; Python 3.10, PyTorch 2.11 with CUDA 12.8), using the same code (synchronized by commit).
+All machines use segmentation\_models\_pytorch 0.5.0, timm 1.0.29--1.0.30, and Albumentations 2.0.8; the versions and GPU model are written at the top of every training log.
 All randomness is seeded (seed 42), and the merged configuration of every run is saved next to its checkpoints.
 
 \paragraph{Code structure}
 \begin{lstlisting}[language={}]
 code/
-|-- main.py      # train / eval / predict / submit / selfcheck
-|                # oof / tune-presence / build-cache
+|-- main.py      # train/eval/predict/submit/selfcheck,
+|                # oof/tune-presence/build-cache
 |-- configs/     # base.yaml + one YAML per experiment
+|-- docs/        # report_full.pdf, dev/ (App. B)
 |-- tests/       # unit tests: RLE, metric, splits
 `-- src/
     |-- config.py   # YAML inheritance, CLI overrides
@@ -29,8 +29,9 @@ code/
 \end{lstlisting}
 
 \paragraph{Commands}
+{\raggedright
 The final 10-model submission is reproduced as follows; \code{<k>} denotes a fold index.
-Training, out-of-fold tuning, and test prediction for the final submission ran on the lab GPU; \code{configs/v9/ensemble_members_e54add.json} lists the checkpoints of the five candidate families (the supervised ConvNeXt members and fold 0 of the DINOv3 ConvNeXt-Small were trained on Kaggle).
+Training, out-of-fold tuning, and test prediction for the final submission ran on the lab GPU; \code{configs/v9/ensemble_members_e54add.json} lists the checkpoints of the five candidate families (the supervised ConvNeXt members and fold 0 of the DINOv3 ConvNeXt-Small were trained on Kaggle).\par}
 \begin{lstlisting}[language=bash]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
 # DPT + DINOv3 ViT-L/16, 60 epochs, bf16
@@ -54,10 +55,11 @@ scripts/lab/run_ens.sh \
 #      --presence configs/presence/v9e54add_ens.json
 #    main.py submit
 \end{lstlisting}
-For the five fine-tuned ViT-L models alone, the members are listed in \code{configs/v9/ensemble_members_e54.json} and the thresholds in \code{configs/presence/v9e54_ens.json}.
-A single fine-tuned fold model is submitted with \code{main.py predict --tta hflip --presence <thresholds>} followed by \code{main.py submit}.
-The 15-model ensemble without the fine-tuning uses \code{configs/v9/ensemble_members_e50add.json} and \code{configs/presence/v9e50add_ens.json}, and the five-fold ViT-L ensemble at the original resolution \code{configs/v9/ensemble_members_e50.json} and \code{configs/presence/v9e50_ens.json}.
-The 20-model convolutional ensemble is reproduced in the same way with the members listed in \code{configs/v8/ensemble_members_swap.json} (Kaggle runs) and the thresholds and weights in \code{configs/presence/v8swap_ens.json}.
+{\raggedright
+The alternative submission (the five fine-tuned ViT-L models alone) uses the members in \code{configs/v9/ensemble_members_e54.json} and the thresholds in \code{configs/presence/v9e54_ens.json}.
+A single fold model is submitted with \code{main.py predict --tta hflip --presence <thresholds>} followed by \code{main.py submit}.
+The members and thresholds of the earlier ensembles are in the same directories (\code{configs/v8/}, \code{configs/v9/}, \code{configs/presence/}).
+The Kaggle submissions are shown in \cref{fig:kaggle}.\par}
 
 \begin{figure*}[t]
   \centering
@@ -77,18 +79,26 @@ The 20-model convolutional ensemble is reproduced in the same way with the membe
   \label{fig:kaggle}
 \end{figure*}
 
+\section{Development Record}
+\label{app:docs}
+This report concentrates on the final model. The complete development record is included in the submission zip:
+\begin{itemize}
+  \item \code{code/docs/report_full.pdf}: the complete 43-page report, with all nine experiment rounds, the 34 Kaggle submissions, every ablation, and the distillation and consistency-training experiments.
+  \item \code{code/docs/dev/}: development notes for each experiment round (in Chinese), with figures.
+  \item \code{fig/}: the training and evaluation logs, metrics, and learning curves of every run, and the Kaggle screenshots.
+\end{itemize}
+The source code repository keeps the same records.
+
 \section{Use of Test Images and Third-party Resources}
 \label{app:disclosure}
 
-\guide{State whether test images were used in any way (pseudo-labels, test-time adaptation, visually tuning the synthetic fog), and list pretrained weights and open-source code with their licenses. Honest disclosure avoids any ``unfair advantage'' concern.}
-
 \paragraph{Test images}
-No test labels exist, and no manual annotation of test images was made.
+No test labels exist, and no test image was annotated manually.
 Test images were used as follows:
 (i) block-level median color statistics (brightness, contrast, saturation, blue--red difference) and the airlight color estimated with the dark channel prior,
 used to calibrate the synthetic fog and dust (\cref{sec:shift,sec:weather-synth});
 (ii) visual comparison of synthetic and real fog and dust (\cref{fig:weather-synth});
-(iii) label-free statistics of our own test predictions, grouped by file-name block, for analysis only (\cref{sec:robustness,sec:degraded-results});
+(iii) label-free statistics of our own test predictions, grouped by file-name block, for analysis only (\cref{sec:robustness});
 (iv) in the FDA and pseudo-label experiments (one submission each), 201 test images selected automatically by contrast below the 2nd percentile of the training set were used during training,
 as FDA appearance donors and with pseudo-labels predicted by our own fold-0 model, respectively (\cref{sec:degraded}).
 The selection threshold was derived from the training set only and was not tuned on file-name blocks; no image was selected or labeled manually.
@@ -96,7 +106,7 @@ Apart from the color statistics in (i), which affect the two submissions trained
 Inference never uses the file name or any weather information; the same model and post-processing are applied to all 1000 test images.
 Model selection used the public leaderboard only for a small number of single-factor comparisons, and no hyperparameter was tuned on it.
 All later submissions, including the final submission, use no test images and no test information; their presence thresholds and ensemble weights were fitted on training folds only.
-The distillation teachers of the distillation experiments are fold models trained on the training set only.
+The teachers of the distillation experiments are fold models trained on the training set only.
 
 \paragraph{Third-party resources}
 ImageNet-1k pretrained weights for ResNet-34, EfficientNet-B4, and MiT-B2 as distributed with \code{segmentation_models_pytorch}~\cite{iakubovskii2019smp} (MIT license), and for ConvNeXt-Tiny and ConvNeXt-Small via \code{timm} (Apache-2.0);
