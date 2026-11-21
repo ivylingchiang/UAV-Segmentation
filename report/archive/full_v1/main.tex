@@ -1,0 +1,48 @@
+% ============================================================
+%  HW2 Report -- UAV Semantic Segmentation
+%  Two-column paper layout. Build: make  (xelatex + bibtex -> report.pdf)
+% ============================================================
+\documentclass[10pt, twocolumn, letterpaper]{article}
+
+% ---------- Student info ----------
+\newcommand{\studentid}{N26150728}
+\newcommand{\studentname}{Pei Lin, Chiang}
+\newcommand{\kaggleteam}{N26150728}   % Kaggle team name must be the student ID
+
+\input{preamble}
+
+% Writing guides hidden for submission (\guidetrue shows them)
+\guidefalse
+
+\title{\Large\bfseries Robust Semantic Segmentation of Synthetic UAV Imagery\\
+under Unseen Weather Conditions}
+\author{%
+  \studentname\quad(\studentid)\\
+  {\normalsize Department of Electrical Engineering, National Cheng Kung University}\\
+{\small Kaggle team: \texttt{\kaggleteam}\quad|\quad Machine Learning HW2}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_dataset}          % Dataset Exploration            (5%)
+\input{sections/03_preprocessing}    % Preprocessing & Augmentation   (10%)
+\input{sections/04_model}            % Model Architecture             (10%)
+\input{sections/05_loss_optim}       % Loss Function & Optimization   (5%)
+\input{sections/06_training}         % Training Process & Hyperparams (5%)
+\input{sections/07_experiments}      % Comparison of Approaches       (10%)
+\input{sections/08_error_analysis}   % Error Analysis & Improvements  (5%)
+\input{sections/09_conclusion}
+
+{\small
+  \bibliographystyle{unsrtnat}
+  \bibliography{references}
+}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

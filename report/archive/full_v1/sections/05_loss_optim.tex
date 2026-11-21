@@ -1,0 +1,155 @@
+\section{Loss Function and Optimization}
+\label{sec:loss}
+
+\guide{Graded 5\%: ``Justify your choice of loss function'' and ``Explain the optimizer and learning rate schedule used''. Tie each loss to a data problem: imbalance $\rightarrow$ weighted CE / Lov\'asz; hard pixels $\rightarrow$ OHEM; IoU-based metric $\rightarrow$ Lov\'asz. Include a loss comparison and the LR curve.}
+
+\subsection{Segmentation Loss}
+\paragraph{Baseline}
+The baseline minimizes the pixel-wise cross-entropy
+\begin{equation}
+  \mathcal{L}_{\text{CE}} = -\frac{1}{|\Omega|}\sum_{i\in\Omega}\log\frac{\exp z_{i,y_i}}{\sum_{c=0}^{15}\exp z_{i,c}},
+  \label{eq:ce}
+\end{equation}
+where $z_i\in\mathbb{R}^{16}$ are the logits at pixel $i$, $y_i$ is its label, and $\Omega$ is the set of labeled pixels in the batch.
+Cross-entropy is a strictly proper scoring rule that yields calibrated per-pixel probabilities,
+which the class-presence post-processing in \cref{sec:error} relies on,
+and it provides an unweighted reference against which the alternatives in \cref{tab:loss} are measured.
+Pixels with label 255 are excluded from $\Omega$; the dataset contains no such label,
+but the value is reserved for regions introduced by padding or rotation during augmentation.
+
+\paragraph{Limitations of plain cross-entropy}
+Because \cref{eq:ce} averages over pixels, its gradient is driven mainly by the three largest classes (70.1\% of the pixels, \cref{tab:classes}),
+whereas \cref{eq:metric} weights all 16 classes equally in every image.
+Moreover, cross-entropy optimizes per-pixel likelihood rather than the IoU itself, and it does not explicitly penalize the scattered pixels of absent classes, the largest error source of the baseline (1.28 false-positive classes per image, \cref{sec:presence-errors}).
+
+\paragraph{Per-image Lov\'asz-Softmax over all classes}
+The Lov\'asz-Softmax loss~\cite{berman2018lovasz} is a convex surrogate of the Jaccard loss $1-\iou$ based on the Lov\'asz extension of submodular set functions.
+For an image with softmax probabilities $p_{i,c}$, let $m_c(i) = 1 - p_{i,c}$ if $y_i = c$ and $m_c(i) = p_{i,c}$ otherwise be the per-pixel error for class $c$.
+The loss is
+\begin{equation}
+  \mathcal{L}_{\text{Lov\'asz}} = \frac{1}{B}\sum_{b=1}^{B}\frac{1}{|\mathcal{C}|}\sum_{c\in\mathcal{C}} \overline{\Delta_{J_c}}\bigl(m_c^{(b)}\bigr),
+  \label{eq:lovasz}
+\end{equation}
+where $\overline{\Delta_{J_c}}$ is the Lov\'asz extension of the Jaccard loss of class $c$ and $b$ indexes the images of the batch.
+Two choices align \cref{eq:lovasz} with \cref{eq:metric}.
+First, the loss is computed \emph{per image} and then averaged, matching the per-image averaging of the metric.
+Second, the class set is $\mathcal{C} = \{0,\dots,15\}$ (``all'') instead of the common default of classes present in the ground truth.
+With the default, an absent class contributes nothing, so predicting it is never penalized;
+with all classes, any probability mass on an absent class incurs a loss, mirroring the metric, where a single such pixel turns the IoU of that class from 1 to 0.
+We combine both terms as
+\begin{equation}
+  \mathcal{L}_{\text{seg}} = \mathcal{L}_{\text{CE}} + \lambda_{\text{lov}}\,\mathcal{L}_{\text{Lov\'asz}}, \qquad \lambda_{\text{lov}} = 0.5,
+  \label{eq:seg-loss}
+\end{equation}
+where cross-entropy provides dense, well-conditioned gradients early in training and calibrated probabilities for post-processing, and the Lov\'asz term optimizes the evaluation criterion.
+
+\paragraph{Presence loss}
+For the auxiliary presence head (\cref{sec:presence-head}), a binary cross-entropy is added,
+\begin{equation}
+  \mathcal{L}_{\text{pres}} = -\frac{1}{16}\sum_{c=0}^{15}\bigl[q_c\log\sigma(s_c) + (1-q_c)\log\bigl(1-\sigma(s_c)\bigr)\bigr],
+  \label{eq:presence}
+\end{equation}
+where $s_c$ is the presence logit and $q_c\in\{0,1\}$ indicates whether class $c$ occurs in the training crop;
+the total loss is $\mathcal{L}_{\text{CE}} + 0.2\,\mathcal{L}_{\text{pres}}$.
+
+\paragraph{Comparison}
+\Cref{tab:loss} compares the objectives on fold 0.
+Adding the Lov\'asz term raises the score by $+0.058$ with the ResNet-34 encoder and by $+0.069$ with EfficientNet-B4.
+The gain is concentrated on the eight least frequent classes ($+0.089$ and $+0.107$ in mean IoU), which are also the classes that are most often absent,
+while the eight most frequent classes gain only $+0.028$ and $+0.030$.
+The presence loss changes the score by less than twice the seed noise (\cref{sec:protocol}).
+Class-weighted and OHEM cross-entropy were not evaluated.
+
+\subsection{Consistency Loss}
+For the consistency experiment (\cref{sec:consistency}), let $z^t_i$ be the logits of the EMA teacher on the clean crop and $z^s_i$ those of the student on the weather-augmented crop at pixel $i$. The consistency term is
+\begin{equation}
+  \mathcal{L}_{\text{cons}} = \frac{T^2}{|\Omega_w|}\sum_{i\in\Omega_w}\mathrm{KL}\bigl(\sigma(z^t_i/T)\,\big\|\,\sigma(z^s_i/T)\bigr),
+  \label{eq:consistency}
+\end{equation}
+where $\sigma$ is the softmax over classes and $\Omega_w$ the pixels of weather-augmented samples in the batch.
+We use $T=1$, because softened targets would encourage smoother outputs, which the metric penalizes (\cref{tab:metric-exp}),
+and add $\lambda\,\mathcal{L}_{\text{cons}}$ to \cref{eq:seg-loss} with $\lambda$ increased linearly from 0 to 1.0 over the first three epochs, while the EMA teacher is still close to its initialization.
+With this weight, the training loss remained higher than without the constraint (0.47 vs.\ 0.38) and all evaluation scores decreased; smaller weights were not tested.
+
+\subsection{Distillation Loss}
+For the distillation experiment (\cref{sec:distill}), the target is the weighted average of the tempered teacher distributions, $p^T_i = \sum_m w_m\,\sigma(z^m_i/T)$ with $\sum_m w_m = 1$, and
+\begin{equation}
+  \mathcal{L}_{\text{KD}} = \frac{T^2}{|\Omega|}\sum_{i\in\Omega}\mathrm{KL}\bigl(p^T_i\,\big\|\,\sigma(z^s_i/T)\bigr),
+  \label{eq:kd}
+\end{equation}
+where $\Omega$ are the labeled pixels of the batch.
+The student minimizes \cref{eq:seg-loss} $+\,\alpha\,\mathcal{L}_{\text{KD}}$, so the ground-truth loss keeps weight 1.
+We tested $(\alpha, T) = (1, 2)$ without warm-up, and $(0.5, 1)$ and $(0.25, 2)$ with $\alpha$ increased linearly from 0 over the first five epochs.
+
+\begin{table}[t]
+  \centering
+  \caption{Loss comparison on fold 0 (30 epochs, no post-processing). R34 / B4: ResNet-34 / EfficientNet-B4 encoder. Rare / Freq.: mean IoU of classes 8--15 / 0--7. FP: false-positive classes per image.}
+  \label{tab:loss}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Enc. & Loss & Score & Rare & Freq. & FP \\
+    \midrule
+    R34 & CE                                  & 0.5437 & 0.460 & 0.627 & 1.27 \\
+    R34 & CE + 0.2 $\mathcal{L}_{\text{pres}}$               & 0.5516 & 0.474 & 0.630 & 1.20 \\
+    R34 & CE + 0.5 Lov\'asz                  & 0.6020 & 0.549 & 0.655 & 0.52 \\
+    \midrule
+    B4 & CE                                 & 0.5634 & 0.475 & 0.652 & 1.30 \\
+    B4 & CE + 0.5 Lov\'asz                  & \best{0.6321} & \best{0.582} & \best{0.683} & \best{0.38} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Optimizer and Learning Rate Schedule}
+\Cref{tab:optim} lists the optimization settings and \cref{fig:lr} plots the schedule.
+We use AdamW~\cite{loshchilov2019adamw}, which decouples weight decay from the adaptive gradient update
+so that the regularization strength does not depend on the per-parameter step size.
+The learning rate is increased linearly from zero during the first epoch,
+which limits large updates to the pretrained encoder while the randomly initialized decoder still produces noisy gradients,
+and then follows a cosine decay~\cite{loshchilov2017sgdr} to 1\% of the base value.
+The schedule is updated per iteration.
+Gradients are clipped to an $\ell_2$ norm of 1.0 to stabilize the early phase.
+For evaluation we keep an exponential moving average (EMA) of the weights~\cite{polyak1992averaging},
+whose effective decay is ramped up as $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ after $n$ updates,
+so that early validation is not dominated by the random initialization.
+Mixed-precision training~\cite{micikevicius2018amp} with dynamic loss scaling is enabled on CUDA devices.
+All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with three exceptions.
+First, SegFormer-B2 uses $0.2\times$ the base learning rate for its encoder ($6\times10^{-5}$, the AdamW learning rate of the SegFormer paper~\cite{xie2021segformer}), because Transformer encoders are commonly trained with smaller learning rates; its decoder keeps $3\times10^{-4}$.
+Second, the DINOv3 models (\cref{sec:dinov3-arch}) are trained in bfloat16 on an Ampere GPU (no loss scaling) except for the reduced-rate ConvNeXt-Small (fp16); the ViT-L encoder uses gradient checkpointing and $0.1\times$ the base learning rate ($3\times10^{-5}$), a common setting for fine-tuning pretrained ViTs, and the DINOv3 ConvNeXt encoders use the full learning rate except in the reduced-rate ConvNeXt-Small run ($0.1\times$), which is a member of the final model.
+Third, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}); the fine-tuning of the ViT-L model on $1.5\times$ inputs uses $5\times10^{-5}$ with a batch of 4 and $768\times768$ crops.
+The schedule length affects the score: for EfficientNet-B4, training for 40 instead of 30 epochs from scratch raised the raw score by 0.0170, and fine-tuning the 30-epoch model for 10 more epochs raised it by 0.0073 (\cref{sec:training-length}).
+
+\begin{table}[t]
+  \centering
+  \caption{Optimization settings.}
+  \label{tab:optim}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{Training from scratch (all models)} \\
+    \midrule
+    Optimizer       & AdamW, $\beta{=}(0.9, 0.999)$, wd $10^{-4}$ \\
+    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$; ViT-L and reduced-rate DINOv3 ConvNeXt-Small encoders $3\times10^{-5}$) \\
+    Warmup          & linear, 1 epoch (400 iters) \\
+    Schedule        & cosine to $0.01\times$ base LR over 30, 40, or 60 epochs \\
+    Gradient clipping & $\ell_2$ norm 1.0 \\
+    Mixed precision & AMP fp16 (Kaggle T4; reduced-rate DINOv3 ConvNeXt-Small); bf16 (other DINOv3 models, RTX A5000) \\
+    EMA             & decay 0.999 (with warm-up ramp) \\
+    \midrule
+    \multicolumn{2}{@{}l}{Fine-tuning (10 further epochs from a trained checkpoint)} \\
+    \midrule
+    Initialization  & checkpoint of the same fold, including EMA weights \\
+    Base LR / warmup & $10^{-4}$ / 0.5 epoch, cosine over 10 epochs \\
+    ViT-L on $1.5\times$ inputs & LR $5\times10^{-5}$ (encoder $0.1\times$), batch 4, $768\times768$ crops \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \figorph[0.85\linewidth]{fig_lr_schedule.png}
+  \caption{Learning rate schedule of the baseline (40 epochs, 16{,}000 iterations).}
+  \label{fig:lr}
+\end{figure}

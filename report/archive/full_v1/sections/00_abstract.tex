@@ -1,0 +1,13 @@
+\begin{abstract}
+\guide{150--250 words. In order: task (16-class UAV segmentation), main challenge (test set contains Dust/Fog that never appear in training), key ideas (model, weather synthesis, distillation), and the best numbers (local CV, Public/Private LB). No background material.}
+
+We study 16-class semantic segmentation of synthetic UAV images rendered with Unreal Engine.
+Two properties make the task difficult: 20\% of the test images depict Fog and Dust, conditions absent from the training set,
+and the per-image metric is sensitive to pixel-level detail and to spurious predictions of absent classes.
+In one-factor-at-a-time experiments with leakage-free grouped cross-validation, a class-level presence filter fitted on out-of-fold predictions ($+0.057$) and a per-image Lov\'asz-Softmax loss over all classes ($+0.058$) address the metric directly.
+Further gains that were confirmed on both local validation and the public leaderboard come from full-resolution decoding, longer training, horizontal-flip test-time augmentation, and cross-architecture ensembles trained on all five folds, whose weights and presence thresholds are fitted on out-of-fold predictions; the best convolutional ensemble of 20 models reaches a leakage-free five-fold score of 0.7227 and a public score of 0.68404.
+A DPT decoder on a self-supervised DINOv3 ViT-L encoder exceeds this ensemble on every fold as a single model; DINOv3 ConvNeXt weights improved on supervised ones only with a reduced encoder learning rate.
+Fine-tuning the ViT-L model on inputs upscaled by $1.5\times$ raises its score on every fold by 0.021--0.025 (five-fold mean 0.7367 to 0.7600).
+Our final submission averages the five fine-tuned models with five DINOv3 ConvNeXt-Small U-Nets, with weights and presence thresholds fitted on out-of-fold predictions, and reaches a leakage-free five-fold score of 0.7651 (fold 0 of the ResNet-34 baseline: 0.5542) and 0.73153 on the public leaderboard (baseline: 0.51930), without using test images.
+For the unseen weather, calibrated synthetic fog and dust, Fourier domain adaptation, and pseudo-labels improved a synthetic validation set but not measurably the public score.
+\end{abstract}

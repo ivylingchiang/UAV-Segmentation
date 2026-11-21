@@ -65,7 +65,7 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 機器 | `ssh lab-gpu`（帳號 labuser），1 張 RTX A5000 24 GB、16 核心、31 GB RAM；與其他實驗室成員共用 |
+| 機器 | `ssh lab-gpu`（實驗室共用工作站上的個人帳號），1 張 RTX A5000 24 GB、16 核心、31 GB RAM；與其他實驗室成員共用 |
 | 規則 | 只使用 `~/uav-seg` 底下的檔案；不使用 sudo、不更動系統環境 |
 | Python 環境 | `~/uav-seg/.venv`（系統 Python 3.10 建立的 venv）：torch 2.11（cu128）、smp 0.5.0、timm 1.0.30、albumentations 2.0.8 |
 | 資料 | 由本機 rsync 到 `~/uav-seg/datasets/UAV_dataset`（3.6 GB）；第一次執行時建立 memmap 快取 |
@@ -75,7 +75,7 @@
 
 ### 3.1 CUDA 初始化失敗（2026-11-14，已恢復）
 
-GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit` 回傳 999（`CUDA_ERROR_UNKNOWN`），PyTorch 因此看不到 GPU。這是系統層級的問題，與 labuser 的 venv 無關（直接以 `libcuda.so.1` 測試也是同樣結果）。機器已開機 41 天；常見的原因是 `nvidia_uvm` 模組的狀態異常，需要管理員重新載入模組或重新開機，無法在不使用 sudo 的情況下處理。
+GPU 的 CUDA 初始化失敗：`nvidia-smi` 正常，但 driver API 的 `cuInit` 回傳 999（`CUDA_ERROR_UNKNOWN`），PyTorch 因此看不到 GPU。這是系統層級的問題，與專案的 venv 無關（直接以 `libcuda.so.1` 測試也是同樣結果）。機器已開機 41 天；常見的原因是 `nvidia_uvm` 模組的狀態異常，需要管理員重新載入模組或重新開機，無法在不使用 sudo 的情況下處理。
 
 同日 16:40 再測試時 `cuInit` 回傳 0，PyTorch 可以使用 GPU（原因不明，沒有做任何系統操作）。之後每次開始 run 前仍先以 `cuInit` 與 `nvidia-smi` 確認。
 

@@ -1,7 +1,7 @@
 # E50 (v9): DPT decoder on a DINOv3 ViT-L/16 encoder (timm vit_large_patch16_dinov3.lvd1689m, 0.3B),
 # the strongest backbone that fits one 24 GB GPU (dev/e09_implementation.md §2). Same loss, data and
 # augmentation as the ConvNeXt runs; lower encoder LR as usual for ViT fine-tuning; bf16 on Ampere.
-# Lab A5000 (labuser), fold 0; compare with Small 60 (0.6903) and Tiny 60 (0.6827).
+# Lab A5000, fold 0; compare with Small 60 (0.6903) and Tiny 60 (0.6827).
 _base_: ../v7/e12a_60ep.yaml
 exp_name: e50_dpt_vitl_dinov3
 model:

@@ -1,42 +1,40 @@
 \section{Experiments and Comparison of Approaches}
 \label{sec:experiments}
 
-\guide{Graded 10\%: ``If multiple models were tested, compare their performances'' and ``Discuss strengths and weaknesses of your chosen model''. All scores use the official metric (\cref{eq:metric}). Follow every table with a paragraph of analysis. Mark the best numbers with \code{\\best\{\}}.}
-
 \subsection{Experimental Protocol}
 \label{sec:protocol}
-All models are trained on fold 0 (3200 images) and evaluated on its 800 validation images with the official metric (\cref{eq:metric}).
-To attribute every gain to a single cause, the experiments follow a one-factor-at-a-time design in three stages, each relative to its own control (stage 1 corresponds to submission rounds 1--2, stage 2 to round 3, and stage 3 to round 4 in \cref{fig:evolution}):
-\begin{enumerate}[nosep,leftmargin=*]
-  \item \textbf{Architecture and loss} (\cref{tab:main}): the control is the ResNet-34 baseline (\cref{sec:baseline-model}) with the schedule shortened from 40 to 30 epochs. Each experiment changes exactly one factor of the control; a final run with EfficientNet-B4 and the Lov\'asz loss combines the two factors that proved effective.
-  \item \textbf{Weather augmentation} (\cref{tab:aug-ablation}): the control is this combined model (U-Net with EfficientNet-B4, CE + Lov\'asz, 30 epochs); each variant adds one form of weather augmentation and is trained from scratch for 30 epochs.
-  \item \textbf{Curriculum fine-tuning} (\cref{tab:degraded}): all variants continue from the fold-0 checkpoint of the same model for 10 epochs; the fine-tuning control is fine-tuned identically without degraded data, so that the additional training is not mistaken for an effect of the data.
-\end{enumerate}
-Besides the score, we report the dataset-level mIoU (IoU computed over all validation pixels at once, insensitive to class presence)
-and the average numbers of false-positive (FP) and false-negative (FN) classes per image,
-\ie classes predicted but absent from the ground truth, and present but never predicted.
-In the first stage, scores are raw $\arg\max$ predictions without post-processing;
-in the second and third stages, they are given after class-presence filtering with the thresholds of the 30-epoch EfficientNet-B4 model (\cref{sec:presence}), which also reduces seed variance (\cref{sec:filter-interaction}).
-Since the local validation contains no Fog or Dust, the last two stages are additionally evaluated on the synthetic Adverse-Val (\cref{sec:training}) and,
-for selected models, by a Kaggle submission that differs from an earlier one only in the model (\cref{sec:robustness}).
+All scores use the official metric (\cref{eq:metric}).
+Design decisions were made with one-factor-at-a-time ablations on fold 0: every model is trained on the other four folds (3200 images) and evaluated on the 800 fold-0 images,
+and each experiment changes exactly one factor relative to its own control, so that every gain can be attributed to a single cause.
+Besides the score, we report the dataset-level mIoU (IoU over all validation pixels at once, insensitive to class presence)
+and the average numbers of false-positive (FP) and false-negative (FN) classes per image, \ie classes predicted but absent from the ground truth, and present but never predicted.
 
 \paragraph{Noise level}
-To judge which differences are meaningful, we repeated the control with a different training seed (7 instead of 42) while keeping the fold assignment fixed.
-The two runs differ by 0.0049, and the second seed is higher in 25 of the 30 epochs (\cref{fig:ablation-curves}),
-so seed variance affects the whole trajectory rather than only the final epoch.
-We therefore treat differences below about 0.01 between single runs as inconclusive.
-With only two seeds this estimate is itself coarse and serves to establish orders of magnitude.
+Repeating the control of the first ablation stage with a different training seed (7 instead of 42, same folds) changes the score by 0.0049,
+and the second seed is higher in 25 of the 30 epochs, so seed variance shifts the whole trajectory.
+We therefore treat differences below about 0.01 between single runs as inconclusive, and accept smaller changes only if they have the same sign on all five folds.
+With two seeds this estimate only gives the order of magnitude.
 
-\subsection{Main Results}
-\Cref{tab:main} summarizes all experiments and \cref{fig:ablation-curves} shows their validation curves.
+\paragraph{Leakage-free five-fold estimates}
+A fold-0 score is leakage-free only for models trained on folds 1--4 alone.
+For ensembles over all five folds, we use the out-of-fold (OOF) predictions of the per-fold ensembles on all 4000 training images:
+for each fold $k$, the ensemble weights and the class-presence thresholds (\cref{sec:presence}) are selected on the other four folds and applied to fold $k$ with the exact filter,
+and the five held-out scores are averaged.
+We call this mean the leakage-free five-fold estimate; it is the main local criterion for every submitted ensemble from the 15-model CNN ensemble on.
+The Kaggle public leaderboard, computed on about 800 test images of which about 20\% show the unseen Fog and Dust (\cref{sec:shift}), serves as a secondary check.
+The full report (\code{code/docs/report_full.pdf}) documents all nine development rounds and 34 submissions; this section summarizes the results that determined the final model.
+
+\subsection{From Baseline to Final Model}
+\label{sec:progress}
+\Cref{tab:main} lists the first ablation stage: architecture and loss changes to a U-Net with a ResNet-34 encoder, all trained with the same 30-epoch schedule on fold 0.
 
 \begin{table*}[t]
   \centering
   \begin{threeparttable}
-  \caption{Comparison of approaches on fold 0 (800 validation images). Score: official metric (\cref{eq:metric}) without post-processing.
+  \caption{Architecture and loss ablation on fold 0 (800 validation images). Score: official metric (\cref{eq:metric}) without post-processing.
   $\Delta$: difference to the control. mIoU: dataset-level mIoU. FP / FN: false-positive / false-negative classes per image.
   Filtered: score after class-presence filtering (\cref{sec:presence}) with the baseline thresholds (approximate\tnote{a}).
-  Oracle: only classes absent from the ground truth are removed.}
+  Oracle: only classes absent from the ground truth are removed. CE: cross-entropy.}
   \label{tab:main}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -61,908 +59,105 @@ With only two seeds this estimate is itself coarse and serves to establish order
   \end{threeparttable}
 \end{table*}
 
-\begin{figure*}[t]
-  \centering
-  \figorph[0.9\textwidth]{fig_ablation_curves.png}
-  \caption{Validation score (left) and validation cross-entropy (right) per epoch on fold 0. The EfficientNet-B4 model with the Lov\'asz loss leads from the second epoch on. The ResNet-34 model with the Lov\'asz loss scores higher than the EfficientNet-B4 model with cross-entropy alone despite a higher cross-entropy.}
-  \label{fig:ablation-curves}
-\end{figure*}
+The per-image Lov\'asz-Softmax loss (\cref{sec:loss}) gives the largest single gain ($+0.0583$, about 11 times the seed noise), mainly through presence decisions:
+FP classes drop from 1.27 to 0.52 per image while the presence-insensitive mIoU rises by only 0.017.
+The EfficientNet-B4 encoder acts differently: it raises the score by $+0.0197$ and the mIoU by $+0.060$ with an unchanged FP rate, \ie it improves segmentation quality rather than presence decisions.
+Because the two effects are complementary, their combination reaches 0.6321, more than the sum of the individual gains ($+0.0884$ vs.\ $+0.0780$), and improves all 16 classes.
+The auxiliary presence head gains only $+0.0054$ relative to the mean of the two control seeds, about the noise level, and was not adopted.
+Shortening training from 40 to 30 epochs costs 0.0105 (0.0080 relative to the seed mean), a first hint that the short schedule is not converged.
 
-\paragraph{Training length (baseline vs.\ control)}
-Shortening the schedule from 40 to 30 epochs costs 0.0105, about twice the 0.004 we extrapolated from the baseline curve.
-The two curves coincide for the first 22 epochs;
-the gap opens only at the end, where the baseline benefits from ten additional epochs at a low learning rate.
-Relative to the mean of the two control seeds (0.5462), the gap shrinks to 0.0080, about 1.6 times the seed noise,
-so longer training probably helps, but less than the raw comparison suggests.
-All ablations use 30 epochs, so they are compared fairly with each other.
-
-\paragraph{Loss function}
-Adding the per-image Lov\'asz-Softmax loss over all classes (\cref{sec:loss}) yields the largest gain among the single changes in \cref{tab:main}, $+0.0583$ (about 11 times the noise).
-The gain comes mainly from presence decisions: FP classes drop from 1.27 to 0.52 per image, while FN classes rise from 0.92 to 1.36,
-and the dataset-level mIoU, which ignores presence, improves by only 0.017.
-Correspondingly, the per-class gains (\cref{fig:per-class-delta}) concentrate on classes that are frequently absent,
-\eg \cls{conifer} ($+0.142$), \cls{house-C} ($+0.144$), and \cls{tree-C} ($+0.142$),
-whereas \cls{sky/bg}, \cls{tree-A}, and \cls{hedge} remain unchanged.
-The model thus learns during training to avoid scattered predictions of absent classes,
-at the cost of 57\% longer epochs.
-
-\paragraph{Encoder}
-Replacing ResNet-34 with EfficientNet-B4 (\cref{sec:arch}) raises the score by $+0.0197$ (about 3.5 times the noise)
-and the dataset-level mIoU by $+0.060$, the largest mIoU gain among single changes.
-In contrast to Lov\'asz, the number of FP classes is unchanged (1.30) and the improvement is spread over almost all classes,
-including the dominant ones (\cls{sky/bg} $+0.018$, \cls{tree-A} $+0.023$) and several fine-grained ones (\cls{house-B} $+0.052$, \cls{conifer} $+0.045$);
-only \cls{house-C} ($-0.022$) and \cls{tree-C} ($-0.013$) decrease.
-The encoder change therefore mainly improves segmentation quality rather than presence decisions.
-
-\paragraph{Presence head}
-An auxiliary image-level classifier (\cref{sec:presence-head}) improves the score by $+0.0079$, with consistent gains from epoch 4 onward
-that concentrate on the house classes (\cls{house-B} $+0.033$, \cls{house-C} $+0.032$, \cls{roof-D} $+0.023$),
-one of the main error modes of the baseline (\cref{sec:error}).
-Relative to the mean of the two control seeds, however, the gain is only $+0.0054$, about the size of the noise,
-and it nearly vanishes after presence filtering ($+0.0030$).
-We therefore did not include the presence head in the combined model.
-
-\paragraph{Combination}
-Since Lov\'asz mainly reduces presence errors and the encoder change mainly improves segmentation quality,
-we expected the two to be complementary.
-The combined model is consistent with this: it reaches 0.6321, $+0.0884$ over the control,
-which even exceeds the sum of the individual gains ($0.0583 + 0.0197 = 0.0780$).
-It improves all 16 classes (minimum $+0.020$, \cref{fig:per-class-delta}) and is the best model of \cref{tab:main} in every score column and in false-positive classes, although, like the Lov\'asz model, it misses more present classes than the control (FN 1.33 vs.\ 0.92).
-Its score still increases by 0.0025 between epochs 25 and 30, so a longer schedule may help further.
-The price is computational: one epoch takes 2.3--2.6 times as long as for the control (about 2.4~h for 30 epochs on a T4).
-
-\begin{figure}[t]
-  \centering
-  \figorph{fig_per_class_delta.png}
-  \caption{Per-class IoU change relative to the control. From top to bottom: presence head, Lov\'asz loss, EfficientNet-B4 encoder, and both combined.}
-  \label{fig:per-class-delta}
-\end{figure}
-
-\subsection{Interaction with Class-presence Filtering}
-\label{sec:filter-interaction}
-\Cref{fig:filtered} compares the models after applying the class-presence filter of \cref{sec:presence},
-using the thresholds fitted for the baseline (columns ``Filtered'' and ``Oracle'' in \cref{tab:main}).
-The filter adds 0.054--0.064 to all models trained with cross-entropy only,
-but only 0.016 to the ResNet-34 model with Lov\'asz and 0.011 to the EfficientNet-B4 model with Lov\'asz:
-Lov\'asz and filtering both remove false-positive classes, so their gains largely overlap
-(the Lov\'asz loss is $+0.058$ over the control before filtering but only $+0.015$ after).
-The encoder gain, in contrast, is additive ($+0.020$ before and $+0.025$ after filtering), and the EfficientNet-B4 model with cross-entropy has a higher oracle ceiling than the ResNet-34 model with Lov\'asz.
-Filtering also suppresses seed variance: the two control seeds differ by 0.0049 before and by only 0.0002 after filtering,
-which suggests that filtered scores are the more reliable basis for model comparison.
-Note that the thresholds were fitted for the baseline; models with fewer false positives may be over-filtered,
-so these numbers are approximate.
-With thresholds fitted on its own out-of-fold predictions (folds 1--4), the EfficientNet-B4 model with Lov\'asz reaches 0.6442 on fold 0 (exact evaluation), $+0.0120$ over its raw score (\cref{sec:presence}).
-
-\begin{figure*}[t]
-  \centering
-  \figorph[0.9\textwidth]{fig_filtered_comparison.png}
-  \caption{Raw score (gray), score after class-presence filtering with the baseline thresholds (blue, approximate), and oracle presence (green) for each experiment on fold 0.}
-  \label{fig:filtered}
-\end{figure*}
-
-\subsection{Variance Across Folds}
-\label{sec:fold-variance}
-\Cref{tab:folds} reports the baseline, the 30-epoch EfficientNet-B4 model, and the same model fine-tuned for 10 more epochs (\cref{sec:degraded-results}) on all five folds.
-For the baseline, the mean is 0.5747 with a standard deviation of 0.031, and folds differ by up to 0.081 (fold 3 vs.\ fold 2),
-an order of magnitude more than the presence-head effect.
-Differences between validation subsets are thus larger than seed noise,
-so all model comparisons are made on the same fold.
-The EfficientNet-B4 model improves over the baseline on every fold by 0.074--0.088 (mean $+0.080$), so the gain measured on fold 0 is reproduced on the other folds.
-The fold ranking is identical for both models (fold 3 easiest, fold 2 hardest), and the best epoch of the EfficientNet-B4 model is the last one (30) on every fold.
-Fine-tuning every fold model for ten more epochs adds 0.0068--0.0075 on each fold (mean $+0.0071$), so this gain, too, is not specific to fold 0.
-
-\begin{table*}[t]
-  \centering
-  \caption{The ResNet-34 baseline (R34, 40 epochs), U-Net with EfficientNet-B4 and CE + Lov\'asz (B4, 30 epochs), the same model fine-tuned for 10 further epochs (B4, 30 + 10), and the latter with horizontal-flip TTA on all folds, without post-processing. FP / FN: false-positive / false-negative classes per image.}
-  \label{tab:folds}
-  \footnotesize
-  \setlength{\tabcolsep}{6pt}
-  \begin{tabular}{@{}llcccccc@{}}
-    \toprule
-    & Fold & 0 & 1 & 2 & 3 & 4 & Mean $\pm$ std \\
-    \midrule
-    R34  & Score & 0.5542 & 0.5720 & 0.5446 & 0.6256 & 0.5773 & $0.5747 \pm 0.031$ \\
-         & FP / FN & 1.28 / 0.85 & 1.32 / 0.81 & 1.22 / 0.76 & 1.19 / 0.68 & 1.27 / 0.65 & 1.26 / 0.75 \\
-    \midrule
-    B4, 30 & Score & 0.6321 & 0.6601 & 0.6209 & 0.6998 & 0.6579 & $0.6542 \pm 0.031$ \\
-         & FP / FN & 0.38 / 1.33 & 0.26 / 1.28 & 0.32 / 1.36 & 0.31 / 1.10 & 0.33 / 1.08 & 0.32 / 1.23 \\
-    \midrule
-    \multicolumn{2}{@{}l}{$\Delta$ B4 $-$ R34} & $+0.078$ & $+0.088$ & $+0.076$ & $+0.074$ & $+0.081$ & $+0.080$ \\
-    \midrule
-    B4, 30 + 10 & Score & 0.6394 & 0.6669 & 0.6284 & 0.7066 & 0.6653 & $0.6613 \pm 0.030$ \\
-         & FP / FN & 0.38 / 1.29 & 0.27 / 1.19 & 0.31 / 1.30 & 0.28 / 1.08 & 0.31 / 1.07 & 0.31 / 1.19 \\
-    \midrule
-    \multicolumn{2}{@{}l}{$\Delta$ fine-tuning} & $+0.0073$ & $+0.0068$ & $+0.0075$ & $+0.0068$ & $+0.0074$ & $+0.0071$ \\
-    \midrule
-    + TTA & Score & 0.6449 & 0.6714 & 0.6349 & 0.7119 & 0.6718 & $\mathbf{0.6670}$ \\
-    \multicolumn{2}{@{}l}{$\Delta$ TTA} & $+0.0055$ & $+0.0045$ & $+0.0065$ & $+0.0053$ & $+0.0065$ & $+0.0057$ \\
-    \bottomrule
-  \end{tabular}
-\end{table*}
-
-\subsection{Robustness to Unseen Weather}
-\label{sec:robustness}
-\paragraph{Degradation on synthetic weather}
-On Adverse-Val, the 30-epoch EfficientNet-B4 model drops from 0.6442 (clean) to 0.5627 on fog and 0.5749 on dust at severity 3, and to 0.487 on dust at severity 5 (\cref{fig:robust}).
-The largest drops under synthetic fog occur for \cls{driveway} ($-0.20$), \cls{ground-misc} ($-0.15$), and \cls{sky/bg} ($-0.11$),
-consistent with the real-test failure mode in which hazy distant regions are predicted as \cls{sky/bg}.
-The models trained with synthetic weather lie above it at every severity, and the margin grows with severity
-(dust at severity 5: 0.597 with calibrated synthetic weather vs.\ 0.487 without).
-The model trained with calibrated synthetic weather recovers most of the per-class drop under fog (\cls{driveway} 0.276$\rightarrow$0.450, \cls{ground-misc} 0.427$\rightarrow$0.551, \cls{sky/bg} 0.766$\rightarrow$0.860).
-Scores under synthetic fog barely change beyond severity 3, because the calibrated fog density is low and the color grade saturates at severity 3.
-
-\paragraph{Comparison of weather-augmented models}
-\Cref{tab:aug-ablation} (\cref{sec:weather-synth}) compares the four models of the second stage (round 3).
-The ranking on Adverse-Val follows the fidelity of the synthesis:
-the uncalibrated \code{RandomFog} gains $+0.012$, the calibrated synthesis $+0.046$ (mask-based depth) and $+0.056$ (image-based depth).
-The clean-image cost is ordered the other way round ($-0.018$, $-0.009$, $-0.006$), so the calibrated synthesis is the better choice on both axes.
-The two calibrated variants differ only in how depth and sky are estimated; because the mask-based variant was trained on the mask-based version but is evaluated on the mask-free one,
-its $+0.046$ is the more conservative estimate of what calibrated synthesis can achieve on Adverse-Val.
-The clean-to-adverse consistency constraint lowers every score relative to the image-based synthetic-weather model (clean $-0.021$, Adverse-Val $-0.017$) and raises the training loss from 0.38 to 0.47;
-we tested only the weight $\lambda=1$, which may be too strong while the EMA teacher is still inaccurate early in training.
-Horizontal-flip TTA adds $+0.003$ to $+0.004$ on synthetic fog and dust as on clean images, \ie it does not help unseen weather specifically.
-Each weather-augmented model costs at least 0.006 on clean images, which make up 80\% of the test set, so the decisive question is whether the gain transfers to real Fog and Dust.
-
-\begin{figure*}[t]
-  \centering
-  \begin{subfigure}{0.50\textwidth}
-    \centering\figorph[\linewidth]{fig_score_vs_severity.png}
-    \caption{Score vs.\ severity (dashed: clean score; x: Alt variant).}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.46\textwidth}
-    \centering\figorph[\linewidth]{fig_weather_summary.png}
-    \caption{Clean, Adverse-Val, and Alt scores.}
-  \end{subfigure}\\[4pt]
-  \begin{subfigure}{\textwidth}
-    \centering\figorph[0.8\textwidth]{fig_adverse_per_class.png}
-    \caption{Per-class IoU of the 30-epoch EfficientNet-B4 model on clean images and on synthetic fog and dust (severity 3).}
-  \end{subfigure}
-  \caption{Robustness to synthetic weather on fold 0 (after class-presence filtering with the thresholds of the 30-epoch EfficientNet-B4 model).}
-  \label{fig:robust}
-\end{figure*}
-
-\paragraph{Transfer to real Fog and Dust}
-The submission of the synthetic-weather model differs from that of the 30-epoch EfficientNet-B4 model only in the model.
-Its public score is 0.0032 lower (0.61272 vs.\ 0.61593), while its local clean score is 0.0060 lower.
-Assuming that the seen-weather 80\% of the public split changes like the local score, the public change decomposes as
-\begin{equation}
-\begin{split}
-  \Delta_{\text{Fog/Dust}} &\approx \frac{\Delta_{\text{public}} - 0.8\,\Delta_{\text{local}}}{0.2}\\
-  &= \frac{-0.0032 + 0.0048}{0.2} \approx +0.008,
-\end{split}
-  \label{eq:public-decomp}
-\end{equation}
-which is far below the $+0.056$ measured on Adverse-Val.
-With about 160 unseen-weather images in the public split and a fivefold amplification of noise, this estimate is imprecise,
-but it indicates that most of the gain on synthetic weather did not transfer to the real images, or not to a measurable extent,
-while the clean-image cost of $-0.006$ affects 80\% of the test set.
-Label-free statistics of the test predictions point in the same direction:
-The two submissions differ mainly on the unseen-weather blocks (pixel agreement 0.874 on Dust and 0.904 on Fog vs.\ 0.943 on seen weather),
-and on Dust the synthetic-weather model predicts more classes per image (9.11 vs.\ 8.65) and less \cls{sky/bg} in the lower image half (0.120 vs.\ 0.140), closer to the seen-weather values;
-without labels, however, it cannot be determined whether these predictions are more accurate.
-Likely reasons for the limited transfer are the appearance gap of synthetic fog (brighter than the real dusk-like fog, \cref{fig:weather-synth}),
-a depth estimate that does not reflect the true scene geometry,
-and the use of the same synthesizer for training and Adverse-Val, which inflates the measured gain.
-Adverse-Val therefore overestimated the benefit of weather augmentation, and the public score remains the only available measurement on real Fog and Dust.
-
-\subsection{Curriculum Fine-tuning with Real Degraded Images}
-\label{sec:degraded-results}
-\Cref{tab:degraded} compares the fine-tuned models of \cref{sec:degraded}; all start from the fold-0 checkpoint of the 30-epoch EfficientNet-B4 model and are evaluated with its presence thresholds.
-
-\begin{table*}[t]
-  \centering
-  \caption{Curriculum fine-tuning (10 epochs from the 30-epoch EfficientNet-B4 model on fold 0; after class-presence filtering with its thresholds). Adverse: mean of synthetic fog and dust at severity 3. $\Delta$ relative to the control without degraded data. Public: fold-0 model with the same thresholds.}
-  \label{tab:degraded}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lccccccc@{}}
-    \toprule
-    Degraded data in fine-tuning & Clean ($\Delta$) & Fog s3 & Dust s3 & Adverse ($\Delta$) & Dust s5 & Alt & Public ($\Delta$) \\
-    \midrule
-    (no fine-tuning)                  & 0.6442 & 0.5627 & 0.5749 & 0.5688 & 0.4874 & 0.6269 & 0.61593 \\
-    none (control)                    & 0.6515 & 0.5684 & 0.5806 & 0.5745 & 0.4939 & 0.6330 & \best{0.62132} \\
-    synthetic fog/dust                & 0.6508 ($-0.001$) & \best{0.6278} & \best{0.6193} & \best{0.6235} ($+0.049$) & \best{0.5738} & 0.6364 & 0.62091 ($-0.0004$) \\
-    FDA with degraded test donors     & \best{0.6517} ($+0.000$) & 0.6089 & 0.5865 & 0.5977 ($+0.023$) & 0.5009 & \best{0.6371} & 0.61986 ($-0.0015$) \\
-    pseudo-labeled degraded test images & 0.6503 ($-0.001$) & 0.5721 & 0.5851 & 0.5786 ($+0.004$) & 0.5038 & 0.6339 & 0.62084 ($-0.0005$) \\
-    \bottomrule
-  \end{tabular}
-\end{table*}
-
-\paragraph{Additional training}
-Ten more epochs on clean images raise the fold-0 score from 0.6442 to 0.6515 and the public score from 0.61593 to 0.62132 ($+0.0054$), the best single-model public score in round 4.
-By \cref{eq:public-decomp}, the change on Fog and Dust is about $(0.0054 - 0.8\times0.0073)/0.2 \approx 0$, so the gain comes from seen weather.
-This is consistent with the 30-epoch model still improving at its last epoch on all folds (\cref{sec:fold-variance}).
-Applied to all five folds, the same fine-tuning raises the raw score on every fold by 0.0068--0.0075, from a mean of 0.6542 to 0.6613 (\cref{tab:folds});
-the narrow range indicates that the gain is systematic rather than seed noise.
-This control uses no test images. Its five-fold ensemble is evaluated in \cref{sec:training-length}.
-
-\paragraph{Clean-image cost}
-In contrast to training from scratch with synthetic weather ($-0.006$, \cref{tab:aug-ablation}), all three curriculum variants stay within $\pm0.001$ of the control on clean images.
-Introducing degraded samples gradually after training on clean images thus removes the clean-image cost observed in round 3.
-
-\paragraph{Synthetic versus real weather}
-On Adverse-Val, curriculum fine-tuning with synthetic weather gains most ($+0.049$), but it is trained with the same synthesizer that generates Adverse-Val.
-FDA never sees this synthesizer and still gains $+0.023$, whereas pseudo-labeling changes it only marginally ($+0.004$).
-On the public leaderboard, however, all three are slightly below the control ($-0.0004$ to $-0.0015$), with FDA, the best of the three on unseen synthetic weather, being the lowest.
-These differences are below the seed noise; attributed entirely to the Fog and Dust images, they correspond to $-0.002$ to $-0.0075$ on that subset.
-A gain of 0.03 or more on Fog and Dust would have raised the public score by about 0.006 and can therefore be ruled out for all three methods, but changes below about 0.01 on that subset cannot be resolved with the public score.
-
-\paragraph{Label-free test statistics}
-On the 201 degraded test images, the methods change the predictions of the 30-epoch model more than the control does (pixel agreement 0.927--0.931 vs.\ 0.955), while on the remaining 799 images all four models agree with it on 97.1--97.5\% of the pixels.
-Pseudo-labeling changes the predictions most and reduces the share of \cls{sky/bg} in the lower image half from 0.130 to 0.101 (synthetic weather: 0.114, FDA: 0.124),
-but this did not translate into a higher public score: in occluded regions, confident teacher predictions are not necessarily correct, and self-training retains them.
-
-\paragraph{Discussion}
-Neither synthetic weather, real-image appearance transfer, nor pseudo-labels improved the public score beyond the additional training itself.
-One possible explanation is that part of the information is not recoverable from the images:
-the labels are rendered segmentation outputs and are unaffected by the weather, so a distant house that dust occludes completely is still labeled as a house although the image no longer contains evidence for it.
-This hypothesis cannot be verified without test labels, but it is consistent with the observation that all methods changed the predictions on the degraded images without improving the score.
-A second factor is that the synthetic fog is lighter than the real one and preserves more image content, so Adverse-Val may overstate the room for improvement of any method.
-
-\subsection{Training Length, TTA, and Fold Ensembling}
-\label{sec:training-length}
-\paragraph{Five-fold fine-tuning}
-Fine-tuning the 30-epoch EfficientNet-B4 models of all five folds for 10 additional epochs raises every fold by 0.0068--0.0075 (\cref{tab:folds}).
-The presence thresholds were refitted on the out-of-fold predictions of folds 1--4 (fold 0: 0.6516 after filtering, compared with 0.6515 with the thresholds of the 30-epoch model).
-Averaging the five fine-tuned models raises the public score from 0.63026 (five 30-epoch models) to 0.63795 ($+0.0077$), similar to the single-model change ($+0.0054$).
-
-\paragraph{Horizontal-flip TTA}
-Averaging the softmax outputs of the original and the horizontally flipped image was first measured on fold 0 only ($+0.0034$ for the 30-epoch model after filtering), which is below the seed noise.
-Evaluated on all five fine-tuned models, TTA raises every fold by 0.0045--0.0065 (raw score, \cref{tab:folds}), so the gain is consistent across validation subsets.
-With thresholds refitted on the TTA out-of-fold predictions of folds 1--4, the filtered fold-0 score increases from 0.6516 to 0.6548 ($+0.0032$).
-The gain after filtering is smaller because TTA itself removes part of the false positives: the filter changes 534 instead of 632 of the 1000 test predictions.
-On the public leaderboard, TTA adds $+0.0049$ to the fold-0 model and $+0.0036$ to the five-fold ensemble.
-
-\paragraph{Training length}
-\Cref{tab:length} compares three ways of extending the 30-epoch schedule on fold 0.
-Fine-tuning for 20 instead of 10 epochs and training for 40 epochs from scratch both exceed the 30 + 10 schedule by 0.007--0.008 after filtering, more than the seed noise.
-The 40-epoch model is 0.0013 above the 30 + 20 schedule, which is within the noise; it still gains 0.0017 between epochs 35 and 40, whereas the 30 + 20 schedule gains 0.0005 over its last five epochs.
-On the public leaderboard, the 40-epoch model with TTA exceeds the 30 + 10 model with TTA by $+0.0070$, compared with $+0.0095$ locally.
-The 30-epoch schedule used for most ablations is therefore not converged; a 60-epoch schedule is evaluated for ConvNeXt-Tiny in \cref{sec:v7-results}.
+\Cref{tab:progress} and \cref{fig:progress} trace the submitted system from this baseline to the final ensemble.
+Only the steps that were kept are listed; the full report contains the complete list of submissions.
 
 \begin{table}[t]
   \centering
-  \caption{Training length on fold 0 (U-Net EfficientNet-B4). Filtered: thresholds of the 30 + 10 model; + TTA: thresholds refitted on TTA predictions.}
-  \label{tab:length}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}llccc@{}}
-    \toprule
-    Schedule & Epochs & Raw & Filtered & + TTA \\
-    \midrule
-    From scratch & 30 & 0.6321 & 0.6442 & 0.6478 \\
-    Fine-tuned & 30 + 10 & 0.6394 & 0.6516 & 0.6548 \\
-    Fine-tuned & 30 + 20 & 0.6473 & 0.6586 & 0.6633 \\
-    From scratch & 40 & \best{0.6491} & \best{0.6599} & \best{0.6643} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Fold ensembles and leakage}
-Averaging the five fold models of the 30-epoch EfficientNet-B4 raised the public score from 0.61593 (fold-0 model) to 0.63026 ($+0.0143$).
-The two submissions agree on 95.3\% of the test pixels (95.9\% on seen weather, 94.2\% on Fog, 92.0\% on Dust; grouping by file name is used for analysis only).
-Because every training image is used by four of the five models, five-fold ensembles of a single architecture have no leakage-free local estimate;
-their gains are observed only on the public split (about 80\% of the test set), and they reuse single-model presence thresholds.
-
-\subsection{Architecture Comparison and Cross-architecture Ensembles}
-\label{sec:ensemble-results}
-\paragraph{Single models}
-SegFormer-B2 and U-Net with ConvNeXt-Tiny were trained on fold 0 with the settings of the 30-epoch EfficientNet-B4 model (\cref{sec:other-arch}).
-Their validation curves differ (\cref{tab:arch-curves}): SegFormer improves fastest in the first epochs, and ConvNeXt overtakes it after epoch 10.
-After 30 epochs, ConvNeXt-Tiny reaches 0.6572 ($+0.025$ over EfficientNet-B4) and SegFormer-B2 0.6422 ($+0.010$).
-With TTA and filtering (\cref{tab:ensembles}), ConvNeXt-Tiny (0.6680) is 0.0037 above the 40-epoch EfficientNet-B4 (0.6643), which was trained for 10 more epochs,
-and SegFormer-B2 (0.6490) is close to the 30-epoch EfficientNet-B4 (0.6478).
-On the public leaderboard, ConvNeXt-Tiny (0.63326) and the 40-epoch EfficientNet-B4 (0.63324) are indistinguishable, so a local difference of about 0.004 between single models did not carry over to the public split.
-
-\begin{table}[t]
-  \centering
-  \caption{Validation score (fold 0, raw) during training under the same 30-epoch schedule.}
-  \label{tab:arch-curves}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Epoch & 1 & 10 & 20 & 30 \\
-    \midrule
-    U-Net EffNet-B4       & 0.4087 & 0.5834 & 0.6231 & 0.6321 \\
-    SegFormer-B2           & \best{0.4629} & \best{0.6092} & 0.6360 & 0.6422 \\
-    U-Net ConvNeXt-T      & 0.4126 & 0.5910 & \best{0.6435} & \best{0.6572} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Per-class behavior}
-We expected the stride-4 output of SegFormer to lower the IoU of small classes, but \cls{fence} (0.518) and \cls{car} (0.664) are on par with the 40-epoch EfficientNet-B4 (0.513, 0.664).
-Its lower scores are on \cls{sky/bg} (0.834 vs.\ 0.887) and \cls{tree-A} (0.755 vs.\ 0.798), two large classes whose boundaries run through foliage with many small gaps (\cref{tab:arch-per-class}).
-ConvNeXt-Tiny is above the 40-epoch EfficientNet-B4 on 13 of 16 classes, with the largest differences on \cls{house-A}, \cls{fence}, and \cls{car}.
-
-\paragraph{Ensembles on fold 0}
-Since all models were trained on folds 1--4 only, their fold-0 ensembles can be evaluated without leakage (\cref{tab:ensembles,fig:fold0-ensembles}).
-Averaging two models of the same architecture (EfficientNet-B4 trained for 30 and for 40 epochs) does not improve on the better member ($-0.0008$),
-whereas every pair of different architectures improves on its better member by 0.005--0.012, and the three-architecture ensemble by $+0.0130$ (0.6810).
-SegFormer-B2, the weakest single model, still adds $+0.0092$ when combined with the 40-epoch EfficientNet-B4, which indicates that its errors differ from those of the CNN-based models.
-The three-model ensemble is above all three members on 15 of 16 classes (\cls{sky/bg} is 0.002 below EfficientNet-B4).
-The same-architecture control is not fully matched, because the 30-epoch model is weaker than the 40-epoch one; with this caveat, the comparison suggests that a model from another architecture family adds more than an additional model of the same family.
-
-\begin{table}[t]
-  \centering
-  \caption{Single models and softmax-averaged ensembles on fold 0 (TTA; filtered with the TTA thresholds of the EfficientNet-B4 30 + 10 model). B4: U-Net EfficientNet-B4; SF: SegFormer-B2; CT: U-Net ConvNeXt-Tiny; -ft: fine-tuned for 10 more epochs. $\Delta$: filtered score relative to the best member. FP / FN per image after filtering.}
-  \label{tab:ensembles}
-  \footnotesize
-  \setlength{\tabcolsep}{2pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Model(s) & Raw & Filtered & $\Delta$ & FP / FN \\
-    \midrule
-    B4, 30 ep        & 0.6372 & 0.6478 & -- & 0.35 / 1.44 \\
-    B4, 40 ep        & 0.6555 & 0.6643 & -- & 0.28 / 1.37 \\
-    SegFormer-B2 (SF)          & 0.6453 & 0.6490 & -- & 0.19 / 1.39 \\
-    ConvNeXt-T (CT)           & 0.6631 & 0.6680 & -- & 0.25 / 1.27 \\
-    \midrule
-    B4 30 ep + B4 40 ep             & 0.6555 & 0.6635 & $-0.0008$ & 0.25 / 1.48 \\
-    SF + CT                  & 0.6698 & 0.6730 & $+0.0050$ & 0.18 / 1.38 \\
-    B4 40 ep + SF             & 0.6696 & 0.6735 & $+0.0092$ & 0.17 / 1.46 \\
-    B4 40 ep + CT             & 0.6743 & 0.6798 & $+0.0118$ & 0.22 / 1.39 \\
-    B4 40 ep + SF + CT       & 0.6783 & 0.6810 & $+0.0130$ & 0.15 / 1.50 \\
-    \midrule
-    \multicolumn{5}{@{}l}{\emph{Members fine-tuned for 10 epochs}} \\
-    SF-ft                   & 0.6493 & 0.6525 & -- & 0.18 / 1.35 \\
-    CT-ft                   & 0.6695 & 0.6748 & -- & 0.25 / 1.25 \\
-    B4 40 ep + SF-ft + CT-ft & \best{0.6824} & \best{0.6850} & $+0.0102$ & 0.15 / 1.45 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[t]
-  \centering
-  \caption{Per-class IoU on fold 0 for selected classes (TTA, no filtering). B4: U-Net EfficientNet-B4 (40 epochs). Ensemble: the three models.}
-  \label{tab:arch-per-class}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Class & B4 & SegFormer-B2 & ConvNeXt-T & Ensemble \\
-    \midrule
-    \cls{sky/bg}   & \best{0.887} & 0.834 & 0.859 & 0.885 \\
-    \cls{tree-A}   & 0.798 & 0.755 & 0.777 & \best{0.800} \\
-    \cls{road}     & 0.809 & 0.801 & 0.814 & \best{0.822} \\
-    \cls{house-A}  & 0.682 & 0.682 & 0.703 & \best{0.715} \\
-    \cls{driveway} & 0.512 & 0.511 & 0.531 & \best{0.550} \\
-    \cls{fence}    & 0.513 & 0.518 & 0.543 & \best{0.556} \\
-    \cls{car}      & 0.664 & 0.664 & 0.696 & \best{0.698} \\
-    \cls{tree-D}   & 0.661 & 0.666 & 0.663 & \best{0.673} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \figorph{fig_fold0_ensembles.png}
-  \caption{Fold-0 scores of single models (gray), the same-architecture pair (orange), and cross-architecture ensembles (blue), all with TTA and filtering. All members were trained on folds 1--4 only.}
-  \label{fig:fold0-ensembles}
-\end{figure}
-
-\paragraph{Fine-tuning the members}
-Fine-tuning SegFormer-B2 and ConvNeXt-Tiny for 10 more epochs raises their filtered TTA scores by $+0.0035$ and $+0.0068$; the gain for ConvNeXt is similar to that for EfficientNet-B4 ($+0.0073$).
-Most of it is retained in the ensemble (three models: 0.6810$\rightarrow$0.6850, $+0.0040$).
-
-\paragraph{Public leaderboard}
-The three-architecture ensemble of fold-0 models (0.64927) exceeds the fold-0 40-epoch EfficientNet-B4 model by $+0.0160$, close to the local gain ($+0.0167$),
-and the five-fold same-architecture ensemble of fine-tuned EfficientNet-B4 models (0.64159) by $+0.0077$.
-With fine-tuned members, the public score increases by a further $+0.0041$ (local: $+0.0040$) to 0.65336.
-Adding the five fine-tuned EfficientNet-B4 fold models to the three models without fine-tuned members (eight models with equal weights) gives 0.64820, 0.0011 below the three-model ensemble.
-A possible reason is that six of the eight members are EfficientNet-B4 models, so that equal weighting reduces the contribution of the other architectures; ensemble weights were not tested.
-None of these submissions uses test images.
-These architecture results are based on fold 0; their extension to all folds is evaluated in \cref{sec:v6-results}.
-
-\subsection{Five-fold Cross-architecture Ensemble}
-\label{sec:v6-results}
-Round 6 trained the three architectures of the ensemble on folds 1--4 (40 epochs from scratch; fold 0 reuses the round-5 models, \cref{sec:training}),
-which yields three models per fold, a 15-model ensemble for the test set, and out-of-fold (OOF) predictions of the per-fold three-model ensemble for all 4000 training images.
-
-\paragraph{Single models on all folds}
-\Cref{tab:v6-folds} shows that ConvNeXt-Tiny scores highest on every fold,
-while SegFormer-B2 and EfficientNet-B4 are within 0.003 of each other and swap places between fold 0 and folds 1--4.
-The ConvNeXt margin over EfficientNet-B4 on folds 1--4 (mean $+0.0175$) is similar to the one observed on fold 0 ($+0.015$), so the round-5 comparison, which used fold 0 only, is reproduced on the other folds.
-EfficientNet-B4 trained for 40 epochs from scratch exceeds the 30 + 10 schedule on each of folds 1--4 (by 0.0046--0.0110, mean $+0.0076$), consistent with fold 0 ($+0.0097$).
-All twelve new runs reached their best epoch at epoch 38--40.
-
-\begin{table}[t]
-  \centering
-  \caption{Single models on all folds (raw score, no TTA, no filtering). Fold 0: round-5 models (SegFormer and ConvNeXt trained for 30 + 10 epochs); folds 1--4: 40 epochs from scratch. B4 (30 + 10): EfficientNet-B4, 30 + 10 epochs.}
-  \label{tab:v6-folds}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Fold & B4 (40 ep) & SegFormer-B2 & ConvNeXt-T & B4 (30 + 10) \\
-    \midrule
-    0          & 0.6491 & 0.6462 & \best{0.6641} & 0.6394 \\
-    1          & 0.6722 & 0.6728 & \best{0.6909} & 0.6669 \\
-    2          & 0.6394 & 0.6411 & \best{0.6569} & 0.6284 \\
-    3          & 0.7112 & 0.7115 & \best{0.7275} & 0.7066 \\
-    4          & 0.6747 & 0.6774 & \best{0.6921} & 0.6653 \\
-    \midrule
-    Mean 1--4  & 0.6744 & 0.6757 & \best{0.6919} & 0.6668 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Ensemble weights}
-Storing full-resolution probability maps of 4000 images for each architecture is impractical (about 76~GB per architecture at 8 bits),
-so the OOF pass computes, for every candidate weight vector, only the per-image statistics needed by the presence filter (predicted area, mean probability, ground-truth presence, raw IoU per class).
-The candidates form a grid of step 0.1 on the simplex (66 points, including the single models and all pairs).
-\Cref{tab:v6-weights} lists selected candidates.
-The best three-model weighting (0.3 / 0.3 / 0.4 for EfficientNet-B4 / SegFormer / ConvNeXt) exceeds the best pair (EfficientNet-B4 + ConvNeXt) by 0.0019 and the best single model by 0.0088 after filtering (0.0040 and 0.0122 raw),
-so the cross-architecture gain observed on fold 0 in round 5 also holds on the five-fold OOF.
-SegFormer, the weakest single model, still contributes ($+0.0019$ when added to the EfficientNet-B4 + ConvNeXt pair).
-The two best candidates have the same filtered score (0.7043) and differ by 0.0007 before filtering, so the exact choice of weights has little influence.
-
-\begin{table}[t]
-  \centering
-  \caption{Five-fold OOF scores of weighted ensembles (4000 images, three models per fold, TTA). Filtered: thresholds of the single EfficientNet-B4 model, approximate.}
-  \label{tab:v6-weights}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    Weights (B4 / SegFormer / ConvNeXt) & Raw & Filtered \\
-    \midrule
-    1 / 0 / 0         & 0.6754 & 0.6819 \\
-    0 / 1 / 0         & 0.6729 & 0.6751 \\
-    0 / 0 / 1         & 0.6907 & 0.6955 \\
-    0.5 / 0.5 / 0     & 0.6913 & 0.6940 \\
-    0 / 0.5 / 0.5     & 0.6973 & 0.6994 \\
-    0.5 / 0 / 0.5     & 0.6989 & 0.7024 \\
-    0.4 / 0.3 / 0.3   & 0.7016 & 0.7030 \\
-    0.3 / 0.4 / 0.3   & 0.7017 & 0.7024 \\
-    0.3 / 0.3 / 0.4   & \best{0.7029} & \best{0.7043} \\
-    0.4 / 0.2 / 0.4   & 0.7022 & \best{0.7043} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Presence thresholds for the ensemble}
-Thresholds refitted on the OOF predictions of the 0.3 / 0.3 / 0.4 ensemble are less strict than those of the single EfficientNet-B4 model:
-13 of 16 classes change, the area threshold decreases for 10 classes (\eg \cls{tree-B} 200$\rightarrow$25 pixels, \cls{tree-C} 100$\rightarrow$0),
-and the mean-probability criterion is removed for five classes.
-This is consistent with the lower false-positive rate of the ensemble: single-model thresholds remove more classes that are actually present.
-On the test set, the new thresholds change 407 instead of 518 of the 1000 predictions.
-
-\paragraph{Leakage-free evaluation}
-To evaluate the tuning without leakage, the weights and thresholds for each fold $k$ were selected on the other four folds and applied to fold $k$ with the exact filter (\cref{tab:v6-exact}).
-Tuning improves every fold by 0.0010--0.0022, from 0.7034 to 0.7050 on average ($+0.0017$).
-Each single-fold gain is below the seed noise of about 0.005, but the sign is consistent across all five folds, the same criterion we used to accept TTA (\cref{sec:training-length}).
-About 70\% of the gain ($+0.0012$) comes from the thresholds and about 30\% ($+0.0005$) from the weights;
-this split is approximate, because the weight grid does not contain $1/3$ and the ``thresholds only'' variant uses thresholds fitted at 0.3 / 0.3 / 0.4.
-On fold 0, the baseline (0.6850) reproduces the local score of the fold-0 three-family ensemble submitted in round 5, which served as a regression check of the remote evaluation pipeline.
-
-\begin{table}[t]
-  \centering
-  \caption{Leakage-free evaluation of the ensemble tuning: weights and thresholds for fold $k$ are selected on the other four folds (exact filtering, TTA). Baseline: equal weights and the single-model thresholds (setting of the fold-0 ensemble and of the untuned 15-model ensemble).}
-  \label{tab:v6-exact}
+  \caption{Key steps of the submitted system. Local: fold-0 score (f0) or leakage-free five-fold estimate (5f, \cref{sec:protocol}); n/a: five-fold ensemble of one architecture, for which no leakage-free estimate exists. Public: Kaggle public leaderboard. Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; B4: U-Net EfficientNet-B4 with CE + Lov\'asz; SF: SegFormer-B2; CT / CS: U-Net ConvNeXt-Tiny / -Small (ImageNet weights); ViT-L: DPT with the DINOv3 ViT-L/16 encoder; FT: fine-tuned on $1.5\times$ inputs; D-CS: U-Net with the DINOv3 ConvNeXt-Small encoder. The filter is used from the second row on, TTA from the fourth row on.}
+  \label{tab:progress}
   \footnotesize
   \setlength{\tabcolsep}{2.5pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Fold & Weights & Baseline & Thresholds & Weights + thr. & $\Delta$ \\
-    \midrule
-    0 & 0.3 / 0.3 / 0.4 & 0.6850 & 0.6859 & 0.6860 & $+0.0010$ \\
-    1 & 0.3 / 0.3 / 0.4 & 0.7051 & 0.7066 & 0.7073 & $+0.0022$ \\
-    2 & 0.4 / 0.2 / 0.4 & 0.6755 & 0.6770 & 0.6773 & $+0.0018$ \\
-    3 & 0.3 / 0.3 / 0.4 & 0.7424 & 0.7434 & 0.7442 & $+0.0017$ \\
-    4 & 0.3 / 0.3 / 0.4 & 0.7088 & 0.7099 & 0.7105 & $+0.0017$ \\
-    \midrule
-    Mean &               & 0.7034 & 0.7046 & \best{0.7050} & $+0.0017$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Public leaderboard}
-Replacing the three fold-0 models by the 15 models of all folds, with equal weights and the unchanged single-model thresholds, raises the public score from 0.65336 to 0.66249 ($+0.0091$).
-This is smaller than the five-fold gains of the single-architecture ensembles ($+0.0143$ for the 30-epoch EfficientNet-B4 and $+0.0154$ for its fine-tuned version with TTA);
-a possible explanation is that the cross-architecture ensemble already reduces part of the variance that fold averaging removes, but this was not tested.
-Applying the OOF-fitted weights and thresholds adds $+0.0042$, giving 0.66673.
-The public gain is larger than the leakage-free local estimate ($+0.0017$); since the public split contains about 800 images, about 160 of them with unseen weather, the size of the public gain should not be taken as the expected effect, but its sign agrees with the local estimate.
-The weights and thresholds were fitted on the three-model ensembles of the OOF; for the 15-model test ensemble, whose probabilities are smoother, no leakage-free validation is possible.
-Neither submission uses test images.
-
-\subsection{Consistent Fold-0 Members, Larger Encoder, and Longer Schedule}
-\label{sec:v7-results}
-Round 7 first retrained the fold-0 SegFormer and ConvNeXt members for 40 epochs from scratch, so that all five folds of the ensemble follow the same recipe,
-and evaluated two single-model changes on fold 0: a larger encoder (ConvNeXt-Small) and a longer schedule (60 instead of 40 epochs).
-Everything else, including data, augmentation, loss, and seed, is unchanged.
-
-\paragraph{Single models}
-\Cref{tab:v7-single} lists the fold-0 runs.
-Training from scratch for 40 epochs instead of 30 + 10 adds $+0.0036$ for ConvNeXt-Tiny and $+0.0062$ for SegFormer, consistent with EfficientNet-B4 (\cref{tab:length}).
-ConvNeXt-Small, which deepens stage 3 from 9 to 27 blocks, improves ConvNeXt-Tiny by $+0.0104$; 14 of the 16 classes gain IoU (\cls{tree-A} and \cls{tree-B} are unchanged), most of all \cls{driveway} ($+0.039$), \cls{house-C}, and \cls{tree-C} (about $+0.02$ each), while the number of missed classes per image is unchanged (1.15).
-Training ConvNeXt-Tiny for 60 epochs improves it by $+0.0150$ at no extra cost per epoch.
-The 40-epoch run gains less than 0.001 per epoch after epoch 32 because its cosine learning rate approaches zero (0.6633, 0.6664, 0.6677 at epochs 30, 35, 40),
-whereas the 60-epoch run already reaches 0.6781 at epoch 40 and levels off after epoch 50 (0.6816, 0.6827, 0.6824, 0.6826 at epochs 45--60).
-Both gains are two to three times the seed noise but rest on a single fold and seed.
-
-\begin{table}[t]
-  \centering
-  \caption{Fold-0 single models of round 7 (raw score, best epoch, no TTA, no filtering). 30 + 10: round-5 fine-tuned models. Time per epoch with a second run on the other GPU.}
-  \label{tab:v7-single}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcrccc@{}}
-    \toprule
-    Model & Epochs & Params & s / epoch & Best ep. & Raw \\
-    \midrule
-    SegFormer-B2      & 30 + 10 & 24.7M & 253--258 & -- & 0.6462 \\
-    SegFormer-B2      & 40      & 24.7M & 249 & 40 & 0.6524 \\
-    \midrule
-    ConvNeXt-T        & 30 + 10 & 31.9M & 253--258 & -- & 0.6641 \\
-    ConvNeXt-T        & 40      & 31.9M & 243 & 40 & 0.6677 \\
-    ConvNeXt-S        & 40      & 53.6M & 311 & 39 & 0.6781 \\
-    ConvNeXt-T        & 60      & 31.9M & 233 & 50 & \best{0.6827} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Refitted five-fold ensemble}
-With the 40-epoch fold-0 members, the OOF statistics, weights, and thresholds were recomputed with the procedure of \cref{sec:v6-results}.
-All five leave-one-fold-out selections choose 0.3 / 0.3 / 0.4, and the refitted thresholds differ from the previous ones in three classes.
-The leakage-free estimate rises from 0.7050 to 0.7063 ($+0.0012$), almost entirely on fold 0 (0.6860 to 0.6905); the other folds change by at most $+0.0016$.
-On the public leaderboard, the refitted ensemble scores 0.66723 ($+0.0005$ over the previous one), and the same models with the previous weights and thresholds score 0.66712.
-The small public gain is expected, because the two retrained models carry only 14\% of the test-ensemble weight ($0.3/5 + 0.4/5$); the main value of this step is that all folds are now trained consistently.
-
-\paragraph{Ensemble variants on fold 0}
-To decide which models to train on folds 1--4, we scored fixed ensemble variants on fold 0 (\cref{tab:v7-arms}).
-All members are fold-0 models, so no member has seen the evaluated images, and filtering uses thresholds fitted on folds 1--4 only;
-these thresholds were fitted for the refitted three-family combination and slightly favor it, while the raw scores are unaffected.
-Replacing ConvNeXt-Tiny (40 epochs) by its 60-epoch version adds $+0.0067$, replacing it by ConvNeXt-Small adds $+0.0054$, and a four-architecture ensemble with both gains $+0.0111$, close to the sum of the two ($+0.0121$).
-In the ensemble, each single-model gain is roughly halved, in line with the diminishing returns observed in rounds 5 and 6.
-Adding ConvNeXt-Small as a fourth member ($+0.0063$) is about as good as using it in place of ConvNeXt-Tiny ($+0.0054$), so its gain comes mainly from the stronger model rather than from diversity between the two ConvNeXt variants.
-
-\paragraph{Multi-scale TTA (not adopted)}
-Adding upscaled inputs (1.25$\times$ and 1.5$\times$, each with its horizontal flip, probabilities resized to the input size) lowers the score of the fold-0 three-family ensemble by 0.010--0.025 (\cref{tab:v7-arms}).
-The raw score drops by a similar amount, so the loss is not caused by the presence thresholds.
-A likely reason is that the models were trained at a single scale without scale augmentation, so upscaled objects are outside the training distribution; multi-scale TTA would require scale augmentation during training, which we did not test.
-
-\begin{table}[t]
-  \centering
-  \caption{Ensemble variants on fold 0 (hflip TTA unless stated; filtered with thresholds fitted on folds 1--4). Members: B4 = EfficientNet-B4 (40 ep.), SF = SegFormer-B2 (40 ep.), Ti40 / Ti60 = ConvNeXt-Tiny (40 / 60 ep.), Sm40 = ConvNeXt-Small (40 ep.). Base: the first row.}
-  \label{tab:v7-arms}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\linewidth}{@{}Xccc@{}}
     \toprule
-    Members (weights) & Raw & Filtered & $\Delta$ \\
+    Configuration & Local & & Public \\
     \midrule
-    B4 / SF / Ti40 (0.3 / 0.3 / 0.4), base & 0.6864 & 0.6905 & -- \\
-    B4 / SF / Ti60 (0.3 / 0.3 / 0.4)      & 0.6952 & 0.6972 & $+0.0067$ \\
-    B4 / SF / Sm40 (0.3 / 0.3 / 0.4)      & 0.6933 & 0.6958 & $+0.0054$ \\
-    B4 / SF / Ti40 / Sm40 (0.25 each)      & 0.6943 & 0.6962 & $+0.0058$ \\
-    B4 / SF / Ti40 / Sm40 (0.2 / 0.2 / 0.3 / 0.3) & 0.6939 & 0.6968 & $+0.0063$ \\
-    B4 / SF / Ti60 / Sm40 (0.2 / 0.2 / 0.3 / 0.3) & \best{0.6998} & \best{0.7015} & $+0.0111$ \\
-    \midrule
-    Base + 1.25$\times$             & 0.6798 & 0.6802 & $-0.0103$ \\
-    Base + 1.5$\times$              & 0.6713 & 0.6708 & $-0.0197$ \\
-    Base + 1.25$\times$ + 1.5$\times$ & 0.6662 & 0.6658 & $-0.0247$ \\
+    U-Net ResNet-34, CE, 40 ep (baseline)          & 0.5542 & f0 & 0.51930 \\
+    + presence filter                               & 0.6108 & f0 & 0.58017 \\
+    B4, 30 ep, own thresholds                       & 0.6442 & f0 & 0.61593 \\
+    $5\times$ B4, 30 + 10 ep                        & n/a    &    & 0.64159 \\
+    B4 (40 ep) + SF + CT, fold 0, members fine-tuned & 0.6850 & f0 & 0.65336 \\
+    B4 + SF + CT60 + CS60, $\times5$ (20 models), fitted weights & 0.7227 & 5f & 0.68404 \\
+    $5\times$ ViT-L, own thresholds                 & 0.7393 & 5f & 0.70720 \\
+    ViT-L + CT60 + CS60, $\times5$ (15 models)      & 0.7476 & 5f & 0.71245 \\
+    $5\times$ FT ViT-L                              & 0.7626 & 5f & 0.72985 \\
+    FT ViT-L + D-CS, $\times5$ (10 models, final)   & \best{0.7651} & 5f & \best{0.73153} \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-These fold-0 results motivated training ConvNeXt-Tiny for 60 epochs and ConvNeXt-Small on folds 1--4 and refitting a four-architecture ensemble on the five-fold OOF (\cref{sec:v7s2-results}).
-The first stage of round 7 used 9.6 GPU hours on Kaggle, and neither submission of this stage uses test images.
-
-\subsection{Four-architecture Ensemble on All Folds}
-\label{sec:v7s2-results}
-In the second stage of round 7, the 60-epoch ConvNeXt-Tiny and the 40-epoch ConvNeXt-Small were trained on folds 1--4 with the fold-0 recipe.
-\Cref{tab:v7s2-single} shows that both gains hold on every fold: the 60-epoch schedule adds $+0.0095$ to $+0.0163$ (mean $+0.0126$) and ConvNeXt-Small adds $+0.0081$ to $+0.0105$ (mean $+0.0094$) over the 40-epoch ConvNeXt-Tiny, all above the seed noise.
-ConvNeXt-Small at 40 epochs is slightly below the 60-epoch ConvNeXt-Tiny on every fold (mean $-0.0032$), and its best epoch is at or near the last one, so it is not yet converged.
-The number of missed classes per image decreases with the 60-epoch schedule on all folds (by about 0.06 on average), whereas false positives hardly change.
-
-\begin{table}[t]
-  \centering
-  \caption{ConvNeXt U-Nets on all folds (raw score, best epoch, no TTA, no filtering). Ti40 / Ti60: ConvNeXt-Tiny 40 / 60 epochs; Sm40: ConvNeXt-Small 40 epochs.}
-  \label{tab:v7s2-single}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Fold & Ti40 & Ti60 & $\Delta$ & Sm40 & $\Delta$ \\
-    \midrule
-    0 & 0.6677 & 0.6827 & $+0.0150$ & 0.6781 & $+0.0104$ \\
-    1 & 0.6909 & 0.7012 & $+0.0103$ & 0.6991 & $+0.0082$ \\
-    2 & 0.6569 & 0.6732 & $+0.0163$ & 0.6674 & $+0.0105$ \\
-    3 & 0.7275 & 0.7370 & $+0.0095$ & 0.7356 & $+0.0081$ \\
-    4 & 0.6921 & 0.7040 & $+0.0119$ & 0.7017 & $+0.0096$ \\
-    \midrule
-    Mean & 0.6870 & \best{0.6996} & $+0.0126$ & 0.6964 & $+0.0094$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Refitted ensemble}
-The OOF statistics, weight grid (286 points in steps of 0.1 for four architectures), threshold selection, and leakage-free evaluation follow \cref{sec:v6-results}.
-All five leave-one-fold-out selections choose the weights 0.2 / 0.1 / 0.4 / 0.3 (EfficientNet-B4 / SegFormer / ConvNeXt-Tiny 60 / ConvNeXt-Small 40); the two ConvNeXt variants together receive 0.7, and SegFormer drops from 0.3 to 0.1.
-\Cref{tab:v7s2-exact} lists the leakage-free scores.
-The four-architecture ensemble improves on the three-family ensemble on every fold by $+0.0102$ to $+0.0117$ (mean $0.7063\rightarrow0.7174$, $+0.0111$), matching the fold-0 estimate of \cref{tab:v7-arms} ($+0.0111$).
-Even with equal weights and the old single-model thresholds it scores 0.7142, above the tuned three-family ensemble; fitting the thresholds adds $+0.0022$ and the weights another $+0.0010$.
-
-\begin{table}[t]
-  \centering
-  \caption{Leakage-free five-fold evaluation of the four-architecture ensemble (exact filtering, hflip TTA; weights and thresholds for fold $k$ selected on the other four folds). Equal: equal weights, single-model thresholds. Thr.: fitted thresholds. W + thr.: fitted weights and thresholds. 3 fam.: tuned three-family ensemble.}
-  \label{tab:v7s2-exact}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Fold & 3 fam. & Equal & Thr. & W + thr. & $\Delta$ vs.\ 3 fam. \\
-    \midrule
-    0 & 0.6905 & 0.6987 & 0.7008 & 0.7018 & $+0.0113$ \\
-    1 & 0.7071 & 0.7154 & 0.7177 & 0.7185 & $+0.0114$ \\
-    2 & 0.6789 & 0.6873 & 0.6892 & 0.6906 & $+0.0117$ \\
-    3 & 0.7442 & 0.7511 & 0.7535 & 0.7544 & $+0.0102$ \\
-    4 & 0.7107 & 0.7186 & 0.7207 & 0.7217 & $+0.0110$ \\
-    \midrule
-    Mean & 0.7063 & 0.7142 & 0.7164 & \best{0.7174} & $+0.0111$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Public leaderboard}
-The tuned 20-model ensemble scores 0.67780 ($+0.0106$ over the three-family ensemble), in line with the local gain ($+0.0111$); with equal weights and the old thresholds it scores 0.67223.
-As for the three-family ensemble, the public difference between the tuned and the untuned ensemble ($+0.0056$) is larger than the local one ($+0.0032$), with the same sign.
-Neither submission uses test images.
-
-\subsection{Teacher-ensemble Distillation and a Longer ConvNeXt-Small (Fold 0)}
-\label{sec:distill-results}
-\Cref{tab:distill} compares the distilled students (\cref{sec:distill}) with the same ConvNeXt-Tiny trained without KD.
-With $\alpha=1$ and $T=2$, the KD term is 74\% of the loss in the first epoch, the student trails the control throughout training, and it ends $0.0091$ lower, with more missed classes (1.28 vs.\ 1.15 per image).
-Reducing the weight and warming it up removes most of this loss ($-0.0015$ and $-0.0021$, within the seed noise), but neither setting surpasses the control.
-With $T=2$ the number of missed classes is still higher than without KD (1.21), whereas with $T=1$ it is unchanged (1.16); softened targets may disfavor small classes, which the per-image metric penalizes (not tested further).
-A likely reason for the missing gain is that the teachers are hardly stronger than the student: the strongest teacher has the same architecture and score as the student, and the ensemble of all three is only about 0.02 higher.
-Since no student improved, adding a student back to the ensemble was not evaluated.
-
-\begin{table}[t]
-  \centering
-  \caption{Fold-0 single models of round 8 (raw score, best epoch 40 unless stated). Control: ConvNeXt-Tiny 40 epochs without KD. FN: missed classes per image.}
-  \label{tab:distill}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Model & $\alpha$ & $T$ & Raw & $\Delta$ & FN \\
-    \midrule
-    Control (ConvNeXt-T, 40 ep.) & -- & -- & 0.6677 & -- & 1.15 \\
-    KD, no warm-up       & 1.0 & 2 & 0.6586 & $-0.0091$ & 1.28 \\
-    KD, 5-epoch warm-up       & 0.5 & 1 & 0.6661 & $-0.0015$ & 1.16 \\
-    KD, 5-epoch warm-up       & 0.25 & 2 & 0.6656 & $-0.0021$ & 1.21 \\
-    \midrule
-    ConvNeXt-S, 40 ep.\ (ep.\ 39) & -- & -- & 0.6781 & $+0.0104$ & 1.15 \\
-    ConvNeXt-S, 60 ep.\ (ep.\ 53) & -- & -- & \best{0.6903} & $+0.0226$ & 1.08 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{ConvNeXt-Small, 60 epochs}
-Training ConvNeXt-Small for 60 epochs gives 0.6903 on fold 0, $+0.0122$ over 40 epochs and $+0.0076$ over the 60-epoch ConvNeXt-Tiny, the highest convolutional single model in this work (\cref{tab:distill}).
-The two changes therefore also add up within one model ($+0.0226$ over ConvNeXt-Tiny at 40 epochs, about 90\% of the sum of the separate gains); as for ConvNeXt-Tiny, the score levels off after epoch 50.
-Its extension to all folds is evaluated in \cref{sec:v8-results}.
-
-\subsection{ConvNeXt-Small 60 on All Folds}
-\label{sec:v8-results}
-\paragraph{Single models}
-ConvNeXt-Small with 60 epochs was trained on folds 1--4 (\cref{tab:v8-folds}).
-It exceeds the 40-epoch ConvNeXt-Small on every fold by 0.0114--0.0150 (mean $+0.0127$) and the 60-epoch ConvNeXt-Tiny by 0.0072--0.0126 (mean $+0.0095$),
-so the fold-0 result is reproduced on all folds; with a five-fold mean of 0.7091, it is the strongest convolutional single model in this work.
-\Cref{fig:single-folds} places all single-model families on the five folds: the ranking of the folds is the same for every model, and each change of encoder or schedule shifts all five folds in the same direction.
-
-\begin{table}[t]
-  \centering
-  \caption{ConvNeXt-Small trained for 60 epochs on all folds (raw score, no TTA, no filtering), compared with ConvNeXt-Small 40 and ConvNeXt-Tiny 60 epochs.}
-  \label{tab:v8-folds}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Fold & Small 60 & Small 40 & $\Delta$ & Tiny 60 & $\Delta$ \\
-    \midrule
-    0    & 0.6903 & 0.6781 & $+0.0122$ & 0.6827 & $+0.0076$ \\
-    1    & 0.7114 & 0.6991 & $+0.0124$ & 0.7012 & $+0.0102$ \\
-    2    & 0.6805 & 0.6674 & $+0.0130$ & 0.6732 & $+0.0072$ \\
-    3    & 0.7470 & 0.7356 & $+0.0114$ & 0.7370 & $+0.0099$ \\
-    4    & 0.7166 & 0.7017 & $+0.0150$ & 0.7040 & $+0.0126$ \\
-    \midrule
-    Mean & \best{0.7091} & 0.6964 & $+0.0127$ & 0.6996 & $+0.0095$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
 \begin{figure*}[t]
   \centering
-  \figorph[0.92\textwidth]{fig_single_models_folds.png}
-  \caption{Single models on all five folds (raw score, no TTA, no filtering). Lines connect the folds; the black bar and number give the five-fold mean. Model names give the decoder, the encoder, and the number of epochs; the last model is the ViT-L model fine-tuned on $1.5\times$ inputs (\cref{sec:v9-results}).}
-  \label{fig:single-folds}
+  \figorph[0.88\textwidth]{fig_progress.png}
+  \caption{Public score of the submissions that introduced each adopted change, from the baseline to the final ensemble. The last three points are the DINOv3 ViT-L model fine-tuned on $1.5\times$ inputs: fold 0 alone, all five folds, and the five folds with the DINOv3 ConvNeXt-Small. The dashed line marks the organizers' U-Net baseline (0.51583).}
+  \label{fig:progress}
 \end{figure*}
 
-\paragraph{Ensemble}
-Two ensembles were refitted with the procedure of \cref{sec:v6-results}: replacing ConvNeXt-Small 40 by ConvNeXt-Small 60 (\emph{swap}, 20 models, weight grid 0.1)
-and adding ConvNeXt-Small 60 as a fifth family (\emph{add}, 25 models, weight grid 0.2 because of the larger number of candidates).
-Both reach the same leakage-free five-fold score, 0.7227, which is $+0.0053$ over the first four-family ensemble and higher on every fold (\cref{tab:v8-ens}); per fold they differ by at most 0.0004, so the local estimate cannot distinguish them.
-In all five leave-one-fold-out runs, swap selects 0.2 / 0.1 / 0.3 / 0.4 (EfficientNet-B4 / SegFormer / ConvNeXt-T 60 / ConvNeXt-S 60), and add selects weight 0 for SegFormer;
-the weight of SegFormer has decreased from 0.3 (three families) through 0.1 (four families) to 0 (add) as stronger convolutional members were added.
-About 40\% of the single-model gain over ConvNeXt-Small 40 ($+0.0127$) remains in the ensemble, in line with the earlier observation that stronger members leave less for the ensemble to add.
+The final ensemble improves on the baseline by 0.211 locally and 0.212 publicly.
+The largest single steps are the presence filter ($+0.0609$ public), the loss and encoder change ($+0.0358$), the DINOv3 ViT-L encoder ($+0.0232$ over the 20-model CNN ensemble), and its fine-tuning on upscaled inputs ($+0.0227$ for the five-fold model);
+ensembling, longer training, and TTA add a series of smaller gains.
+Wherever a local estimate exists and the local change exceeds the seed noise, the public change had the same sign and a similar size,
+so the local protocol was a reliable guide even though the public score is 0.025--0.035 lower (fold-0 estimates) or 0.032--0.042 lower (five-fold estimates) across all submissions;
+the reason for this gap is discussed in \cref{sec:robustness}.
+Changes below the noise did not transfer reliably: the single 40-epoch EfficientNet-B4 and ConvNeXt-Tiny models differ by 0.004 locally and by 0.0000 publicly.
+
+\subsection{Architecture Comparison}
+\label{sec:arch-comparison}
+\Cref{tab:single-folds} compares every architecture family that was trained on all five folds.
+Except for the CE-only baseline, all models use the same data, augmentation, and CE + Lov\'asz loss; they differ in encoder, decoder, and schedule.
 
 \begin{table}[t]
   \centering
-  \caption{Leakage-free five-fold estimates of the ensembles with ConvNeXt-Small 60 (weights and thresholds selected on the other four folds; TTA, exact filtering).}
-  \label{tab:v8-ens}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Fold & Previous (4 arch.) & Swap & Add \\
-    \midrule
-    0    & 0.7018 & 0.7057 & 0.7057 \\
-    1    & 0.7185 & 0.7243 & 0.7243 \\
-    2    & 0.6906 & 0.6952 & 0.6948 \\
-    3    & 0.7544 & 0.7597 & 0.7601 \\
-    4    & 0.7217 & 0.7284 & 0.7287 \\
-    \midrule
-    Mean & 0.7174 & \best{0.7227} & \best{0.7227} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Public leaderboard}
-The swap ensemble scores 0.68404 ($+0.0062$ over the previous four-family ensemble) and the add ensemble 0.68377 ($+0.0060$), consistent with the local gain ($+0.0053$).
-The difference between the two (0.0003) is not resolvable, as locally; the swap ensemble, referred to below as the 20-model CNN ensemble, uses fewer models and a finer weight grid.
-Neither uses test images.
-
-\subsection{DINOv3 Encoders}
-\label{sec:v9-results}
-Round 9 replaced the ImageNet-supervised encoders by self-supervised DINOv3 encoders (\cref{sec:dinov3-arch}), trained for 60 epochs on the lab GPU with otherwise unchanged data, loss, and augmentation.
-
-\paragraph{Fold 0}
-\Cref{tab:v9-fold0} compares the three DINOv3 models with ConvNeXt-Small 60.
-DPT with the ViT-L/16 encoder reaches 0.7223, $+0.0320$ over ConvNeXt-Small 60 and $+0.0166$ over the fold-0 members of the 20-model CNN ensemble (0.7057, with TTA and filtering).
-It also has the fewest presence errors (0.08 false-positive and 0.92 missed classes per image).
-The concern that the patch size of 16 would lose the 1--4 pixel regions did not materialize at the level of the score: the sparse-image subset (at most 5 classes) scores 0.934 for the ViT-L model and 0.896 for DINOv3 ConvNeXt-Large, and the ViT-L model is above the latter on every class, most clearly on \cls{house-B} ($+0.097$), \cls{roof-D} ($+0.088$), and \cls{driveway} ($+0.082$).
-\Cref{fig:curves-fold0} shows that the ViT-L model exceeds the final score of every convolutional model after 20 epochs.
-
-In contrast, the DINOv3 ConvNeXt encoders with the U-Net decoder are below ConvNeXt-Small 60 when trained with its recipe:
-DINOv3 ConvNeXt-Small differs from ConvNeXt-Small 60 only in the pretrained weights and scores 0.0155 lower, about three times the seed noise,
-and the larger DINOv3 ConvNeXt-Large (203M parameters) narrows but does not close the gap ($-0.0092$).
-
-\paragraph{Encoder learning rate}
-The ConvNeXt encoders were trained with the decoder learning rate, whereas the ViT-L encoder used one tenth of it.
-To separate the effect of the learning rate from that of the weights, DINOv3 ConvNeXt-Small and the supervised ConvNeXt-Small 60 were repeated on fold 0 with the encoder learning rate reduced to $0.1\times$ (\cref{tab:v9-fold0}).
-The DINOv3 model improves by $+0.0379$ to 0.7127, and the supervised control by $+0.0093$ to 0.6996.
-At the reduced rate the DINOv3 weights are therefore $0.0131$ above the supervised ones, and the deficit of DINOv3 ConvNeXt-Small came from the learning rate rather than from the weights; the self-supervised weights are about four times as sensitive to it.
-With the reduced rate, DINOv3 ConvNeXt-Small is the best convolutional single model on fold 0 ($+0.0224$ over ConvNeXt-Small 60) and has fewer presence errors (0.15 / 0.96), but remains $0.0096$ below the ViT-L model.
-The fold-0 comparison has two limitations: it uses one seed, and the full-rate DINOv3 run was trained with bf16 on the lab GPU whereas the reduced-rate run and the control were trained with fp16 on a Kaggle T4.
-DINOv3 ConvNeXt-Large was not repeated with the reduced rate, and the full-rate DINOv3 ConvNeXt models were not extended to all folds.
-
-The reduced-rate DINOv3 ConvNeXt-Small was then trained on the other four folds (\cref{tab:v9-small-folds}).
-It exceeds ConvNeXt-Small 60 on every fold by 0.014--0.022 (mean $+0.0178$, 0.7269 vs.\ 0.7091); the fold-0 difference is the largest of the five, so fold 0 alone overstates the gain.
-It stays below the ViT-L model on every fold by a nearly constant 0.008--0.011 (mean 0.0098), with about twice as many false-positive classes per image (0.14--0.18 vs.\ 0.06--0.08) and a similar number of missed classes.
-It enters the final ensemble with weight 0.2 (\cref{tab:v9-hr-ens}).
-
-\begin{table}[t]
-  \centering
-  \caption{DINOv3 ConvNeXt-Small with the encoder learning rate at $0.1\times$ on all folds (U-Net, 60 epochs, raw score). Small 60: supervised ConvNeXt-Small, 60 epochs, full encoder learning rate. FP / FN: false-positive / missed classes per image of the DINOv3 model. ViT-L: DPT with the DINOv3 ViT-L encoder. Fold 0 was trained on a Kaggle T4, folds 1--4 on the lab GPU (both fp16).}
-  \label{tab:v9-small-folds}
-  \footnotesize
-  \setlength{\tabcolsep}{3.5pt}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Fold & Small 60 & DINOv3-S & $\Delta$ & FP / FN & ViT-L \\
-    \midrule
-    0    & 0.6903 & 0.7127 & $+0.0224$ & 0.15 / 0.96 & 0.7223 \\
-    1    & 0.7114 & 0.7278 & $+0.0164$ & 0.16 / 0.85 & 0.7373 \\
-    2    & 0.6805 & 0.7006 & $+0.0201$ & 0.15 / 0.97 & 0.7119 \\
-    3    & 0.7470 & 0.7610 & $+0.0140$ & 0.18 / 0.77 & 0.7692 \\
-    4    & 0.7166 & 0.7324 & $+0.0158$ & 0.14 / 0.73 & 0.7428 \\
-    \midrule
-    Mean & 0.7091 & 0.7269 & $+0.0178$ & 0.16 / 0.86 & \best{0.7367} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[t]
-  \centering
-  \caption{DINOv3 encoders on fold 0 (60 epochs, raw score, no TTA, no filtering). DPT ViT-L: DPT decoder on the DINOv3 ViT-L/16 encoder; all others: U-Net decoder. IN: supervised ImageNet weights; DINOv3: self-supervised weights. LR: encoder learning rate relative to the decoder. $\Delta$: difference to the first row. mIoU: dataset-level. FP / FN: false-positive / missed classes per image. Time: training on one RTX A5000 (bf16).}
-  \label{tab:v9-fold0}
-  \footnotesize
-  \setlength{\tabcolsep}{2.4pt}
-  \begin{tabular}{@{}lcccccc@{}}
-    \toprule
-    Model & LR & Raw & $\Delta$ & mIoU & FP / FN & Time \\
-    \midrule
-    ConvNeXt-S (IN)  & 1   & 0.6903 & -- & 0.708 & 0.23 / 1.08 & --$^\ast$ \\
-    ConvNeXt-S (IN)  & 0.1 & 0.6996 & $+0.0093$ & 0.721 & 0.21 / 1.03 & --$^\ast$ \\
-    DPT ViT-L (DINOv3) & 0.1 & \best{0.7223} & $+0.0320$ & \best{0.779} & \best{0.08} / \best{0.92} & 6.5 h \\
-    ConvNeXt-L (DINOv3) & 1   & 0.6811 & $-0.0092$ & 0.707 & 0.27 / 1.10 & 3.3 h \\
-    ConvNeXt-S (DINOv3) & 1   & 0.6748 & $-0.0155$ & 0.700 & 0.23 / 1.14 & 1.8 h \\
-    ConvNeXt-S (DINOv3) & 0.1 & 0.7127 & $+0.0224$ & 0.747 & 0.15 / 0.96 & --$^\ast$ \\
-    \bottomrule
-  \end{tabular}
-  \par\smallskip\raggedright\scriptsize $^\ast$Trained on a Kaggle T4 (fp16), about 5~h. Parameters: 54M (ConvNeXt-S), 203M (ConvNeXt-L), 343M (DPT ViT-L).
-\end{table}
-
-\begin{figure*}[t]
-  \centering
-  \figorph[0.82\textwidth]{fig_curves_fold0.png}
-  \caption{Fold-0 validation score during training (raw) for ConvNeXt-Tiny and ConvNeXt-Small with ImageNet-supervised weights (40 and 60 epochs) and the three DINOv3 models (60 epochs). All runs use the same data, loss, augmentation, and cosine schedule shape; labels give the best epoch.}
-  \label{fig:curves-fold0}
-\end{figure*}
-
-\paragraph{Five folds}
-The ViT-L model was trained on all five folds (6.5~h per fold, about 32~h in total on one GPU).
-\Cref{tab:v9-folds} shows that it exceeds ConvNeXt-Small 60 on every fold by 0.022--0.032 (mean $+0.0276$),
-and that even its raw score (without TTA and filtering) is above the tuned 20-model CNN ensemble on every fold by 0.010--0.017.
-The best epoch is 58--60 on all folds.
-
-\begin{table}[t]
-  \centering
-  \caption{DPT with the DINOv3 ViT-L encoder on all folds. Small 60: U-Net ConvNeXt-Small, 60 epochs. Raw: no TTA, no filtering. Leakage-free: hflip TTA and thresholds fitted on the other four folds. CNN ens.: tuned 20-model CNN ensemble (leakage-free).}
-  \label{tab:v9-folds}
+  \caption{Single models on all five folds (raw score: no TTA, no presence filter). R34 / B4: U-Net with ResNet-34 / EfficientNet-B4; SF: SegFormer-B2; CT / CS: U-Net with ImageNet-supervised ConvNeXt-Tiny / -Small; D-CS: U-Net with the self-supervised DINOv3 ConvNeXt-Small, encoder learning rate $0.1\times$; ViT-L: DPT with the DINOv3 ViT-L/16 encoder; FT: ViT-L fine-tuned for 10 epochs on $1.5\times$ inputs. The number after the name is the number of epochs (R34: CE loss only). Params: millions. Means of B4 and SF computed from the fold scores.}
+  \label{tab:single-folds}
   \footnotesize
   \setlength{\tabcolsep}{2.5pt}
-  \resizebox{\linewidth}{!}{%
-  \begin{tabular}{@{}lcccccc@{}}
+  \begin{tabular}{@{}lrcccccc@{}}
     \toprule
-    Fold & Small 60 & ViT-L raw & $\Delta$ & FP / FN & ViT-L leak.-free & CNN ens. \\
+    Model & Params & 0 & 1 & 2 & 3 & 4 & Mean \\
     \midrule
-    0    & 0.6903 & 0.7223 & $+0.0320$ & 0.08 / 0.92 & 0.7251 & 0.7057 \\
-    1    & 0.7114 & 0.7373 & $+0.0259$ & 0.06 / 0.82 & 0.7402 & 0.7243 \\
-    2    & 0.6805 & 0.7119 & $+0.0314$ & 0.06 / 0.97 & 0.7142 & 0.6952 \\
-    3    & 0.7470 & 0.7692 & $+0.0222$ & 0.08 / 0.78 & 0.7717 & 0.7597 \\
-    4    & 0.7166 & 0.7428 & $+0.0262$ & 0.07 / 0.73 & 0.7454 & 0.7284 \\
-    \midrule
-    Mean & 0.7091 & \best{0.7367} & $+0.0276$ & 0.07 / 0.84 & \best{0.7393} & 0.7227 \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-\paragraph{TTA and presence thresholds}
-Horizontal-flip TTA and filtering add little to the ViT-L model: on fold 0, TTA raises the score from 0.7223 to 0.7238 and the single-model thresholds to 0.7241, both within the noise.
-Thresholds refitted on its own out-of-fold predictions improve every held-out fold by 0.0010--0.0018 over the single-model thresholds (five-fold mean 0.7379$\rightarrow$0.7393).
-The gain is smaller than for the convolutional ensembles because the ViT-L model predicts only 0.06--0.08 absent classes per image, leaving little for the filter to remove.
-\Cref{fig:ensemble-folds} summarizes the leakage-free estimates of all tuned ensembles: each step raises every fold.
-
-\paragraph{Input resolution}
-With a patch size of 16, an $800\times600$ image gives the ViT-L encoder only $50\times38$ tokens, and most of the remaining loss of the five-fold ViT-L model comes from the IoU of classes that are found rather than from presence errors.
-We therefore tested larger inputs on fold 0 (\cref{tab:v9-scale}).
-Without any retraining, upscaling the input at inference (bilinear, probabilities resized back) raises the score with the scale: $+0.0081$ at $1.25\times$ and $+0.0109$ at $1.5\times$, and $+0.0132$ for the average of the three scales.
-This is the opposite of the convolutional ensemble, for which the same upscaled inputs lowered the score by 0.010--0.025 (\cref{tab:v7-arms}).
-Fine-tuning the fold-0 model for 10 epochs on inputs upscaled by $1.5\times$ (\cref{sec:dinov3-arch}) gives 0.7471 without TTA, $+0.0248$ over the model it starts from and $+0.0101$ over the three-scale average of the unchanged model.
-The first epoch already reaches 0.7415 and the last two epochs are equal (0.7471), so a longer fine-tuning is unlikely to add much.
-Missed classes decrease from 0.92 to 0.83 per image and false positives from 0.08 to 0.07; the dataset-level mIoU rises from 0.779 to 0.797.
-Horizontal-flip TTA adds $+0.0020$ and the presence filter $+0.0006$, as little as for the original model.
-The same fine-tuning was then applied to the other four folds, each starting from the 60-epoch model of its fold (\cref{tab:v9-hr-folds}).
-It raises the raw score on every fold by 0.021--0.025 (five-fold mean 0.7367$\rightarrow$0.7600), more than four times the seed noise, so the fold-0 gain was not an overestimate.
-Missed classes decrease on every fold (mean 0.84$\rightarrow$0.77 per image) while false positives stay at 0.06--0.07.
-On every fold the first epoch already gives 0.017--0.020 of the gain, and the best epoch is 7--10.
-All results use one seed.
-
-\begin{table}[t]
-  \centering
-  \caption{The DPT ViT-L model fine-tuned on $1.5\times$ inputs on all folds (raw score, no TTA, no filtering). ViT-L: the 60-epoch model at the original resolution, from which the fine-tuning starts. FP / FN: false-positive / missed classes per image of the fine-tuned model.}
-  \label{tab:v9-hr-folds}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Fold & ViT-L & Fine-tuned & $\Delta$ & FP / FN \\
-    \midrule
-    0    & 0.7223 & 0.7471 & $+0.0248$ & 0.07 / 0.83 \\
-    1    & 0.7373 & 0.7600 & $+0.0227$ & 0.06 / 0.73 \\
-    2    & 0.7119 & 0.7366 & $+0.0247$ & 0.06 / 0.93 \\
-    3    & 0.7692 & 0.7903 & $+0.0211$ & 0.07 / 0.70 \\
-    4    & 0.7428 & 0.7657 & $+0.0229$ & 0.06 / 0.65 \\
-    \midrule
-    Mean & 0.7367 & \best{0.7600} & $+0.0233$ & 0.06 / 0.77 \\
+    R34, 40     & 24.4 & 0.5542 & 0.5720 & 0.5446 & 0.6256 & 0.5773 & 0.5747 \\
+    B4, 40      & 20.2 & 0.6491 & 0.6722 & 0.6394 & 0.7112 & 0.6747 & 0.6693 \\
+    SF, 40      & 24.7 & 0.6524 & 0.6728 & 0.6411 & 0.7115 & 0.6774 & 0.6710 \\
+    CT, 40      & 31.9 & 0.6677 & 0.6909 & 0.6569 & 0.7275 & 0.6921 & 0.6870 \\
+    CT, 60      & 31.9 & 0.6827 & 0.7012 & 0.6732 & 0.7370 & 0.7040 & 0.6996 \\
+    CS, 60      & 53.6 & 0.6903 & 0.7114 & 0.6805 & 0.7470 & 0.7166 & 0.7091 \\
+    D-CS, 60    & 54   & 0.7127 & 0.7278 & 0.7006 & 0.7610 & 0.7324 & 0.7269 \\
+    ViT-L, 60   & 343  & 0.7223 & 0.7373 & 0.7119 & 0.7692 & 0.7428 & 0.7367 \\
+    FT, 60 + 10 & 343  & \best{0.7471} & \best{0.7600} & \best{0.7366} & \best{0.7903} & \best{0.7657} & \best{0.7600} \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\paragraph{Convolutional and Transformer models}
+The ranking of the folds is the same for every model (fold 3 easiest, fold 2 hardest, a spread of 0.05--0.08), and every change of encoder or schedule shifts all five folds in the same direction, so the fold-0 ablations generalize.
+Among the ImageNet-supervised models, SegFormer-B2 and EfficientNet-B4 are within 0.004 of each other on every fold, while ConvNeXt-Tiny is higher on every fold.
+Training for 60 instead of 40 epochs adds 0.0095--0.0163 per fold to ConvNeXt-Tiny, and ConvNeXt-Small at 60 epochs adds a further 0.0073--0.0126; the 40-epoch schedules were not converged (their cosine learning rate reaches zero while the 60-epoch runs keep improving until about epoch 50).
+SegFormer, despite its stride-4 output, is not worse on small classes such as \cls{fence} and \cls{car}; its deficit is on \cls{sky/bg} and \cls{tree-A}, whose boundaries run through foliage.
+
+\paragraph{DINOv3 encoders}
+The DPT model with the self-supervised DINOv3 ViT-L encoder exceeds the best supervised CNN (ConvNeXt-Small 60) on every fold by 0.022--0.032 (mean $+0.0276$),
+and even its raw score is above the tuned 20-model CNN ensemble on every fold by 0.010--0.017.
+It also has the fewest presence errors (0.06--0.08 FP and 0.73--0.97 FN classes per image).
+The concern that its patch size of 16 would lose 1--4 pixel regions did not materialize at the level of the score.
+For the DINOv3 ConvNeXt encoders, the encoder learning rate was decisive:
+trained with the full rate of the supervised recipe, the DINOv3 ConvNeXt-Small scored 0.0155 below its supervised counterpart on fold 0 (0.6748 vs.\ 0.6903), and even the 203M-parameter DINOv3 ConvNeXt-Large stayed below it (0.6811).
+With the encoder rate reduced to $0.1\times$, as for the ViT-L, the DINOv3 ConvNeXt-Small improves by $+0.0379$ to 0.7127, whereas the supervised control improves by only $+0.0093$ (0.6996);
+the self-supervised weights are about four times as sensitive to the rate, and the earlier deficit came from the rate, not from the weights.
+On all five folds, the reduced-rate model exceeds ConvNeXt-Small 60 by 0.014--0.022 (mean $+0.0178$) but stays below the ViT-L model by a nearly constant 0.008--0.011, with about twice as many FP classes.
+These fold-0 comparisons use one seed, and the full-rate run used bf16 on the lab GPU whereas the reduced-rate runs used fp16.
+
+\subsection{Input Resolution}
+\label{sec:resolution}
+With a patch size of 16, an $800\times600$ image yields only $50\times38$ tokens, and most of the remaining loss of the ViT-L model comes from the IoU of classes that are found rather than from presence errors.
+We therefore tested larger inputs on fold 0 (\cref{tab:v9-scale}).
 
 \begin{table}[t]
   \centering
@@ -988,224 +183,123 @@ All results use one seed.
   \par\smallskip\raggedright\scriptsize $^\ast$Thresholds of the 20-model CNN ensemble, fitted on out-of-fold predictions that include fold 0 (not leakage-free); the original model scores 0.7252 with them. $^\dagger$Relative to the first row, which uses TTA; relative to the original model without TTA (0.7223) the gain is $+0.0248$.
 \end{table}
 
-\paragraph{Combination with the convolutional families}
-To test whether the ViT-L model and the convolutional families complement each other, the weights of five families (the four of the CNN ensemble and the ViT-L model, 25 models) were selected on out-of-fold predictions on a grid with step 0.2, with the leave-one-fold-out protocol of \cref{sec:v6-results}.
-All five runs selected the same weights: 0.6 for the ViT-L model, 0.2 each for ConvNeXt-Tiny 60 and ConvNeXt-Small 60, and 0 for EfficientNet-B4 and SegFormer-B2.
-\Cref{tab:v9-add} shows that the selected ensemble is above the ViT-L model alone on every held-out fold by 0.0079--0.0088 (mean 0.7393$\rightarrow$0.7476),
-although each convolutional member is 0.03--0.05 below it as a single model.
-With equal weights the five families score 0.7278, below the ViT-L model alone, because the weaker members then hold 0.8 of the weight; fitted weights are required for this combination.
+Without retraining, upscaling the input at inference raises the score with the scale ($+0.0109$ at $1.5\times$, $+0.0132$ for three scales).
+This is the opposite of the convolutional ensemble, for which the same upscaled inputs lowered the score by 0.010--0.025, presumably because the CNNs, trained at one scale, see objects outside their training distribution.
+Fine-tuning the model for 10 epochs on $1.5\times$ inputs gives 0.7471 without TTA, $+0.0248$ over the model it starts from and $+0.0101$ over the three-scale average; the first epoch already reaches 0.7415.
+Missed classes decrease from 0.92 to 0.83 per image and the dataset-level mIoU rises from 0.779 to 0.797, so the gain comes mainly from better delineation of small regions.
+Applied to all five folds (last row of \cref{tab:single-folds}), the fine-tuning raises every fold by 0.021--0.025, more than four times the seed noise.
+Only one scale was fine-tuned and all results use one seed.
+
+\subsection{Ensembles}
+\label{sec:ensemble}
+\Cref{tab:ensemble} summarizes the main ensembles.
+The weights are selected on a grid on the simplex (step 0.1, or 0.2 for five candidate families) together with the presence thresholds, with the leave-one-fold-out protocol of \cref{sec:protocol}.
 
 \begin{table}[t]
-  \centering
-  \caption{The ViT-L model combined with the convolutional families (leakage-free, hflip TTA). Equal: five families with equal weights and single-model thresholds. Fitted: weights (ViT-L 0.6, ConvNeXt-Tiny 0.2, ConvNeXt-Small 0.2) and thresholds selected on the other four folds. ViT-L: the five-fold ViT-L model alone with fitted thresholds.}
-  \label{tab:v9-add}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Fold & Equal & ViT-L & Fitted & $\Delta$ vs.\ ViT-L \\
-    \midrule
-    0    & 0.7121 & 0.7251 & 0.7338 & $+0.0088$ \\
-    1    & 0.7290 & 0.7402 & 0.7485 & $+0.0083$ \\
-    2    & 0.7011 & 0.7142 & 0.7222 & $+0.0080$ \\
-    3    & 0.7632 & 0.7717 & 0.7797 & $+0.0079$ \\
-    4    & 0.7336 & 0.7454 & 0.7538 & $+0.0084$ \\
-    \midrule
-    Mean & 0.7278 & 0.7393 & \best{0.7476} & $+0.0083$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\paragraph{Ensembles with the fine-tuned model}
-The tuning was repeated with the fine-tuned ViT-L model.
-Alone, with thresholds fitted on its own out-of-fold predictions, the five-fold model reaches a leakage-free score of 0.7626, $+0.0233$ over the ViT-L model at the original resolution under the same protocol (0.7393) and above the 15-model ViT-L + ConvNeXt ensemble (0.7476) on every fold; the threshold refit contributes 0.0018--0.0029 per fold.
-The weights were then selected among five families: the fine-tuned ViT-L model, the ViT-L model at the original resolution, the reduced-rate DINOv3 ConvNeXt-Small, ConvNeXt-Tiny 60, and ConvNeXt-Small 60 (25 models, grid step 0.2).
-All five runs selected 0.8 for the fine-tuned ViT-L model and 0.2 for the DINOv3 ConvNeXt-Small, and 0 for the other three.
-The ViT-L model at the original resolution adds nothing to its fine-tuned version, and the DINOv3 ConvNeXt-Small, which is 0.018 above ConvNeXt-Small 60 as a single model, replaces both supervised ConvNeXt families.
-\Cref{tab:v9-hr-ens} shows that the selected ensemble is above the fine-tuned model alone on every held-out fold by 0.0022--0.0027 (mean 0.7626$\rightarrow$0.7651).
-This gain is below the seed noise of a single model but has the same sign on all five folds; it is smaller than the gain of the convolutional families over the original ViT-L model ($+0.0083$), so the convolutional member contributes less as the main model improves.
-With equal weights the five families score 0.7487, below the fine-tuned model alone, as before.
-
-\begin{table}[t]
-  \centering
-  \caption{Ensembles with the fine-tuned ViT-L model (leakage-free, hflip TTA). Equal: five families with equal weights and single-model thresholds. FT ViT-L: the five-fold fine-tuned model alone with fitted thresholds. Fitted: weights (fine-tuned ViT-L 0.8, DINOv3 ConvNeXt-Small 0.2) and thresholds selected on the other four folds.}
-  \label{tab:v9-hr-ens}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Fold & Equal & FT ViT-L & Fitted & $\Delta$ vs.\ FT ViT-L \\
-    \midrule
-    0    & 0.7339 & 0.7500 & 0.7522 & $+0.0022$ \\
-    1    & 0.7493 & 0.7636 & 0.7660 & $+0.0024$ \\
-    2    & 0.7231 & 0.7393 & 0.7416 & $+0.0024$ \\
-    3    & 0.7819 & 0.7924 & 0.7951 & $+0.0027$ \\
-    4    & 0.7552 & 0.7680 & 0.7707 & $+0.0027$ \\
-    \midrule
-    Mean & 0.7487 & 0.7626 & \best{0.7651} & $+0.0025$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure*}[t]
-  \centering
-  \figorph[0.92\textwidth]{fig_ensemble_folds.png}
-  \caption{Leakage-free five-fold estimates of the submitted ensembles (TTA, exact filtering; weights and thresholds selected on the other four folds, except the first, which uses equal weights and single-model thresholds). Lines connect the folds; the black bar and number give the mean.}
-  \label{fig:ensemble-folds}
-\end{figure*}
-
-\paragraph{Public leaderboard}
-The fold-0 ViT-L model alone scores 0.69988, already above the 20-model CNN ensemble (0.68404); its local score (0.7252) is not leakage-free because the thresholds used were fitted on out-of-fold predictions that include fold 0.
-The five-fold ViT-L ensemble scores 0.70490 with the single-model thresholds and 0.70720 with its own out-of-fold thresholds.
-The threshold refit adds $+0.0023$ publicly and $+0.0014$ locally, with the same sign.
-With the same single-model thresholds, five-fold averaging adds $+0.0050$ (0.69988 to 0.70490), less than for the single-architecture ensembles of round 4 (about $+0.015$), possibly because the single ViT-L model already varies less.
-Relative to the 20-model CNN ensemble, the public gain ($+0.0232$) is larger than the local one ($+0.0166$); one possible contribution is the unseen weather in the test set, on which a self-supervised foundation-model encoder may generalize better, but this was not tested separately.
-The fold-0 DINOv3 ConvNeXt-Large model (0.65528) is below the convolutional ensembles, in line with its local score.
-The combination of the ViT-L model with ConvNeXt-Tiny and ConvNeXt-Small scores 0.71245; the gain over the five-fold ViT-L ensemble ($+0.0053$) has the same sign as the local one ($+0.0083$).
-The fold-0 model fine-tuned on $1.5\times$ inputs, submitted alone with the settings of the fold-0 ViT-L submission, scores 0.72145.
-The gain over the original fold-0 model ($+0.0216$) is close to the local one ($+0.0245$ with the same TTA and thresholds), and this single model is $0.0090$ above the 15-model ViT-L + ConvNeXt ensemble.
-The five fine-tuned models with their own out-of-fold thresholds score 0.72985: $+0.0084$ over the single fold-0 model, close to the corresponding step of the original model ($+0.0073$; both steps also replace the CNN-ensemble thresholds by the model's own out-of-fold thresholds), and $+0.0227$ over the five-fold ViT-L ensemble at the original resolution (locally $+0.0233$).
-The final ensemble, which adds the DINOv3 ConvNeXt-Small, scores 0.73153, the highest public score among our submissions; its gain over the five fine-tuned models ($+0.0017$) has the same sign as the local one ($+0.0025$), and its gain over the 15-model ViT-L + ConvNeXt ensemble is $+0.0191$ (locally $+0.0175$).
-All eight submissions were produced on the lab GPU and use no test images.
-
-\subsection{Leaderboard Submissions}
-\Cref{tab:submissions} and \cref{fig:submissions} list all Kaggle submissions, and \cref{tab:effective} summarizes the changes that improved both the local and the public score.
-Where a local estimate exists and the local change exceeds the seed noise, the public change had the same sign and a similar size.
-The exceptions are small local differences: the single 40-epoch EfficientNet-B4 and ConvNeXt-Tiny models (0.004 locally, 0.0000 publicly) and the three curriculum variants (local differences below 0.002).
-For the 30-epoch EfficientNet-B4, replacing the baseline thresholds by its own thresholds changed the public score by $+0.0011$, too little to rank the two threshold sets.
-\Cref{fig:progress} traces the public score of the submissions that introduced each adopted change: the presence filter and the loss/encoder change account for the largest single steps, ensembling and training length for a series of smaller ones, and the DINOv3 encoder and its fine-tuning on upscaled inputs for the largest steps after round 2.
-
-\begin{figure*}[t]
-  \centering
-  \figorph[0.88\textwidth]{fig_progress.png}
-  \caption{Public score of the submissions that introduced each adopted change, from the baseline to the final ensemble. The last three points are the DINOv3 ViT-L model fine-tuned on $1.5\times$ inputs: fold 0 alone, all five folds, and the five folds with the DINOv3 ConvNeXt-Small. The dashed line marks the organizers' U-Net baseline.}
-  \label{fig:progress}
-\end{figure*}
-
-\begin{table*}[t]
   \centering
   \begin{threeparttable}
-  \caption{Kaggle submissions. Local: exact fold-0 score of the submitted configuration after filtering (with TTA where listed; five-fold OOF where marked $^{b}$). Rows are in chronological order. Gap: local $-$ public. Test img.: whether unlabeled test images were used in training.}
-  \label{tab:submissions}
+  \caption{Leakage-free five-fold estimates of the main ensembles (hflip TTA, exact filtering) and public scores of the fitted versions. Members as in \cref{tab:single-folds} (CT40 / CT60: ConvNeXt-Tiny 40 / 60 epochs, CS40 / CS60 likewise), with the selected weights; $n$: number of models in the test ensemble. Equal: equal weights and single-model thresholds. Fitted: weights and thresholds selected on the other four folds.}
+  \label{tab:ensemble}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcccc@{}}
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabularx}{\linewidth}{@{}Xcccc@{}}
     \toprule
-    Configuration & Local & Public & Gap & Test img. \\
+    Members (weights) & $n$ & Equal & Fitted & Public \\
     \midrule
-    Public U-Net baseline (organizers) & --     & 0.51583 & --    & -- \\
-    U-Net ResNet-34, CE, 40 ep (baseline) & 0.5542 & 0.51930 & 0.035 & no \\
-    Baseline + filter & 0.6108 & 0.58017 & 0.031 & no \\
-    U-Net EffNet-B4, CE + Lov\'asz, 30 ep + filter (baseline thresholds)$^\ast$ & $\approx$0.640 & 0.61481 & $\approx$0.025 & no \\
-    EffNet-B4, 30 ep + filter (own thresholds) & 0.6442 & 0.61593 & 0.028 & no \\
-    $5\times$ EffNet-B4, 30 ep (mean softmax) + filter & n/a    & 0.63026 & --    & no \\
-    EffNet-B4, 30 ep, synthetic weather + filter & 0.6382 & 0.61272 & 0.026 & no\tnote{a} \\
-    EffNet-B4, 30 + 10 ep + filter & 0.6515 & 0.62132 & 0.030 & no \\
-    EffNet-B4, 30 + 10 ep, curriculum synthetic weather + filter & 0.6508 & 0.62091 & 0.030 & no\tnote{a} \\
-    EffNet-B4, 30 + 10 ep, curriculum FDA + filter & 0.6517 & 0.61986 & 0.032 & yes \\
-    EffNet-B4, 30 + 10 ep, curriculum pseudo-labels + filter & 0.6503 & 0.62084 & 0.029 & yes \\
-    $5\times$ EffNet-B4, 30 + 10 ep + filter & n/a    & 0.63795 & --    & no \\
-    $5\times$ EffNet-B4, 30 + 10 ep + TTA + filter & n/a    & 0.64159 & --    & no \\
-    EffNet-B4, 30 + 10 ep + TTA + filter & 0.6548 & 0.62620 & 0.029 & no \\
-    EffNet-B4, 40 ep + TTA + filter & 0.6643 & 0.63324 & 0.031 & no \\
-    U-Net ConvNeXt-T, 30 ep + TTA + filter & 0.6680 & 0.63326 & 0.035 & no \\
-    EffNet-B4 (40 ep) + SegFormer-B2 + ConvNeXt-T, fold 0 + TTA + filter & 0.6810 & 0.64927 & 0.032 & no \\
-    $5\times$ EffNet-B4 (30 + 10 ep) + the three fold-0 models (8 models) + TTA + filter & n/a    & 0.64820 & --    & no \\
-    EffNet-B4 (40 ep) + SegFormer-B2 + ConvNeXt-T (both 30 + 10 ep), fold 0 + TTA + filter & 0.6850 & 0.65336 & 0.032 & no \\
-    15 models (3 architectures $\times$ 5 folds) + TTA + filter & 0.7034$^{b}$ & 0.66249 & 0.041$^{b}$ & no \\
-    Same 15 models, OOF-fitted weights and thresholds & 0.7050$^{b}$ & 0.66673 & 0.038$^{b}$ & no \\
-    15 models with 40-epoch fold-0 members, refitted weights and thresholds & 0.7063$^{b}$ & 0.66723 & 0.039$^{b}$ & no \\
-    Same models with the previous weights and thresholds & n/a    & 0.66712 & --    & no \\
-    20 models (4 architectures $\times$ 5 folds), OOF-fitted weights and thresholds & 0.7174$^{b}$ & 0.67780 & 0.040$^{b}$ & no \\
-    Same 20 models with equal weights and single-model thresholds & 0.7142$^{b}$ & 0.67223 & 0.042$^{b}$ & no \\
-    Swap: ConvNeXt-S 40 $\rightarrow$ ConvNeXt-S 60 (20 models), OOF-fitted & 0.7227$^{b}$ & 0.68404 & 0.039$^{b}$ & no \\
-    Add: ConvNeXt-S 60 as fifth family (25 models), OOF-fitted & 0.7227$^{b}$ & 0.68377 & 0.039$^{b}$ & no \\
-    DPT ViT-L (DINOv3), fold 0 only + TTA + filter & 0.7252$^{c}$ & 0.69988 & --    & no \\
-    U-Net, DINOv3 ConvNeXt-L, fold 0 only + TTA + filter & 0.6811$^{d}$ & 0.65528 & --    & no \\
-    $5\times$ DPT ViT-L + TTA + own OOF thresholds & 0.7393$^{b}$ & 0.70720 & 0.032$^{b}$ & no \\
-    $5\times$ DPT ViT-L + TTA + single-model thresholds & 0.7379$^{b}$ & 0.70490 & 0.033$^{b}$ & no \\
-    DPT ViT-L + ConvNeXt-T 60 + ConvNeXt-S 60 (15 models), OOF-fitted & 0.7476$^{b}$ & 0.71245 & 0.035$^{b}$ & no \\
-    DPT ViT-L fine-tuned at $1.5\times$, fold 0 only + TTA + filter & 0.7497$^{c}$ & 0.72145 & --    & no \\
-    DPT ViT-L fine-tuned at $1.5\times$ + DINOv3 ConvNeXt-S (10 models), OOF-fitted & \best{0.7651}$^{b}$ & \best{0.73153} & 0.034$^{b}$ & no \\
-    $5\times$ DPT ViT-L fine-tuned at $1.5\times$ + TTA + own OOF thresholds & 0.7626$^{b}$ & 0.72985 & 0.033$^{b}$ & no \\
+    B4 / SF / CT40 (0.3 / 0.3 / 0.4)             & 15 & 0.7034 & 0.7050 & 0.66673 \\
+    B4 / SF / CT60 / CS40 (0.2 / 0.1 / 0.4 / 0.3) & 20 & 0.7142 & 0.7174 & 0.67780 \\
+    B4 / SF / CT60 / CS60 (0.2 / 0.1 / 0.3 / 0.4) & 20 & --     & 0.7227 & 0.68404 \\
+    \midrule
+    ViT-L                                        & 5  & 0.7379 & 0.7393 & 0.70720 \\
+    ViT-L / CT60 / CS60 (0.6 / 0.2 / 0.2)        & 15 & 0.7278\tnote{a} & 0.7476 & 0.71245 \\
+    FT                                           & 5  & --     & 0.7626 & 0.72985 \\
+    FT / D-CS (0.8 / 0.2), final                 & 10 & 0.7487\tnote{a} & \best{0.7651} & \best{0.73153} \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
   \begin{tablenotes}\footnotesize
-    \item[$\ast$] Interim submission with an approximate local score. n/a: no leakage-free local estimate for ensembles of fold models. The single models and fold-0 ensembles with TTA up to the fold-0 three-architecture ensembles use thresholds fitted on the TTA predictions of the EfficientNet-B4 30 + 10 model.
-    \item[a] Synthetic weather calibrated to block-level color statistics of the test images (\cref{app:disclosure}).
-    \item[b] Leakage-free five-fold OOF score of the per-fold ensembles (three to five models for the convolutional ensembles, one model for the five-fold DPT ViT-L ensembles, three models for the 15-model ensemble, two models for the final ensemble), not fold 0, so the gap is not directly comparable with the fold-0 gaps.
-    \item[c] Fold 0 with thresholds fitted on OOF predictions that include fold 0; not leakage-free.
-    \item[d] Raw fold-0 score (no TTA, no filtering).
+    \item[a] Equal weights over all five candidate families (25 models), including those that received weight 0.
   \end{tablenotes}
   \end{threeparttable}
-\end{table*}
+\end{table}
 
-\begin{figure*}[t]
-  \centering
-  \figorph[0.85\textwidth]{fig_submissions.png}
-  \caption{Local score (gray: fold 0; yellow: leakage-free five-fold estimate; light gray: fold 0 with thresholds that include fold 0 (the two fold-0 ViT-L submissions); n/a: no leakage-free estimate) and Kaggle public score (blue) of each submission, numbered in the row order of \cref{tab:submissions} (the organizers' baseline excluded).}
-  \label{fig:submissions}
-\end{figure*}
+\paragraph{Mixing families helps}
+On fold 0, averaging two EfficientNet-B4 models trained for 30 and 40 epochs did not improve on the better one ($-0.0008$), whereas every pair of different architectures improved on its better member by 0.005--0.012,
+and SegFormer-B2, the weakest single model, still added $+0.0092$ to EfficientNet-B4.
+The same holds at every later stage of \cref{tab:ensemble}: the 15-model ViT-L + ConvNeXt ensemble is above the ViT-L model alone on every held-out fold by 0.0079--0.0088, although the convolutional members are 0.022--0.040 below the ViT-L model on every fold,
+and the final ensemble is above the five fine-tuned ViT-L models on every fold by 0.0022--0.0027 (mean $+0.0025$).
+This last gain is below the seed noise of a single model but has the same sign on all five folds and publicly ($+0.0017$).
+All five leave-one-fold-out runs selected the same weights for each fitted ensemble in the table except the first, where one fold chose 0.4 / 0.2 / 0.4.
+
+\paragraph{Equal weights over many families hurt}
+Fitted weights become essential once the members differ in strength: with equal weights, the five candidate families score 0.7278 and 0.7487, below the ViT-L and fine-tuned ViT-L models alone, because the weaker members then hold 0.8 of the weight.
+The weight selection drops redundant members: the weight of SegFormer shrank from 0.3 to 0.1 as stronger ConvNeXt members were added, the ViT-L model at the original resolution adds nothing to its fine-tuned version, and the DINOv3 ConvNeXt-Small replaces both supervised ConvNeXt families.
+The gain from the convolutional partner decreases as the main model improves ($+0.0083$ for the original ViT-L, $+0.0025$ for the fine-tuned one).
+Fitting the thresholds on the ensemble's own OOF predictions contributes most of the tuning gain for the CNN ensembles (about 70\% for the first one); for the ViT-L model it adds only 0.0010--0.0018 per fold, since this model leaves few false-positive classes for the filter to remove.
+Publicly, the tuned versions were also above the untuned ones (0.66673 vs.\ 0.66249, 0.67780 vs.\ 0.67223, 0.70720 vs.\ 0.70490).
+
+\subsection{Robustness to Unseen Weather}
+\label{sec:robustness}
+The local validation contains only the four seen weather conditions, whereas about 20\% of the test images show Fog and Dust (\cref{sec:shift}).
+We used two proxies: the synthetic Adverse-Val (\cref{sec:training}) and paired Kaggle submissions that differ only in the model.
+Assuming that the seen-weather 80\% of the public split changes like the local score, the change on Fog and Dust follows from the public and local changes as
+\begin{equation}
+  \Delta_{\text{Fog/Dust}} \approx \frac{\Delta_{\text{public}} - 0.8\,\Delta_{\text{local}}}{0.2}.
+  \label{eq:public-decomp}
+\end{equation}
+For the EfficientNet-B4 model trained from scratch with calibrated synthetic weather (\cref{sec:weather-synth}), Adverse-Val improved by $+0.056$,
+but the public score fell by 0.0032 with a local cost of 0.0060, which by \cref{eq:public-decomp} corresponds to only about $+0.008$ on Fog and Dust.
+With about 160 unseen-weather images and a fivefold amplification of noise this estimate is imprecise, but most of the synthetic gain clearly did not transfer.
 
 \begin{table}[t]
   \centering
-  \caption{Changes that improved the public score, with the corresponding local change (fold 0 unless marked; n/a: no local estimate).}
-  \label{tab:effective}
+  \caption{Curriculum fine-tuning with degraded data (\cref{sec:degraded}): 10 epochs from the 30-epoch EfficientNet-B4 model on fold 0, after class-presence filtering with its thresholds. Clean: fold-0 score. Adverse: Adverse-Val, mean of synthetic fog and dust at severity 3. Public: fold-0 model with the same thresholds. $\Delta$: relative to the control fine-tuned without degraded data. FDA: Fourier domain adaptation with degraded test images as style donors.}
+  \label{tab:degraded}
   \footnotesize
-  \setlength{\tabcolsep}{2.5pt}
-  \begin{tabularx}{\linewidth}{@{}Xcc@{}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabularx}{\linewidth}{@{}Xccc@{}}
     \toprule
-    Change & Local & Public \\
+    Degraded data & Clean ($\Delta$) & Adverse ($\Delta$) & Public ($\Delta$) \\
     \midrule
-    Class-presence filter                     & $+0.0566$ & $+0.0609$ \\
-    EffNet-B4 + Lov\'asz (vs.\ R34, CE)       & $+0.0334$ & $+0.0358$ \\
-    Five-fold ensemble                        & n/a       & $+0.0143$ \\
-    10 more epochs (fine-tuning)              & $+0.0073$ & $+0.0054$ \\
-    10 more epochs, five folds                & $+0.0071^{b}$ & $+0.0077$ \\
-    Horizontal-flip TTA                       & $+0.0033$ & $+0.0049$ \\
-    40 epochs from scratch (vs.\ 30 + 10)     & $+0.0095$ & $+0.0070$ \\
-    Cross-architecture ensemble               & $+0.0167$ & $+0.0160$ \\
-    Fine-tuning the ensemble members          & $+0.0040$ & $+0.0041$ \\
-    Ensemble members on all five folds        & n/a       & $+0.0091$ \\
-    OOF-fitted weights and thresholds         & $+0.0017^{c}$ & $+0.0042$ \\
-    40-epoch fold-0 members, refit            & $+0.0012^{c}$ & $+0.0005$ \\
-    Four architectures (ConvNeXt-T 60, -S 40 added)       & $+0.0111^{c}$ & $+0.0106$ \\
-    ConvNeXt-S 60 instead of 40 (swap)        & $+0.0053^{c}$ & $+0.0062$ \\
-    DINOv3 ViT-L DPT, five folds (vs.\ CNN ensemble)   & $+0.0166^{c}$ & $+0.0232$ \\
-    OOF thresholds for the ViT-L model                   & $+0.0014^{c}$ & $+0.0023$ \\
-    ConvNeXt-T, -S added to ViT-L (fitted weights) & $+0.0083^{c}$ & $+0.0053$ \\
-    ViT-L fine-tuned on $1.5\times$ inputs (fold 0)  & $+0.0245^{d}$ & $+0.0216$ \\
-    ViT-L fine-tuned on $1.5\times$ inputs, five folds & $+0.0233^{c}$ & $+0.0227$ \\
-    DINOv3 ConvNeXt-S added to the fine-tuned ViT-L & $+0.0025^{c}$ & $+0.0017$ \\
+    (no fine-tuning)          & 0.6442 & 0.5688 & 0.61593 \\
+    none (control)            & 0.6515 & 0.5745 & \best{0.62132} \\
+    synthetic fog/dust        & 0.6508 ($-0.001$) & \best{0.6235} ($+0.049$) & 0.62091 ($-0.0004$) \\
+    FDA (test donors)         & \best{0.6517} ($+0.000$) & 0.5977 ($+0.023$) & 0.61986 ($-0.0015$) \\
+    pseudo-labels (test)      & 0.6503 ($-0.001$) & 0.5786 ($+0.004$) & 0.62084 ($-0.0005$) \\
     \bottomrule
   \end{tabularx}
-  \par\smallskip\raggedright\scriptsize $^{b}$Mean raw score of the five fold models. $^{c}$Leakage-free five-fold estimate (\cref{sec:v6-results,sec:v7-results,sec:v7s2-results,sec:v8-results,sec:v9-results}). $^{d}$Fold-0 single models with the same thresholds, which are not leakage-free for fold 0; $+0.0248$ without TTA and filtering.
 \end{table}
 
-\paragraph{Local--public gap}
-For all submissions with a fold-0 estimate, the public score is 0.025--0.035 below the local score; for the convolutional five-fold ensembles, whose local estimate is the five-fold OOF, the gap is 0.038--0.042, partly because fold 0 is below the five-fold mean; for the five-fold ViT-L ensembles it is 0.032--0.033, for the 15-model ensemble 0.035, and for the two ensembles with the fine-tuned ViT-L model 0.033--0.034. For the two fold-0 ViT-L submissions it is 0.025 (original) and 0.028 (fine-tuned on upscaled inputs); their local scores are not leakage-free, so they are left out of the Gap column of \cref{tab:submissions}.
-The local validation contains only the four seen weather conditions, whereas about 20\% of the test images show Fog and Dust (\cref{sec:shift}).
-If the seen-weather part of the public split scored as on the local validation, the gap would imply a score on Fog and Dust of about
-$(0.5193 - 0.8\times0.5542)/0.2 \approx 0.38$ for the baseline, $(0.61593 - 0.8\times0.6442)/0.2 \approx 0.50$ for the 30-epoch EfficientNet-B4, and $(0.65336 - 0.8\times0.6850)/0.2 \approx 0.53$ for the fold-0 three-family ensemble
-(with the OOF estimates, $(0.67780 - 0.8\times0.7174)/0.2 \approx 0.52$ for the first four-family ensemble, $(0.70720 - 0.8\times0.7393)/0.2 \approx 0.58$ for the five-fold ViT-L ensemble, $(0.71245 - 0.8\times0.7476)/0.2 \approx 0.57$ for the 15-model ensemble, and $(0.73153 - 0.8\times0.7651)/0.2 \approx 0.60$ for the final ensemble),
-\ie 0.14--0.20 below seen weather.
-These estimates assume that the public split contains exactly 20\% unseen-weather images and that fold 0 is representative of the seen-weather test images;
-they are consistent with the qualitative failures in \cref{fig:failures} and indicate that unseen weather remains the largest gap.
+\Cref{tab:degraded} tests three ways of adding degraded data at the end of training.
+Introducing the degraded samples only after training on clean images removes the clean-image cost (all within $\pm0.001$ of the control).
+On Adverse-Val, synthetic weather gains most ($+0.049$), but it is trained with the same synthesizer that generates Adverse-Val; FDA, which never sees this synthesizer, still gains $+0.023$, and pseudo-labeling only $+0.004$.
+On the public leaderboard, however, all three are slightly below the control ($-0.0004$ to $-0.0015$), with FDA lowest.
+These differences are below the noise, but a gain of 0.03 or more on Fog and Dust would have raised the public score by about 0.006 and can be ruled out for all three methods.
+The additional training itself accounts for the public gain of the control ($+0.0054$), which by \cref{eq:public-decomp} comes from seen weather.
+Synthetic gains therefore did not transfer to the real unseen weather.
+Likely reasons are the appearance gap (the synthetic fog is brighter and preserves more content than the real dusk-like fog), a depth estimate that does not reflect the scene geometry, and labels that are unaffected by weather: a house completely hidden by dust is still labeled as a house.
+FDA and pseudo-labeling use unlabeled test images and the synthesis is calibrated to test-image color statistics (\cref{app:disclosure}); none of these methods is part of the final model.
 
-\subsection{Strengths and Weaknesses}
-\guide{Written for the final submission, the best public one (five-fold DPT with a DINOv3 ViT-L encoder fine-tuned on $1.5\times$ inputs, averaged with the reduced-rate DINOv3 ConvNeXt-Small, OOF-fitted weights and thresholds); the alternative is the five fine-tuned ViT-L models alone. Update if the final submission changes.}
+\paragraph{Remaining gap}
+Applying the same decomposition to the absolute scores, the public scores imply a score on Fog and Dust of about $(0.5193 - 0.8\times0.5542)/0.2 \approx 0.38$ for the baseline,
+$(0.67780 - 0.8\times0.7174)/0.2 \approx 0.52$ for the first four-family CNN ensemble, $(0.70720 - 0.8\times0.7393)/0.2 \approx 0.58$ for the five-fold ViT-L model, and $(0.73153 - 0.8\times0.7651)/0.2 \approx 0.60$ for the final ensemble,
+\ie 0.16--0.20 below seen weather for these submissions (0.14--0.20 across all submissions in the full report).
+These estimates assume that the public split contains exactly 20\% unseen-weather images and that the local validation is representative of the seen-weather test images.
+The estimated Fog/Dust score rose together with the seen-weather score, but the gap stayed in this range. The public gain of the five-fold ViT-L model over the 20-model CNN ensemble ($+0.0232$) was larger than the local one ($+0.0166$), which may reflect better generalization of the foundation-model encoder to unseen weather; this was not tested separately.
+
+\subsection{Strengths and Weaknesses of the Final Model}
+\label{sec:strengths}
 \paragraph{Strengths}
-\begin{itemize}
-  \item \textbf{Strong main architecture.} One model family (DPT with a self-supervised DINOv3 ViT-L encoder) exceeds the tuned 20-model convolutional ensemble on every fold, even without TTA and filtering (\cref{tab:v9-folds}), and fine-tuning it on upscaled inputs adds 0.021--0.025 on every fold (\cref{tab:v9-hr-folds}); it holds 0.8 of the ensemble weight.
-  \item \textbf{Complementary member.} The DINOv3 ConvNeXt-Small adds 0.002--0.003 on every held-out fold although it is 0.033 below the fine-tuned ViT-L model as a single model (\cref{tab:v9-hr-ens}); the gain is small and below the seed noise of a single model.
-  \item \textbf{Few presence errors.} The fine-tuned ViT-L model predicts 0.06 absent classes per image on average (baseline: 1.28), so the result depends little on the presence filter; the metric-aligned loss and the filter remain in place.
-  \item \textbf{Leakage-free estimate.} The ensemble weights and presence thresholds are fitted on out-of-fold predictions and evaluated on held-out folds (0.7651), and all five leave-one-fold-out runs selected the same weights; from the 40-epoch EfficientNet-B4 submission on, every submitted change with a local estimate above the noise was followed by a public change of the same sign.
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Strong main architecture.} One family, DPT with the self-supervised DINOv3 ViT-L encoder, exceeds the tuned 20-model convolutional ensemble on every fold even without TTA and filtering, and fine-tuning it on upscaled inputs adds 0.021--0.025 on every fold (\cref{tab:single-folds}); it holds 0.8 of the ensemble weight.
+  \item \textbf{Complementary member.} The DINOv3 ConvNeXt-Small adds 0.002--0.003 on every held-out fold although it is 0.033 below the fine-tuned ViT-L model as a single model (\cref{tab:ensemble}).
+  \item \textbf{Few presence errors.} The fine-tuned ViT-L model predicts 0.06 absent classes per image on average (baseline: 1.28), so the result depends little on the presence filter.
+  \item \textbf{Reliable model selection.} Weights and thresholds are fitted on out-of-fold predictions and evaluated on held-out folds (0.7651); all five leave-one-fold-out runs selected the same weights, and every submitted change with a local estimate above the noise moved the public score in the same direction.
   \item \textbf{No test images.} The final submission uses no test images, neither for training nor for tuning.
 \end{itemize}
 \paragraph{Weaknesses}
-\begin{itemize}
-  \item \textbf{Unseen weather.} Fog and Dust remain below seen weather (an estimated 0.60 for the final ensemble). No method that targeted the unseen weather directly improved the public score measurably (\cref{sec:robustness,sec:degraded-results}); the larger public than local gain of the five-fold ViT-L ensemble over the 20-model CNN ensemble may come from this subset, but this is not verified.
-  \item \textbf{Missed classes.} False positives are traded for false negatives; the fine-tuned ViT-L model still misses 0.65--0.93 present classes per image before filtering.
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Unseen weather.} Fog and Dust remain an estimated 0.14--0.20 below seen weather (about 0.60 for the final ensemble), and no method that targeted them directly improved the public score measurably (\cref{sec:robustness}).
+  \item \textbf{Missed classes.} False positives are traded for false negatives: the fine-tuned ViT-L model still misses 0.65--0.93 present classes per image before filtering (\cref{sec:error}).
   \item \textbf{Cost and license.} Each ViT-L fold model has 343M parameters and needs about 9~h on a 24~GB GPU (6.5~h plus 2.6~h of fine-tuning); the 10-model ensemble requires 20 forward passes per image, half of them at $1.5\times$ resolution. The DINOv3 weights are distributed under the DINOv3 License, which is not an OSI-approved license (\cref{app:disclosure}).
-  \item \textbf{Single seed and dependence on fitted weights.} The seed noise of the ViT-L model was not measured. With equal weights over the five candidate families the combination is below the fine-tuned ViT-L model alone, so the result depends on the weight selection, and the weights were selected on a coarse grid (step 0.2). Only one input scale ($1.5\times$) was fine-tuned.
+  \item \textbf{Single seed and fitted weights.} The seed noise of the ViT-L model was not measured. With equal weights over the five candidate families the ensemble is below the fine-tuned ViT-L model alone, so the result depends on the weight selection on a coarse grid (step 0.2). Only one input scale ($1.5\times$) was fine-tuned.
 \end{itemize}
