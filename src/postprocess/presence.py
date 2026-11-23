@@ -28,6 +28,7 @@ STAT_KEYS = ["pred_area", "mean_prob", "presence_prob", "gt_present", "iou_raw"]
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
+    """Numerically stable softmax over the class axis (axis 0)."""
     z = logits - logits.max(0, keepdims=True)
     e = np.exp(z)
     return e / e.sum(0, keepdims=True)
@@ -43,6 +44,7 @@ def image_stats(logits: np.ndarray, gt: np.ndarray | None = None,
     c = logits.shape[0]
     pred = logits.argmax(0)
     probs = softmax(logits)
+    # predicted area of every class, and the mean probability over the pixels assigned to it
     area = np.bincount(pred.ravel(), minlength=c).astype(np.int64)
     mean_prob = np.zeros(c, np.float32)
     for k in np.nonzero(area)[0]:
@@ -53,6 +55,7 @@ def image_stats(logits: np.ndarray, gt: np.ndarray | None = None,
         "presence_prob": sigmoid(presence_logits).astype(np.float32) if presence_logits is not None
         else np.full(c, np.nan, np.float32),
     }
+    # with ground truth (out-of-fold predictions): whether the class is really present, and its raw IoU
     if gt is not None:
         stats["gt_present"] = np.bincount(gt[gt < c].ravel(), minlength=c) > 0
         stats["iou_raw"] = per_image_iou(confusion_matrix(pred, gt, c))
@@ -60,6 +63,7 @@ def image_stats(logits: np.ndarray, gt: np.ndarray | None = None,
 
 
 def stack_stats(items: list[dict]) -> dict:
+    """List of per-image dicts -> dict of N x C arrays."""
     return {k: np.stack([s[k] for s in items]) for k in items[0]}
 
 
@@ -68,11 +72,11 @@ def drop_mask(stats: dict, th: dict) -> np.ndarray:
     n, c = stats["pred_area"].shape
     drop = np.zeros((n, c), bool)
     for k in range(c):
-        t = th.get(k, {"area": 0, "prob": 0.0, "presence": 0.0})
+        t = th.get(k, {"area": 0, "prob": 0.0, "presence": 0.0})      # missing class: never removed
         d = stats["pred_area"][:, k] < t["area"]
         d |= stats["mean_prob"][:, k] < t["prob"]
         pp = stats["presence_prob"][:, k]
-        d |= np.where(np.isnan(pp), False, pp < t["presence"])
+        d |= np.where(np.isnan(pp), False, pp < t["presence"])         # NaN: model without presence head
         drop[:, k] = d & (stats["pred_area"][:, k] > 0)
     return drop
 
@@ -92,6 +96,7 @@ def fit_thresholds(stats: dict, grid: dict = GRID) -> dict[int, dict]:
     n, c = stats["pred_area"].shape
     best = {}
     for k in range(c):
+        # classes are scored independently under the metric, so each class gets its own grid search
         sub = {key: stats[key][:, k:k + 1] for key in STAT_KEYS}
         top = (-1.0, None)
         for a, p, q in itertools.product(grid["area"], grid["prob"], presence_grid):
@@ -105,23 +110,27 @@ def fit_thresholds(stats: dict, grid: dict = GRID) -> dict[int, dict]:
 
 def apply_filter(logits: np.ndarray, thresholds: dict, presence_logits: np.ndarray | None = None) -> np.ndarray:
     """Return the filtered label map (H x W) for one image."""
+    # 1. decide which predicted classes to remove from this image
     stats = image_stats(logits, presence_logits=presence_logits)
     one = {k: v[None] for k, v in stats.items()}
     drop = drop_mask(one, thresholds)[0]
     if not drop.any():
         return logits.argmax(0)
+    # 2. remove them entirely: their logits become -inf, so their pixels take the next most likely class
     masked = logits.copy()
     masked[drop] = -np.inf
     return masked.argmax(0)
 
 
 def save_thresholds(th: dict, path: str, meta: dict | None = None) -> None:
+    """Write {class: {area, prob, presence}} plus metadata (source OOF files, scores) as JSON."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     payload = {"meta": meta or {}, "thresholds": {str(k): v for k, v in th.items()}}
     Path(path).write_text(json.dumps(payload, indent=1))
 
 
 def load_thresholds(path: str | None) -> dict | None:
+    """Read a thresholds JSON written by save_thresholds; None if no path is given (no filtering)."""
     if not path:
         return None
     data = json.loads(Path(path).read_text())

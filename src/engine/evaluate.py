@@ -49,17 +49,22 @@ def evaluate(model, loader: DataLoader, device, cfg, keep_samples: int = 0,
     samples, stats, pres, pres_gt = {}, [], [], []
     need_logits = thresholds is not None or collect_stats
     for batch in loader:
+        # 1. forward pass on the full image (reflect-padded to a multiple of 32, logits cropped back),
+        #    with optional test-time augmentation
         images = batch["image"].to(device)
         masks = batch["mask"].to(device)
         with autocast(device, cfg.train.amp):
             out = forward_tta(model, images, cfg.input.pad_multiple, cfg.eval.get("tta"))
         logits = out["logits"].float()
+        # 2. validation loss (cross-entropy only) and the raw argmax prediction
         loss_sum += F.cross_entropy(logits, masks, ignore_index=IGNORE_INDEX).item() * len(images)
         n += len(images)
         preds = logits.argmax(1).cpu().numpy()
         gts = masks.cpu().numpy()
         logits_np = logits.cpu().numpy() if need_logits else None
         presence_np = out["presence"].float().cpu().numpy() if out["presence"] is not None else None
+        # 3. per image: accumulate the official metric on the raw prediction, the filtered prediction
+        #    (presence filter), per-class statistics for threshold fitting, and example images for figures
         for k, idx in enumerate(batch["index"].tolist()):
             metric.update(preds[k], gts[k], idx)
             p_k = presence_np[k] if presence_np is not None else None
@@ -76,6 +81,7 @@ def evaluate(model, loader: DataLoader, device, cfg, keep_samples: int = 0,
                 bucket = samples.setdefault(weather_of(idx), [])
                 if len(bucket) < keep_samples:
                     bucket.append((idx, batch["image"][k], gts[k], preds[k]))
+    # quality of the optional presence head (mean per-class ROC AUC); unused by the final models
     auc = None
     if pres:
         p, g = np.stack(pres), np.stack(pres_gt)
@@ -87,7 +93,7 @@ def evaluate(model, loader: DataLoader, device, cfg, keep_samples: int = 0,
 def summarize(res: EvalResult, sparse_max_classes: int = 5) -> dict:
     """Flat dict of metrics for metrics.csv / val_summary.json."""
     m = res.metric
-    fp, fn = m.presence_errors()
+    fp, fn = m.presence_errors()        # spurious / missed classes per image
     row = {"val_loss": res.loss, "val_official": m.official(), "val_dataset_miou": m.dataset_miou(),
            "val_fp_per_img": fp, "val_fn_per_img": fn,
            "val_official_sparse": m.sparse_official(sparse_max_classes)}
@@ -103,4 +109,5 @@ def summarize(res: EvalResult, sparse_max_classes: int = 5) -> dict:
 
 
 def format_per_class(metric: SegMetric) -> str:
+    """One log line with the per-class IoU, e.g. '0:sky/bg=0.951  1:tree-A=0.903 ...'."""
     return "  ".join(f"{c}:{CLASS_NAMES[c]}={v:.3f}" for c, v in enumerate(metric.per_class_iou()))

@@ -9,7 +9,7 @@ from segmentation_models_pytorch.losses.lovasz import _lovasz_softmax
 
 from src.constants import NUM_CLASSES
 
-IGNORE_INDEX = 255
+IGNORE_INDEX = 255          # unlabeled pixels: crop padding and left-out pseudo-label pixels (real masks are 0-15)
 
 
 def presence_targets(masks: torch.Tensor, num_classes: int = NUM_CLASSES) -> torch.Tensor:
@@ -19,6 +19,8 @@ def presence_targets(masks: torch.Tensor, num_classes: int = NUM_CLASSES) -> tor
 
 
 class CrossEntropy(nn.Module):
+    """Pixel-wise cross-entropy averaged over all labeled pixels of the batch (dense, stable gradients)."""
+
     def forward(self, out, masks):
         return F.cross_entropy(out["logits"], masks, ignore_index=IGNORE_INDEX)
 
@@ -32,11 +34,15 @@ class LovaszAll(nn.Module):
     metric where such a prediction turns that class's IoU from 1 into 0."""
 
     def forward(self, out, masks):
+        # softmax in fp32; per_image=True computes the loss for each image and averages,
+        # as the official metric averages per image
         probs = out["logits"].float().softmax(1)
         return _lovasz_softmax(probs, masks, classes="all", per_image=True, ignore=IGNORE_INDEX)
 
 
 class PresenceBCE(nn.Module):
+    """E44: binary cross-entropy of the image-level presence head (not used by the final models)."""
+
     def forward(self, out, masks):
         if out.get("presence") is None:
             raise ValueError("presence_bce requires model.presence_head: true")
@@ -54,6 +60,7 @@ def kd_kl(student_logits: torch.Tensor, teacher_probs: torch.Tensor, masks: torc
           t: float = 1.0) -> torch.Tensor:
     """KL(teacher || student) per pixel, averaged over labeled pixels and scaled by t^2 (Hinton et al.).
     teacher_probs are already tempered (softmax(logits / t), or a weighted mean of them for an ensemble)."""
+    # KL = sum_c p_t * (log p_t - log p_s) at every pixel, then mean over labeled pixels
     log_s = F.log_softmax(student_logits.float() / t, 1)
     p_t = teacher_probs.float()
     kl = (p_t * (p_t.clamp_min(1e-8).log() - log_s)).sum(1)
@@ -65,6 +72,8 @@ REGISTRY = {"ce": CrossEntropy, "lovasz_all": LovaszAll, "presence_bce": Presenc
 
 
 class WeightedSum(nn.Module):
+    """Total loss = sum of weight * term, e.g. 1.0 * CE + 0.5 * Lovasz for all final models."""
+
     def __init__(self, terms: dict[str, tuple[float, nn.Module]]):
         super().__init__()
         self.weights = {k: w for k, (w, _) in terms.items()}
@@ -75,6 +84,7 @@ class WeightedSum(nn.Module):
 
 
 def build_loss(cfg) -> nn.Module:
+    """Build the weighted loss from cfg.loss (term name -> weight); terms with weight 0 are skipped."""
     unknown = set(cfg.loss) - set(REGISTRY)
     if unknown:
         raise ValueError(f"unknown loss term(s): {sorted(unknown)}")
