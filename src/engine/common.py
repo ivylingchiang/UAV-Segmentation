@@ -7,6 +7,7 @@ import torch
 
 
 def get_device() -> torch.device:
+    """CUDA if available, else Apple MPS, else CPU."""
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
@@ -38,6 +39,7 @@ class ModelEMA:
     def update(self, model: torch.nn.Module) -> None:
         self.updates += 1
         d = min(self.decay, (1 + self.updates) / (10 + self.updates))
+        # ema = d * ema + (1 - d) * current for float tensors; integer buffers (e.g. BN counters) are copied
         msd = model.state_dict()
         for k, v in self.module.state_dict().items():
             if v.dtype.is_floating_point:
@@ -47,6 +49,7 @@ class ModelEMA:
 
 
 def save_checkpoint(path: Path, **state) -> None:
+    """Write to a temporary file and rename it, so an interrupted save never corrupts the checkpoint."""
     tmp = path.with_suffix(".tmp")
     torch.save(state, tmp)
     tmp.replace(path)

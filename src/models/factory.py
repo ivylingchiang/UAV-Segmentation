@@ -43,10 +43,13 @@ class SegModel(nn.Module):
 
 
 def build_model(cfg) -> SegModel:
+    """Build the network named in cfg.model: decoder (unet / segformer / dpt ...) on a pretrained
+    encoder (timm or smp name), with 16 output classes and optional presence head."""
     m = cfg.model
     if m.name not in ARCHS:
         raise ValueError(f"unknown model {m.name!r}")
     presence = bool(m.get("presence_head", False))
+    # smp adds an image-level classification head when aux_params is given (E44 presence head)
     aux = {"classes": m.num_classes, "pooling": "avg", "dropout": 0.2, "activation": None} if presence else None
     net = ARCHS[m.name](encoder_name=m.encoder, encoder_weights=m.pretrained, classes=m.num_classes,
                         aux_params=aux)
@@ -75,6 +78,7 @@ def forward_padded(model: nn.Module, images: torch.Tensor, multiple: int = 32) -
     if scale != 1.0:
         images = F.interpolate(images, scale_factor=scale, mode="bilinear", align_corners=False)
     h, w = images.shape[-2:]
+    # pad only at the bottom/right so that cropping [:h, :w] restores the original pixel grid
     ph, pw = (-h) % multiple, (-w) % multiple
     if ph or pw:
         images = F.pad(images, (0, pw, 0, ph), mode="reflect")
@@ -115,9 +119,11 @@ def forward_tta(model: nn.Module, images: torch.Tensor, multiple: int = 32, tta=
     out = forward_padded(model, images, multiple)
     if not tta:
         return out
+    # average softmax probabilities (not logits) over the original and the augmented views
     scales = tta_scales(tta)
     probs, n = out["logits"].float().softmax(1), 1
     if "hflip" in tta:
+        # predict the mirrored image and mirror the prediction back before averaging
         flipped = forward_padded(model, images.flip(-1), multiple)
         probs = probs + flipped["logits"].float().softmax(1).flip(-1)
         if out["presence"] is not None:

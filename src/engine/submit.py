@@ -57,6 +57,7 @@ def write_csv(rows: list[list[str]], out_csv: str) -> None:
 
 def make_submission(mask_dir: str, out_csv: str) -> Path:
     """Encode every test mask (4000.png ... 4999.png) and validate the resulting CSV."""
+    # 1. one row per test image: file name + 16 RLE strings ("none" for an absent class)
     rows = []
     for i in TEST_IDS:
         name = f"{i}.png"
@@ -64,6 +65,7 @@ def make_submission(mask_dir: str, out_csv: str) -> Path:
         if mask is None:
             raise FileNotFoundError(Path(mask_dir) / name)
         rows.append([name] + encode_label_mask(mask))
+    # 2. write submission.csv (or a .zip containing it) and re-read it to check the format
     write_csv(rows, out_csv)
     validate_submission(out_csv)
     get_logger().info(f"Submission written and validated: {out_csv}")
@@ -71,6 +73,7 @@ def make_submission(mask_dir: str, out_csv: str) -> Path:
 
 
 def _check_rle(rle: str, n_pixels: int) -> None:
+    """Assert that one RLE string is well formed (1-based, increasing starts, runs inside the image)."""
     if rle == "none":
         return
     s = np.asarray(rle.split(), dtype=np.int64)
@@ -89,6 +92,7 @@ def validate_submission(csv_path: str, expected_names: list[str] | None = None) 
         reader = csv.reader(f)
         header = next(reader)
         rows = list(reader)
+    # header, image order, 17 columns, valid RLE, and every pixel covered by exactly one class
     assert header == HEADER, f"bad header: {header}"
     assert [r[0] for r in rows] == expected_names, "image names/order do not match"
     for r in rows:
@@ -111,6 +115,7 @@ def selfcheck(cfg, out_csv: str = "outputs/selfcheck/gt_val_fold0.csv") -> float
     _, val_ids = get_fold(cfg, 0)
     root = Path(cfg.data.root) / "train" / "masks"
     gts = {f"{i}.png": read_mask(root / f"{i}.png") for i in val_ids}
+    # encode -> write -> validate -> read -> decode -> score; any loss in the pipeline shows as < 1.0
     write_csv([[name] + encode_label_mask(m) for name, m in gts.items()], out_csv)
     validate_submission(out_csv, expected_names=list(gts))
     with _open_read(out_csv) as f:

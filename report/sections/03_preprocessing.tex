@@ -65,6 +65,34 @@ The weather synthesis below was evaluated on an earlier CNN model and not adopte
   \end{tabularx}
 \end{table}
 
+\paragraph{Effect of the baseline augmentation}
+To test whether flipping and jitter help, we retrained the 30-epoch U-Net ResNet-34 control of \cref{tab:main} without photometric jitter, and without both flip and jitter (\cref{tab:base-aug}).
+The random crop is kept in every run, since full images at batch size 8 do not fit in the memory of a T4 GPU.
+The three scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}), and the run without flip and jitter even scores highest.
+\textbf{In this setting, flipping and jitter give no measurable gain on the fold-0 validation set.}
+The validation images share the weather and lighting of the training images, so the mild lighting variation that jitter simulates is largely absent there;
+the ablation does not measure robustness to the unseen test weather.
+The final models were trained before this ablation and keep the baseline augmentation; we did not repeat the ablation on them.
+
+\begin{table}[t]
+  \centering
+  \caption{Baseline augmentation ablation on the 30-epoch U-Net ResNet-34 control (CE, fold 0, raw score without post-processing; two T4 GPUs).
+  Crop: $512\times512$ random crop; Flip and Jitter as in \cref{tab:aug}. $\Delta$ relative to the first row; the second row repeats the first with training seed 7 and shows the seed noise.}
+  \label{tab:base-aug}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Augmentation & Score & $\Delta$ & mIoU & FP / FN \\
+    \midrule
+    Crop, Flip, Jitter (control)  & 0.5437 & --        & 0.6141 & 1.27 / 0.92 \\
+    Crop, Flip, Jitter (seed 7)   & 0.5486 & $+0.0049$ & 0.6200 & 1.20 / 1.00 \\
+    Crop, Flip                    & 0.5440 & $+0.0003$ & 0.6277 & 1.36 / 0.88 \\
+    Crop only                     & 0.5498 & $+0.0061$ & 0.6291 & 1.29 / 0.86 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \subsection{Physics-based Fog and Dust Synthesis}
 \label{sec:weather-synth}
 The unseen conditions are characterized by a loss of contrast at nearly constant brightness plus a condition-specific color cast (\cref{sec:shift}).
@@ -132,7 +160,7 @@ the synthetic-weather model scores 0.0032 lower publicly (0.61272 vs.\ 0.61593) 
 which leaves an implied change of only about $+0.008$ on the real Fog and Dust images, far below the $+0.056$ on Adverse-Val (\cref{sec:robustness}).
 Adverse-Val overestimates the benefit because synthetic fog is brighter than the real one and the same synthesizer generates both training and evaluation data.
 We therefore did not adopt weather augmentation.
-The baseline augmentation itself was not ablated; that horizontal flipping is label-preserving is supported by horizontal-flip TTA, which adds $+0.003$ to $+0.004$ on clean as well as synthetic-weather images.
+That horizontal flipping is label-preserving is supported by horizontal-flip TTA, which adds $+0.003$ to $+0.004$ on clean as well as synthetic-weather images, although training with flipping gives no measurable gain (\cref{tab:base-aug}).
 
 \subsection{Using Unlabeled Degraded Test Images}
 \label{sec:degraded}

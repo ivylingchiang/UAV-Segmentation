@@ -17,6 +17,7 @@ cv2.setNumThreads(0)  # avoid oversubscription inside DataLoader workers
 
 
 def read_image(path: Path) -> np.ndarray:
+    """H x W x 3 uint8 RGB image (OpenCV reads BGR, so the channels are swapped)."""
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise FileNotFoundError(path)
@@ -59,6 +60,7 @@ class UAVDataset(Dataset):
     def __getitem__(self, key):
         i, t = (key[1], key[2]) if isinstance(key, tuple) else (key, None)
         idx = self.ids[i]
+        # 1. load the full-resolution image and mask (PNG or memmap cache)
         if self.cache is not None:
             image = self.cache.read("train_images", idx)
             mask = self.cache.read("train_masks", idx)
@@ -66,10 +68,12 @@ class UAVDataset(Dataset):
             image = read_image(self.root / "train" / "imgs" / f"{idx}.png")
             mask = read_mask(self.root / "train" / "masks" / f"{idx}.png")
         assert mask.max() < NUM_CLASSES, f"unexpected label in mask {idx}"
+        # 2. optional synthetic weather on the whole frame (earlier experiments only)
         clean, weathered = image, False
         if self.weather is not None:
             image, weathered = self.weather(image, mask, idx, t)
         extra = {"clean": clean} if self.return_clean else {}
+        # 3. joint augmentation of image and mask (crop, flip, jitter), normalization, tensor conversion
         if self.transform is not None:
             out = self.transform(image=image, mask=mask, **extra)
             image, mask = out["image"], out["mask"]

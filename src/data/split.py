@@ -20,6 +20,7 @@ def make_folds(n_folds: int = 5, group_size: int = 50, seed: int = 42) -> list[t
     into folds, so every fold receives the same number of images from each weather.
     Returns [(train_ids, val_ids), ...].
     """
+    # 1. deal the 20 groups of each weather block to the 5 folds (4 groups = 200 images per weather per fold)
     rng = np.random.default_rng(seed)
     fold_groups = [[] for _ in range(n_folds)]
     for a, b in WEATHER_BLOCKS.values():
@@ -27,6 +28,7 @@ def make_folds(n_folds: int = 5, group_size: int = 50, seed: int = 42) -> list[t
         for k, gi in enumerate(rng.permutation(len(groups))):
             fold_groups[k % n_folds].append(groups[gi])
 
+    # 2. fold k validates on its own groups and trains on all other images (no group is shared)
     folds = []
     for k in range(n_folds):
         val = sorted(i for g in fold_groups[k] for i in g)
@@ -48,6 +50,7 @@ def make_lowo_folds() -> list[tuple[str, list[int], list[int]]]:
 
 
 def get_fold(cfg, fold: int) -> tuple[list[int], list[int]]:
+    """(train_ids, val_ids) of one fold of the configured grouped split."""
     # The split has its own seed so that changing the training seed keeps the same folds.
     # Runs up to E07a used cfg.seed = 42 for both; split_seed defaults to 42 to keep their folds.
     split_seed = cfg.data.get("split_seed", 42)

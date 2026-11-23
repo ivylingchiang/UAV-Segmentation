@@ -28,6 +28,7 @@ def per_image_iou(conf: np.ndarray) -> np.ndarray:
 
 
 def official_score(pred: np.ndarray, gt: np.ndarray, num_classes: int = NUM_CLASSES) -> float:
+    """Official score of a single image: mean of the 16 per-class IoUs."""
     return float(per_image_iou(confusion_matrix(pred, gt, num_classes)).mean())
 
 
@@ -45,6 +46,7 @@ class SegMetric:
         self.presence = []            # (n_gt_classes, false-positive classes, missed classes) per image
 
     def update(self, pred: np.ndarray, gt: np.ndarray, index: int) -> None:
+        """Add one image: its per-class IoU and its presence errors (spurious / missed classes)."""
         conf = confusion_matrix(pred, gt, self.num_classes)
         self.conf += conf
         self.image_ious.append(per_image_iou(conf))
@@ -70,12 +72,14 @@ class SegMetric:
         return np.mean(self.image_ious, axis=0)
 
     def official(self) -> float:
+        """The Kaggle score: mean over images and classes of the per-image IoU."""
         return float(self.per_class_iou().mean())
 
     def per_image(self) -> np.ndarray:
         return np.array([iou.mean() for iou in self.image_ious])
 
     def by_weather(self) -> dict[str, float]:
+        """Official score per weather block (Normal / Rain / Snow / Fallen, from the image index)."""
         scores = self.per_image()
         groups = {}
         for idx, s in zip(self.indices, scores):
