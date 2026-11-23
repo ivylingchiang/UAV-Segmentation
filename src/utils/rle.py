@@ -7,9 +7,9 @@ from src.constants import H, NUM_CLASSES, W
 def rle_encode(mask: np.ndarray) -> str:
     """Encode a binary mask. Pixels are flattened column-major (order='F'); starts are 1-based."""
     pixels = mask.flatten(order="F")
-    pixels = np.concatenate([[0], pixels, [0]])
-    runs = np.where(pixels[1:] != pixels[:-1])[0] + 1
-    runs[1::2] -= runs[:-1:2]
+    pixels = np.concatenate([[0], pixels, [0]])                  # sentinels so every run has a start and an end
+    runs = np.where(pixels[1:] != pixels[:-1])[0] + 1            # 1-based positions where the value changes
+    runs[1::2] -= runs[:-1:2]                                    # (start, end) pairs -> (start, length)
     return " ".join(str(x) for x in runs)
 
 
