@@ -23,6 +23,7 @@ def predict(cfg, ckpt: str, out_dir: str, save_probs: bool = False, presence: st
     save_probs stores fp16 softmax maps for ensembling; 1000 full-resolution 16-class maps take
     about 15 GB, so it is off by default.
     """
+    # 1. load the EMA weights of the checkpoint, the presence thresholds and the 1000 test images
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     log = get_logger()
@@ -33,11 +34,14 @@ def predict(cfg, ckpt: str, out_dir: str, save_probs: bool = False, presence: st
     loader = DataLoader(ds, batch_size=cfg.eval.batch_size, num_workers=cfg.data.num_workers)
     n_changed = 0
     for batch in loader:
+        # 2. forward pass at native resolution (padding only) with optional TTA, then argmax
         images = batch["image"].to(device)
         with autocast(device, cfg.train.amp):
             res = forward_tta(model, images, cfg.input.pad_multiple, cfg.eval.get("tta"))
         logits = res["logits"].float()
         preds = logits.argmax(1).cpu().numpy().astype(np.uint8)
+        # 3. presence filter: remove predicted classes whose area or mean probability is below
+        #    their threshold and reassign those pixels to the next most likely class
         if thresholds is not None:
             logits_np = logits.cpu().numpy()
             pres = res["presence"].float().cpu().numpy() if res["presence"] is not None else None
@@ -45,6 +49,8 @@ def predict(cfg, ckpt: str, out_dir: str, save_probs: bool = False, presence: st
                 filtered = apply_filter(logits_np[k], thresholds, None if pres is None else pres[k]).astype(np.uint8)
                 n_changed += int((filtered != preds[k]).any())
                 preds[k] = filtered
+        # 4. one 800x600 uint8 PNG per test image, same file name as the input (4000.png ... 4999.png);
+        #    `main.py submit` turns this folder into the Kaggle file
         for k, name in enumerate(batch["name"]):
             assert preds[k].shape == (H, W), preds[k].shape
             cv2.imwrite(str(out / name), preds[k])
@@ -75,6 +81,7 @@ def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None =
         raise ValueError(f"{len(weights)} weights for {len(ckpts)} checkpoints")
     weights = [1.0] * len(ckpts) if weights is None else weights
     from src.config import load_config
+    # 1. build every member with its own config (architecture, input scale, precision)
     models = []
     for c in ckpts:
         mcfg = cfg
@@ -87,6 +94,7 @@ def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None =
     loader = DataLoader(ds, batch_size=cfg.eval.batch_size, num_workers=cfg.data.num_workers)
     n_changed = 0
     for batch in loader:
+        # 2. weighted average of the members' softmax maps (each with its own TTA and input scale)
         images = batch["image"].to(device)
         prob_sum = None
         for (mcfg, m), w in zip(models, weights):
@@ -95,6 +103,7 @@ def predict_ensemble(cfg, ckpts: list[str], out_dir: str, presence: str | None =
             p = logits.float().softmax(1) * w
             prob_sum = p if prob_sum is None else prob_sum + p
         log_probs = (prob_sum / sum(weights)).clamp_min(1e-8).log().cpu().numpy()
+        # 3. argmax of the averaged map, presence filter, and one label PNG per test image
         for k, name in enumerate(batch["name"]):
             pred = log_probs[k].argmax(0).astype(np.uint8)
             if thresholds is not None:

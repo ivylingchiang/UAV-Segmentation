@@ -41,12 +41,16 @@ def environment_summary(device) -> str:
 
 
 def build_loaders(cfg, fold: int, debug: bool):
+    """Train / validation DataLoaders for one fold of the grouped, weather-stratified 5-fold split."""
+    # 1. Image ids of this fold (groups of 50 consecutive frames never cross train/val; src/data/split.py).
     train_ids, val_ids = get_fold(cfg, fold)
     if debug:
         # Small, weather-balanced subset to check the pipeline end to end.
         train_ids = train_ids[::len(train_ids) // 64][:64]
         val_ids = val_ids[::len(val_ids) // 32][:32]
     nw = 0 if debug else cfg.data.num_workers
+    # 2. Training set: random crop + flip + photometric jitter (src/data/transforms.py); optional
+    #    synthetic weather (not used by the final models) and a clean copy for the consistency loss.
     cache = cfg.data.get("cache_dir")
     weather = WeatherAug(cfg.augment.weather, cfg.data.root, cache) if cfg.augment.get("weather") else None
     clean = consistency_weight(cfg) > 0
@@ -63,6 +67,7 @@ def build_loaders(cfg, fold: int, debug: bool):
                                     pc.share_schedule if pc else None, pc.difficulty_schedule if pc else None,
                                     seed=cfg.seed)
         train_ds = MixedDataset(train_ds, pseudo)
+    # 3. Validation set: full 800x600 images, normalization only, so scores use the official labels.
     val_ds = UAVDataset(cfg.data.root, val_ids, build_transforms(cfg, "val"), cache_dir=cache)
     train_loader = DataLoader(train_ds, batch_size=cfg.train.batch_size, shuffle=sampler is None, sampler=sampler,
                               drop_last=True, num_workers=nw, pin_memory=torch.cuda.is_available(),
@@ -102,6 +107,8 @@ def consistency_weight(cfg) -> float:
 
 
 def build_optimizer(cfg, model):
+    """AdamW with two parameter groups: the pretrained encoder at lr * encoder_lr_mult
+    (0.1 for the DINOv3 encoders) and the newly initialized decoder/head at the base lr."""
     enc, rest = encoder_parameters(model)
     lr = cfg.train.lr
     groups = [{"params": enc, "lr": lr * cfg.train.encoder_lr_mult}, {"params": rest, "lr": lr}]
@@ -139,17 +146,21 @@ def build_scheduler(cfg, optimizer, steps_per_epoch: int):
     warmup = cfg.train.warmup_epochs * steps_per_epoch
 
     def factor(step):
+        # multiplier of the base LR at iteration `step`
         if step < warmup:
-            return (step + 1) / warmup
+            return (step + 1) / warmup                  # linear warmup from ~0 to 1
         progress = (step - warmup) / max(1, total - warmup)
         return 0.01 + 0.99 * 0.5 * (1 + math.cos(math.pi * progress))
     return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
 
 
 def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Path:
+    """Train one fold and return its output directory (config.yaml, train.log, metrics.csv,
+    last.pt, best.pt, figures/, val_summary.json, oof_stats.npz)."""
     if debug:
         cfg.train.epochs = 2
         cfg.exp_name = f"{cfg.exp_name}_debug"
+    # ---- 1. output directory, logging and seeding ----
     out_dir = Path(cfg.output_dir) / cfg.exp_name / f"fold{fold}"
     fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
@@ -157,6 +168,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
     log = get_logger(out_dir / "train.log")
     seed_everything(cfg.seed)
 
+    # ---- 2. data, model and optional initialization from an earlier checkpoint (fine-tuning) ----
     device = get_device()
     train_loader, val_loader = build_loaders(cfg, fold, debug)
     model = build_model(cfg).to(device)
@@ -168,6 +180,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
         check_init_compat(ckpt, cfg, fold, init)
         model.load_state_dict(ckpt.get("ema") or ckpt["model"])
         log.info(f"Initialized from {init} (epoch {ckpt.get('epoch')}, val {ckpt.get('best')})")
+    # ---- 3. EMA of the weights, loss (CE + Lovasz), optimizer, LR schedule, mixed precision ----
     ema = ModelEMA(model, cfg.train.ema_decay)       # starts from the loaded weights when init_from is set
     criterion = build_loss(cfg)
     optimizer = build_optimizer(cfg, model)
@@ -175,6 +188,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
     use_scaler = cfg.train.amp is True and device.type == "cuda"     # bf16 (v9) needs no loss scaling
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
+    # ---- 4. optionally resume an interrupted run (model, EMA, optimizer and schedule state) ----
     start_epoch, best = 1, -1.0
     if resume:
         ckpt = torch.load(resume, map_location="cpu", weights_only=False)
@@ -190,6 +204,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
              f"train={len(train_loader.dataset)} val={len(val_loader.dataset)} "
              f"steps/epoch={len(train_loader)} epochs={cfg.train.epochs}")
 
+    # Optional extra loss terms of earlier experiments (both 0 for the final models).
     lam_c = consistency_weight(cfg)
     if lam_c:
         cons = cfg.train.consistency
@@ -200,6 +215,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
         log.info(f"distillation (E31): weight {lam_kd}, T {cfg.distill.t}, {len(teachers.models)} teachers, "
                  f"warmup {cfg.distill.get('warmup_epochs', 0) or 0} epochs")
 
+    # ---- 5. epoch loop: train, validate, log, checkpoint ----
     metrics_csv = out_dir / "metrics.csv"
     for epoch in range(start_epoch, cfg.train.epochs + 1):
         t0 = time.time()
@@ -212,6 +228,7 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
             n_weathered += int(batch["weathered"].sum())
             n_pseudo += int(batch["pseudo"].sum())
             n_seen += len(batch["weathered"])
+            # forward pass and loss under autocast (fp16 or bf16)
             images = batch["image"].to(device, non_blocking=True)
             masks = batch["mask"].to(device, non_blocking=True)
             with autocast(device, cfg.train.amp):
@@ -231,10 +248,11 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                     kd = kd_kl(out["logits"], teachers.probs(images, cfg.distill.t), masks, cfg.distill.t)
                     loss = loss + lam_kd * distill_ramp(cfg, epoch - 1 + step / len(train_loader)) * kd
                     kd_sum += kd.item()
+            # backward pass, gradient clipping, optimizer step, per-iteration LR step, EMA update
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             if cfg.train.grad_clip:
-                scaler.unscale_(optimizer)
+                scaler.unscale_(optimizer)              # clip the true gradients, not the scaled ones
                 torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.train.grad_clip)
             scaler.step(optimizer)
             scaler.update()
@@ -251,8 +269,9 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
             extra.update(train_weathered_share=n_weathered / n_seen, train_pseudo_share=n_pseudo / n_seen)
 
         # ---- validate (EMA weights) ----
-        res = evaluate(ema.module, val_loader, device, cfg)
+        res = evaluate(ema.module, val_loader, device, cfg)    # official per-image metric on full images
         metric = res.metric
+        # append one row per epoch to metrics.csv (source of the loss / score / LR curves)
         row = {"epoch": epoch, "lr": optimizer.param_groups[-1]["lr"], "train_loss": train_loss, **extra,
                **summarize(res, cfg.eval.sparse_max_classes), "time_sec": time.time() - t0}
         write_header = not metrics_csv.exists()
@@ -262,6 +281,8 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                 writer.writeheader()
             writer.writerow(row)
 
+        # checkpoints: last.pt every epoch (for resuming); best.pt when the official score improves,
+        # which acts as early stopping (checkpoint selection by score, not by validation loss)
         improved = row["val_official"] > best
         best = max(best, row["val_official"])
         state = dict(model=model.state_dict(), ema=ema.module.state_dict(), ema_updates=ema.updates,
@@ -276,13 +297,14 @@ def train(cfg, fold: int, debug: bool = False, resume: str | None = None) -> Pat
                  f"val_official {row['val_official']:.4f}{' *best*' if improved else ''} | {weather} | "
                  f"fp/img {row['val_fp_per_img']:.2f} fn/img {row['val_fn_per_img']:.2f} | "
                  f"{row['time_sec']:.0f}s")
-        plot_curves(metrics_csv, fig_dir)
+        plot_curves(metrics_csv, fig_dir)              # redraw figures/loss_curve.png, score_curve.png, lr_curve.png
         if epoch == start_epoch:
             scheduler = fit_epochs_to_budget(cfg, optimizer, scheduler, len(train_loader), row["time_sec"], log)
             save_config(cfg, out_dir / "config.yaml")
         if epoch >= cfg.train.epochs:
             break
 
+    # ---- 6. final evaluation of best.pt and analysis outputs ----
     finalize(cfg, out_dir, val_loader, device, log, fold)
     return out_dir
 
@@ -297,11 +319,13 @@ def finalize(cfg, out_dir: Path, val_loader, device, log, fold: int | None = Non
     res = evaluate(model, val_loader, device, cfg, keep_samples=2 if cfg.eval.save_val_predictions else 0,
                    thresholds=thresholds, collect_stats=True)
     metric, samples = res.metric, res.samples
+    # per-image, per-class area and mean probability of the out-of-fold predictions (presence-filter fitting)
     np.savez_compressed(out_dir / "oof_stats.npz", fold=fold if fold is not None else -1, **res.stats)
     summary = summarize(res, cfg.eval.sparse_max_classes)
     summary["best_epoch"] = int(torch.load(out_dir / "best.pt", map_location="cpu", weights_only=False)["epoch"])
     with open(out_dir / "val_summary.json", "w") as f:
         json.dump(summary, f, indent=1)
+    # confusion matrix, per-class IoU bar chart and example predictions
     fig_dir = out_dir / "figures"
     plot_confusion(metric.confusion(), fig_dir / "confusion_matrix.png")
     plot_per_class(metric.per_class_iou(), fig_dir / "per_class_iou.png")

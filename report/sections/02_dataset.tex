@@ -43,31 +43,31 @@ while class~3 (\cls{ground-misc}) merges grass, sidewalks, poles, and power line
 \begin{table}[t]
   \centering
   \caption{Per-class statistics on the 4000 training masks. Names are assigned by visual inspection.
-  Pixel: share of all training pixels. Freq.: share of images containing the class.
+  Pixel: share of all training pixels. \#Img: number of training images containing the class (of 4000); Freq.: the same as a share.
   $<$50: share of 8-connected components smaller than 50 pixels.}
   \label{tab:classes}
   \footnotesize
-  \setlength{\tabcolsep}{2.6pt}
-  \begin{tabular}{clrrr}
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{clrrrr}
     \toprule
-    ID & Name (category) & Pixel\% & Freq.\% & $<$50 px\% \\
+    ID & Name (category) & Pixel\% & \#Img & Freq.\% & $<$50\% \\
     \midrule
-     0 & \cls{sky/bg} (sky, unlabeled background) & 32.98 & 100.0 & 97.5 \\
-     1 & \cls{tree-A} (broadleaf tree)            & 23.88 & 100.0 & 97.7 \\
-     2 & \cls{road} (asphalt)                     & 13.21 &  84.2 & 94.9 \\
-     3 & \cls{ground-misc} (grass, poles, wires)  &  8.78 &  99.5 & 97.7 \\
-     4 & \cls{house-A} (house)                    &  4.77 &  86.9 & 93.1 \\
-     5 & \cls{tree-B} (broadleaf tree)            &  4.61 &  82.6 & 92.9 \\
-     6 & \cls{hedge} (hedge, shrub)               &  3.22 &  89.7 & 88.9 \\
-     7 & \cls{conifer} (tree)                     &  2.00 &  60.3 & 92.6 \\
-     8 & \cls{driveway} (paved area)              &  1.60 &  80.3 & 92.4 \\
-     9 & \cls{house-B} (house, mostly walls)      &  1.06 &  63.8 & 88.7 \\
-    10 & \cls{house-C} (house)                    &  1.03 &  51.0 & 92.4 \\
-    11 & \cls{tree-C} (street tree)               &  0.82 &  49.2 & 87.8 \\
-    12 & \cls{fence} (wooden fence)               &  0.59 &  72.0 & 87.0 \\
-    13 & \cls{car} (parked car)                   &  0.53 &  77.1 & 76.9 \\
-    14 & \cls{tree-D} (dense-foliage tree)        &  0.48 &  35.8 & 93.5 \\
-    15 & \cls{roof-D} (house roof)                &  0.45 &  45.2 & 87.1 \\
+     0 & \cls{sky/bg} (sky, unlabeled background) & 32.98 & 3999 & 100.0 & 97.5 \\
+     1 & \cls{tree-A} (broadleaf tree)            & 23.88 & 3999 & 100.0 & 97.7 \\
+     2 & \cls{road} (asphalt)                     & 13.21 & 3366 &  84.2 & 94.9 \\
+     3 & \cls{ground-misc} (grass, poles, wires)  &  8.78 & 3982 &  99.5 & 97.7 \\
+     4 & \cls{house-A} (house)                    &  4.77 & 3475 &  86.9 & 93.1 \\
+     5 & \cls{tree-B} (broadleaf tree)            &  4.61 & 3303 &  82.6 & 92.9 \\
+     6 & \cls{hedge} (hedge, shrub)               &  3.22 & 3589 &  89.7 & 88.9 \\
+     7 & \cls{conifer} (tree)                     &  2.00 & 2413 &  60.3 & 92.6 \\
+     8 & \cls{driveway} (paved area)              &  1.60 & 3213 &  80.3 & 92.4 \\
+     9 & \cls{house-B} (house, mostly walls)      &  1.06 & 2552 &  63.8 & 88.7 \\
+    10 & \cls{house-C} (house)                    &  1.03 & 2038 &  51.0 & 92.4 \\
+    11 & \cls{tree-C} (street tree)               &  0.82 & 1968 &  49.2 & 87.8 \\
+    12 & \cls{fence} (wooden fence)               &  0.59 & 2878 &  72.0 & 87.0 \\
+    13 & \cls{car} (parked car)                   &  0.53 & 3085 &  77.1 & 76.9 \\
+    14 & \cls{tree-D} (dense-foliage tree)        &  0.48 & 1432 &  35.8 & 93.5 \\
+    15 & \cls{roof-D} (house roof)                &  0.45 & 1810 &  45.2 & 87.1 \\
     \bottomrule
   \end{tabular}
 \end{table}
