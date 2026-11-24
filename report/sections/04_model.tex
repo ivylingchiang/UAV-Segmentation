@@ -13,7 +13,6 @@ Our main findings are as follows.
 The ImageNet encoders improved steadily from ResNet-34 to ConvNeXt-Small.
 Self-supervised DINOv3 encoders~\cite{simeoni2025dinov3} were better still, but only with a reduced encoder learning rate.
 The DPT decoder on the DINOv3 ViT-L/16 encoder was the best single model.
-Four further architectures (lower part of the table) were planned but not trained.
 
 \begin{table*}[t]
   \centering
@@ -37,11 +36,6 @@ Four further architectures (lower part of the table) were planned but not traine
     U-Net                             & ConvNeXt-Large                             & DINOv3 & 1 & 203M  & --     & --     & --     & 0.6811 & fold 0 only \\
     DPT~\cite{ranftl2021dpt}          & ViT-L/16~\cite{simeoni2025dinov3}          & DINOv3 & 2 & 343M  & --     & --     & --     & 0.7223 & earlier ens. \\
     DPT                               & ViT-L/16, + 10 ep at $1.5\times$           & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7471}$^\dagger$ & \textbf{final} ($w=0.8$) \\
-    \midrule
-    U-Net                             & RegNetY-040                                & IN     & 1 & --    & \multicolumn{4}{c}{--} & cancelled \\
-    DeepLabV3+~\cite{chen2018deeplabv3plus} & ResNet-101                           & IN     & 4 & --    & \multicolumn{4}{c}{--} & not run \\
-    UPerNet~\cite{xiao2018upernet}    & ConvNeXt-B                                 & IN-22k & 4 & --    & \multicolumn{4}{c}{--} & not run \\
-    Mask2Former~\cite{cheng2022mask2former} & Swin-B                               & IN     & 4 & --    & \multicolumn{4}{c}{--} & not run \\
     \bottomrule
   \end{tabular}
   \par\smallskip\raggedright\scriptsize $^\dagger$The 60-epoch ViT-L model fine-tuned for 10 further epochs on inputs upscaled by $1.5\times$ (70 epochs in total).
@@ -51,7 +45,7 @@ The table shows that the encoder and its pretraining matter more than the decode
 Within the U-Net family, the score rises with encoder capacity (ResNet-34 to ConvNeXt-Small) and with schedule length (30 to 60 epochs).
 The DINOv3 ConvNeXt-Small falls below its supervised counterpart at the full encoder learning rate ($-0.0155$), but rises above it at $0.1\times$ ($+0.0224$).
 The two decoders with a coarser output (SegFormer at stride 4, DPT at stride 2) are not penalized in practice, because they up-sample logits bilinearly rather than labels.
-Mask-based decoders such as Mask2Former were not used, because they predict at stride 4 and the full DINOv3 recipe would not fit the available GPU memory.
+Mask-based decoders such as Mask2Former~\cite{cheng2022mask2former} were not used, because they predict at stride 4 and the full DINOv3 recipe would not fit the available GPU memory.
 
 \subsection{Final Model}
 \label{sec:final-model}
