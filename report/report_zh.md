@@ -58,7 +58,7 @@ $$
 
 **本報告範圍 (Scope of this report).**
 本報告描述最終提交的系統以及導向該系統的比較。
-本專案歷經九輪實驗與 34 次 Kaggle 提交；完整紀錄——包括每一個中間集成，以及經評估但未採用的方法（一致性訓練、集成蒸餾、輔助存在預測頭）——即為所提交程式碼中的完整報告 `code/docs/report_full.pdf`，並附有 `code/docs/dev/` 中的開發筆記（附錄 B）。
+本專案歷經九輪模型開發與 34 次 Kaggle 提交，之後另做了一項資料增強消融實驗（第 3 節），並多提交了三次；九輪的完整紀錄——包括每一個中間集成，以及經評估但未採用的方法（一致性訓練、集成蒸餾、輔助存在預測頭）——即為所提交程式碼中的完整報告 `code/docs/report_full.pdf`，並附有 `code/docs/dev/` 中的開發筆記（附錄 B）。
 
 ## 2. 資料集探索 (Dataset Exploration)
 
@@ -1161,7 +1161,7 @@ Kaggle 提交紀錄見圖 14。
 
 本報告集中於最終模型。完整的開發紀錄包含在提交的 zip 中：
 
-- `code/docs/report_full.pdf`：完整的 43 頁報告，包含全部九輪實驗、34 次 Kaggle 提交、每一項消融實驗，以及蒸餾（distillation）與一致性訓練（consistency training）實驗。
+- `code/docs/report_full.pdf`：完整的 43 頁報告，包含全部九輪實驗、34 次 Kaggle 提交、這九輪中的每一項消融實驗，以及蒸餾（distillation）與一致性訓練（consistency training）實驗。它早於本報告第 3 節的資料增強消融實驗；完整報告第 6.3 節中關於資料增強效果的敘述，以本報告第 3 節為準。
 - `code/docs/dev/`：每一輪實驗的開發筆記（中文），附圖。
 - `fig/`：每次執行的訓練與評估日誌、指標與學習曲線，以及 Kaggle 截圖。
 
