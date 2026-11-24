@@ -66,29 +66,42 @@ The weather synthesis below was evaluated on an earlier CNN model and not adopte
 \end{table}
 
 \paragraph{Effect of the baseline augmentation}
-To test whether flipping and jitter help, we retrained the 30-epoch U-Net ResNet-34 control of \cref{tab:main} without photometric jitter, and without both flip and jitter (\cref{tab:base-aug}).
+To test whether flipping and jitter help, we retrained the 30-epoch U-Net ResNet-34 control of \cref{tab:main} without photometric jitter, and without both flip and jitter,
+and evaluated the models on the clean fold-0 validation set, on its synthetic fog and dust versions (Adverse-Val, \cref{sec:weather-synth,tab:aug-ablation}), and on the public leaderboard (\cref{tab:base-aug}).
 The random crop is kept in every run, since full images at batch size 8 do not fit in the memory of a T4 GPU.
-The three scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}), and the run without flip and jitter even scores highest.
-\textbf{In this setting, flipping and jitter give no measurable gain on the fold-0 validation set.}
-The validation images share the weather and lighting of the training images, so the mild lighting variation that jitter simulates is largely absent there;
-the ablation does not measure robustness to the unseen test weather.
-The final models were trained before this ablation and keep the baseline augmentation; we did not repeat the ablation on them.
+On clean images the scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}).
+On Adverse-Val, removing jitter lowers the score by 0.093, about six times the difference between the two seeds (0.015), and by 0.041 on the alt variants.
+\textbf{This gain did not transfer to the real test images}: the three public scores lie within 0.003, and the model with jitter scores lowest.
+Since the clean scores are equal, a gain of this size on the Fog and Dust images (20\% of the test set) would raise the public score by about 0.019; none is observed.
+As with the weather augmentation below, Adverse-Val overestimates robustness to the real unseen weather.
+Flipping has no measurable effect in any of the three evaluations.
+
+In this small setting, the baseline augmentation therefore gives no measurable gain, and no measurable loss.
+The setting is also one in which little gain is expected: the validation score of the control still rises in the last epochs (best epochs 27--30), so the model has not yet started to overfit.
+For vision transformers, Steiner et al.~\cite{steiner2022augreg} report that the benefit of augmentation and regularization depends strongly on model capacity and training length,
+and that applying them to a model that is too small or trained too briefly can even lower its quality.
+The final models are much larger (343M parameters for ViT-L vs.\ 24.4M) and trained for 60 epochs,
+so we kept the baseline augmentation, which they used from the start.
+We did not repeat the ablation on them, so its effect on the final models is not measured.
 
 \begin{table}[t]
   \centering
-  \caption{Baseline augmentation ablation on the 30-epoch U-Net ResNet-34 control (CE, fold 0, raw score without post-processing; two T4 GPUs).
-  Crop: $512\times512$ random crop; Flip and Jitter as in \cref{tab:aug}. $\Delta$ relative to the first row; the second row repeats the first with training seed 7 and shows the seed noise.}
+  \caption{Baseline augmentation ablation on the 30-epoch U-Net ResNet-34 control (CE, fold 0, raw score without post-processing or TTA; two T4 GPUs).
+  All: $512\times512$ random crop, flip, and jitter (\cref{tab:aug}); the crop is kept in every row.
+  Clean: fold-0 validation score. Adverse: mean of synthetic fog and dust at severity 3; Alt: mean of the alt variants (\cref{tab:aug-ablation}).
+  Public: Kaggle public score of the same model; --: not submitted.
+  $\Delta$ relative to the first row; the second row repeats the first with training seed 7 and shows the seed noise.}
   \label{tab:base-aug}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lcccc@{}}
     \toprule
-    Augmentation & Score & $\Delta$ & mIoU & FP / FN \\
+    Augmentation & Clean ($\Delta$) & Adverse ($\Delta$) & Alt & Public \\
     \midrule
-    Crop, Flip, Jitter (control)  & 0.5437 & --        & 0.6141 & 1.27 / 0.92 \\
-    Crop, Flip, Jitter (seed 7)   & 0.5486 & $+0.0049$ & 0.6200 & 1.20 / 1.00 \\
-    Crop, Flip                    & 0.5440 & $+0.0003$ & 0.6277 & 1.36 / 0.88 \\
-    Crop only                     & 0.5498 & $+0.0061$ & 0.6291 & 1.29 / 0.86 \\
+    All (control)      & 0.5437            & 0.4236            & 0.5240 & 0.50335 \\
+    All (seed 7)       & 0.5486 ($+0.005$) & 0.4390 ($+0.015$) & 0.5280 & --      \\
+    No jitter          & 0.5440 ($+0.000$) & 0.3306 ($-0.093$) & 0.4834 & 0.50606 \\
+    No flip, no jitter & 0.5498 ($+0.006$) & 0.3174 ($-0.106$) & 0.4840 & 0.50490 \\
     \bottomrule
   \end{tabular}
 \end{table}

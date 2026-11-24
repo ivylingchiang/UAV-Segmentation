@@ -1,0 +1,43 @@
+[{"stream_name":"stdout","time":9.286129119,"data":"torch 2.11.0+cu130, cuda available: True, devices: 2\n"}
+,{"stream_name":"stdout","time":9.294061705,"data":"GPU 0: Tesla T4\n"}
+,{"stream_name":"stdout","time":9.294079241,"data":"GPU 1: Tesla T4\n"}
+,{"stream_name":"stdout","time":22.082471545,"data":"code: /kaggle/input/datasets/peilinchiang/uav-seg-code\n"}
+,{"stream_name":"stdout","time":22.082531445,"data":"data: /kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset\n"}
+,{"stream_name":"stdout","time":28.977737117,"data":"+ /usr/bin/python3 -m pip install -q segmentation-models-pytorch\u003e=0.3.4 timm\u003e=1.0.20\n"}
+,{"stream_name":"stdout","time":40.776099332,"data":"[gpu0 e06] + /usr/bin/python3 main.py adverse-val --config configs/e06_unet_r34_30ep.yaml --ckpt /kaggle/input/notebooks/peilinchiang/uav-seg-v2-b1/outputs/e06_unet_r34_30ep/fold0/best.pt --out /kaggle/working/outputs/adverse/e06.csv --conditions clean fog:3 dust:3 alt-fog:3 alt-dust:3 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2\n"}
+,{"stream_name":"stdout","time":40.776574242,"data":"[gpu1 e06s7] + /usr/bin/python3 main.py adverse-val --config configs/e06s7_unet_r34_30ep.yaml --ckpt /kaggle/input/notebooks/peilinchiang/uav-seg-v2-b3/outputs/e06s7_unet_r34_30ep/fold0/best.pt --out /kaggle/working/outputs/adverse/e06s7.csv --conditions clean fog:3 dust:3 alt-fog:3 alt-dust:3 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2\n"}
+,{"stream_name":"stdout","time":55.382011412,"data":"[gpu1 e06s7] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":99.498781051,"data":"[gpu0 e06] 2026-11-23 16:53:12 | [adverse] clean      official 0.5437 filtered nan fp/img 1.27 fn/img 0.92\n"}
+,{"stream_name":"stdout","time":99.533818635,"data":"[gpu1 e06s7] 2026-11-23 16:53:12 | [adverse] clean      official 0.5488 filtered nan fp/img 1.20 fn/img 1.00\n"}
+,{"stream_name":"stdout","time":183.816385622,"data":"[gpu0 e06] 2026-11-23 16:54:36 | [adverse] fog:3      official 0.4298 filtered nan fp/img 1.32 fn/img 1.53\n"}
+,{"stream_name":"stdout","time":191.169811992,"data":"[gpu1 e06s7] 2026-11-23 16:54:44 | [adverse] fog:3      official 0.4458 filtered nan fp/img 1.08 fn/img 1.78\n"}
+,{"stream_name":"stdout","time":240.375299652,"data":"[gpu0 e06] 2026-11-23 16:55:33 | [adverse] dust:3     official 0.4174 filtered nan fp/img 1.18 fn/img 1.50\n"}
+,{"stream_name":"stdout","time":255.54858055,"data":"[gpu1 e06s7] 2026-11-23 16:55:48 | [adverse] dust:3     official 0.4323 filtered nan fp/img 1.01 fn/img 1.88\n"}
+,{"stream_name":"stdout","time":280.753039472,"data":"[gpu0 e06] 2026-11-23 16:56:13 | [adverse] alt-fog:3  official 0.5228 filtered nan fp/img 1.22 fn/img 1.03\n"}
+,{"stream_name":"stdout","time":298.433265837,"data":"[gpu1 e06s7] 2026-11-23 16:56:31 | [adverse] alt-fog:3  official 0.5270 filtered nan fp/img 1.14 fn/img 1.18\n"}
+,{"stream_name":"stdout","time":320.997638299,"data":"[gpu0 e06] 2026-11-23 16:56:53 | [adverse] alt-dust:3 official 0.5252 filtered nan fp/img 0.98 fn/img 1.34\n"}
+,{"stream_name":"stdout","time":320.998766688,"data":"[gpu0 e06] 2026-11-23 16:56:53 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D\n"}
+,{"stream_name":"stdout","time":327.545792014,"data":"[gpu0 e61] + /usr/bin/python3 main.py adverse-val --config configs/e61_r34_30ep_fliponly.yaml --ckpt /kaggle/input/notebooks/peilinchiang/uav-seg-v10-a-p100/outputs/e61_r34_30ep_fliponly/fold0/best.pt --out /kaggle/working/outputs/adverse/e61.csv --conditions clean fog:3 dust:3 alt-fog:3 alt-dust:3 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2\n"}
+,{"stream_name":"stdout","time":335.422784852,"data":"[gpu1 e06s7] 2026-11-23 16:57:08 | [adverse] alt-dust:3 official 0.5290 filtered nan fp/img 0.98 fn/img 1.29\n"}
+,{"stream_name":"stdout","time":335.423499318,"data":"[gpu1 e06s7] 2026-11-23 16:57:08 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D\n"}
+,{"stream_name":"stdout","time":337.064692706,"data":"[gpu1 e60] + /usr/bin/python3 main.py adverse-val --config configs/e60_r34_30ep_noaug.yaml --ckpt /kaggle/input/notebooks/peilinchiang/uav-seg-v10-a-p100/outputs/e60_r34_30ep_noaug/fold0/best.pt --out /kaggle/working/outputs/adverse/e60.csv --conditions clean fog:3 dust:3 alt-fog:3 alt-dust:3 --set data.root=/kaggle/input/competitions/2026-ncku-ee-ml-uav-segmentation/UAV_dataset output_dir=/kaggle/working/outputs data.num_workers=2\n"}
+,{"stream_name":"stdout","time":371.234942781,"data":"[gpu0 e61] 2026-11-23 16:57:44 | [adverse] clean      official 0.5440 filtered nan fp/img 1.36 fn/img 0.88\n"}
+,{"stream_name":"stdout","time":381.81066222,"data":"[gpu1 e60] 2026-11-23 16:57:54 | [adverse] clean      official 0.5498 filtered nan fp/img 1.29 fn/img 0.86\n"}
+,{"stream_name":"stdout","time":458.279759648,"data":"[gpu0 e61] 2026-11-23 16:59:11 | [adverse] fog:3      official 0.3251 filtered nan fp/img 1.33 fn/img 2.02\n"}
+,{"stream_name":"stdout","time":469.539261079,"data":"[gpu1 e60] 2026-11-23 16:59:22 | [adverse] fog:3      official 0.3073 filtered nan fp/img 1.55 fn/img 1.50\n"}
+,{"stream_name":"stdout","time":520.465220445,"data":"[gpu0 e61] 2026-11-23 17:00:13 | [adverse] dust:3     official 0.3362 filtered nan fp/img 1.60 fn/img 1.67\n"}
+,{"stream_name":"stdout","time":532.791882516,"data":"[gpu1 e60] 2026-11-23 17:00:25 | [adverse] dust:3     official 0.3274 filtered nan fp/img 1.64 fn/img 1.57\n"}
+,{"stream_name":"stdout","time":561.114586067,"data":"[gpu0 e61] 2026-11-23 17:00:53 | [adverse] alt-fog:3  official 0.4681 filtered nan fp/img 1.48 fn/img 0.94\n"}
+,{"stream_name":"stdout","time":573.40700207,"data":"[gpu1 e60] 2026-11-23 17:01:06 | [adverse] alt-fog:3  official 0.4675 filtered nan fp/img 1.52 fn/img 0.90\n"}
+,{"stream_name":"stdout","time":603.033807517,"data":"[gpu0 e61] 2026-11-23 17:01:35 | [adverse] alt-dust:3 official 0.4987 filtered nan fp/img 1.07 fn/img 1.40\n"}
+,{"stream_name":"stdout","time":603.034750308,"data":"[gpu0 e61] 2026-11-23 17:01:35 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D\n"}
+,{"stream_name":"stdout","time":611.246608876,"data":"[gpu1 e60] 2026-11-23 17:01:44 | [adverse] alt-dust:3 official 0.5005 filtered nan fp/img 1.04 fn/img 1.30\n"}
+,{"stream_name":"stdout","time":611.247434317,"data":"[gpu1 e60] 2026-11-23 17:01:44 | classes: 0=sky/bg, 1=tree-A, 2=road, 3=ground-misc, 4=house-A, 5=tree-B, 6=hedge, 7=conifer, 8=driveway, 9=house-B, 10=house-C, 11=tree-C, 12=fence, 13=car, 14=tree-D, 15=roof-D\n"}
+,{"stream_name":"stdout","time":612.529939114,"data":"done: ['e06.csv', 'e06_alt-dusts3_confusion.npy', 'e06_alt-fogs3_confusion.npy', 'e06_clean_confusion.npy', 'e06_dusts3_confusion.npy', 'e06_fogs3_confusion.npy', 'e06s7.csv', 'e06s7_alt-dusts3_confusion.npy', 'e06s7_alt-fogs3_confusion.npy', 'e06s7_clean_confusion.npy', 'e06s7_dusts3_confusion.npy', 'e06s7_fogs3_confusion.npy', 'e60.csv', 'e60_alt-dusts3_confusion.npy', 'e60_alt-fogs3_confusion.npy', 'e60_clean_confusion.npy', 'e60_dusts3_confusion.npy', 'e60_fogs3_confusion.npy', 'e61.csv', 'e61_alt-dusts3_confusion.npy', 'e61_alt-fogs3_confusion.npy', 'e61_clean_confusion.npy', 'e61_dusts3_confusion.npy', 'e61_fogs3_confusion.npy'] errors: []\n"}
+,{"stream_name":"stderr","time":615.267406183,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":615.267433934,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":615.554338259,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":615.55438092,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":616.456156621,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":617.547745988,"data":"[NbConvertApp] Writing 297610 bytes to __results__.html\n"}
+]
