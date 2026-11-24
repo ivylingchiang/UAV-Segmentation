@@ -393,7 +393,6 @@ Adverse-Val 高估了效益，因為合成的霧比真實的霧更亮，且訓�
 ImageNet 編碼器從 ResNet-34 到 ConvNeXt-Small 穩定進步。
 自監督的 DINOv3 編碼器 [8] 表現更好，但僅限於降低編碼器學習率的情況。
 以 DINOv3 ViT-L/16 為編碼器的 DPT 解碼器是最佳的單一模型。
-另有四種架構（表格下半部）有規劃但未訓練。
 
 **表 9：** 候選架構。分數：第 0 折，官方指標，原始分數（無 TTA、無過濾），使用交叉熵（cross-entropy, CE）或 CE + Lovász 損失（式 (5)），訓練所列的 epoch 數。Out.：解碼器在上取樣之前的輸出步幅（output stride）。預訓練：IN = 監督式 ImageNet（ConvNeXt-Small：ImageNet-12k，再於 ImageNet-1k 上微調）；DINOv3 = 在 LVD-1689M 上自監督預訓練。Earlier ens.：第 2–8 輪某個集成的成員（見完整報告）。Final：最終模型的兩個家族之一（第 4.2 節）。
 
@@ -409,10 +408,6 @@ ImageNet 編碼器從 ResNet-34 到 ConvNeXt-Small 穩定進步。
 | U-Net | ConvNeXt-Large | DINOv3 | 1 | 203M | -- | -- | -- | 0.6811 | 僅第 0 折 (fold 0 only) |
 | DPT [12] | ViT-L/16 [8] | DINOv3 | 2 | 343M | -- | -- | -- | 0.7223 | earlier ens. |
 | DPT | ViT-L/16，+ 10 ep 於 $1.5\times$ | DINOv3 | 2 | 343M | -- | -- | -- | **0.7471**$^\dagger$ | **final** ($w=0.8$) |
-| U-Net | RegNetY-040 | IN | 1 | -- | -- | -- | -- | -- | 已取消 (cancelled) |
-| DeepLabV3+ [13] | ResNet-101 | IN | 4 | -- | -- | -- | -- | -- | 未執行 (not run) |
-| UPerNet [14] | ConvNeXt-B | IN-22k | 4 | -- | -- | -- | -- | -- | 未執行 (not run) |
-| Mask2Former [15] | Swin-B | IN | 4 | -- | -- | -- | -- | -- | 未執行 (not run) |
 
 $^\dagger$ 將 60 epoch 的 ViT-L 模型在放大 $1.5\times$ 的輸入上再微調 10 個 epoch（總計 70 個 epoch）。
 
@@ -420,7 +415,7 @@ $^\dagger$ 將 60 epoch 的 ViT-L 模型在放大 $1.5\times$ 的輸入上再微
 在 U-Net 家族內，分數隨編碼器容量（ResNet-34 到 ConvNeXt-Small）及訓練排程長度（30 到 60 個 epoch）上升。
 DINOv3 ConvNeXt-Small 在完整編碼器學習率下低於其監督式對應模型（$-0.0155$），但在 $0.1\times$ 下則高於它（$+0.0224$）。
 兩個輸出較粗的解碼器（SegFormer 步幅 4、DPT 步幅 2）在實際上並未因此吃虧，因為它們是以雙線性方式上取樣 logits，而非上取樣標籤。
-我們沒有使用 Mask2Former 這類以遮罩為基礎的解碼器，因為它們在步幅 4 下預測，而且完整的 DINOv3 訓練配方無法放入可用的 GPU 記憶體。
+我們沒有使用 Mask2Former [13] 這類以遮罩為基礎的解碼器，因為它們在步幅 4 下預測，而且完整的 DINOv3 訓練配方無法放入可用的 GPU 記憶體。
 
 ### 4.2 最終模型 (Final Model)
 
@@ -519,7 +514,7 @@ $$
 此外，它沒有明確懲罰不存在類別的零散像素，而這正是基準模型最大的誤差來源（第 8.3 節）。
 
 **對所有類別的逐影像 Lovász-Softmax (Per-image Lovász-Softmax over all classes).**
-Lovász-Softmax 損失 [16] 是 Jaccard 損失 $1-\mathrm{IoU}$ 的凸替代函數（convex surrogate）。
+Lovász-Softmax 損失 [14] 是 Jaccard 損失 $1-\mathrm{IoU}$ 的凸替代函數（convex surrogate）。
 對一張 softmax 機率為 $p_{i,c}$ 的影像，若 $y_i = c$，令 $m_c(i) = 1 - p_{i,c}$，否則令 $m_c(i) = p_{i,c}$。
 損失為
 
@@ -557,16 +552,16 @@ Lovász 項使 ResNet-34 的分數提高 $+0.058$，EfficientNet-B4 提高 $+0.0
 ### 5.2 最佳化器與學習率排程 (Optimizer and Learning Rate Schedule)
 
 表 12 列出最終模型的最佳化設定，圖 9 繪出學習率排程。
-我們使用 AdamW [17]，它將權重衰減與自適應更新解耦，因此正則化強度不取決於各參數的步長。
+我們使用 AdamW [15]，它將權重衰減與自適應更新解耦，因此正則化強度不取決於各參數的步長。
 學習率在第一個 epoch 內從零線性上升。
-這在新的解碼器仍產生雜訊梯度時，限制了對預訓練編碼器的大幅更新；之後學習率依餘弦衰減 [18] 降到基準值的 1%，並逐 iteration 更新。
+這在新的解碼器仍產生雜訊梯度時，限制了對預訓練編碼器的大幅更新；之後學習率依餘弦衰減 [16] 降到基準值的 1%，並逐 iteration 更新。
 兩個 DINOv3 編碼器都使用解碼器學習率的 $0.1\times$，這是微調預訓練 Transformer 的常見設定。
 對 DINOv3 ConvNeXt-Small 而言，這個選擇具有決定性：在完整學習率下它在第 0 折得到 0.6748，在 $0.1\times$ 下則得到 0.7127（表 9）。
 在 $1.5\times$ 輸入上的微調從 60 epoch 的 checkpoint 繼續，學習率為我們先前微調實驗的一半（$5\times10^{-5}$ 而非 $10^{-4}$），與其減半的批次大小成比例。
 梯度被裁剪至 $\ell_2$ 範數 1.0。
-評估時，我們保留權重的指數移動平均（exponential moving average, EMA）[19]，其衰減率在 $n$ 次更新後以 $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ 逐步提高。
+評估時，我們保留權重的指數移動平均（exponential moving average, EMA）[17]，其衰減率在 $n$ 次更新後以 $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ 逐步提高。
 ViT-L 模型以 bfloat16 訓練，並在編碼器中使用梯度檢查點（gradient checkpointing）。
-ConvNeXt-Small 模型使用 fp16 混合精度 [20] 搭配動態損失縮放（dynamic loss scaling）。
+ConvNeXt-Small 模型使用 fp16 混合精度 [18] 搭配動態損失縮放（dynamic loss scaling）。
 
 **表 12：** 最終模型的最佳化設定。LR：學習率；wd：權重衰減；enc.：編碼器；FT：ViT-L 模型在 $1.5\times$ 輸入上的微調。
 
@@ -1191,7 +1186,7 @@ Kaggle 提交紀錄見圖 14。
 蒸餾實驗的教師模型是只在訓練集上訓練的各折模型。
 
 **第三方資源 (Third-party resources).**
-ResNet-34、EfficientNet-B4 與 MiT-B2 的 ImageNet-1k 預訓練權重，隨 `segmentation_models_pytorch` [21] 發布（MIT 授權），ConvNeXt-Tiny 與 ConvNeXt-Small 的權重則透過 `timm` 取得（Apache-2.0）；
+ResNet-34、EfficientNet-B4 與 MiT-B2 的 ImageNet-1k 預訓練權重，隨 `segmentation_models_pytorch` [19] 發布（MIT 授權），ConvNeXt-Tiny 與 ConvNeXt-Small 的權重則透過 `timm` 取得（Apache-2.0）；
 Albumentations [2]（MIT）用於資料增強，包括在一個天氣增強實驗中使用的 `RandomFog`；
 `segmentation_models_pytorch` 的 Lovász-Softmax 實作，經包裝後對所有類別計算。
 DINOv3 ViT-L/16 與 ConvNeXt 權重（`*.dinov3_lvd1689m`，透過 `timm`）[8]，由 Meta 以 DINOv3 License 發布，此授權並非 OSI 認可的開源授權；它們用於這個非商業的課程專案，而以 ImageNet 預訓練的 20 模型集成並不依賴它們。
