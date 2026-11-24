@@ -4,11 +4,10 @@ Layout required by the assignment (a different layout costs 10 points):
     report.pdf
     code/   Python code, configs, tests, scripts, README
             code/docs/report_full.pdf  complete 43-page report (all nine rounds)
-            code/docs/dev/             development notes per round (Chinese)
     fig/    execution logs, metrics, and figures of the training / evaluation runs
 
 Only git-tracked files are packed, so checkpoints, OOF arrays, datasets and the
-virtual environment are never included.
+virtual environment are never included. The development notes (dev/) stay in the repo only.
 
 Usage (from the repo root, after `make -C report`):
     python scripts/package_moodle.py                     # -> build/N26150728_江佩霖_HW2.zip
@@ -20,9 +19,9 @@ Usage (from the repo root, after `make -C report`):
     PDFs        photo-like raster images (> 300 KB, > 32768 colours, opaque) are re-encoded as JPEG q88
                 at the same resolution; text, vector graphics, plots and the pixel-level mask figures
                 stay untouched (page count and extracted text are checked to be unchanged)
-    PNGs        run figures in fig/outputs/ and the dev-note figures in code/docs/dev/ are reduced to a
-                256-colour palette (dithered for photo-like images); the Kaggle screenshots stay as they are
-The full zip (~77 MB) failed to upload to Moodle with a post_max_size error; --compact gives ~29 MB.
+    PNGs        run figures in fig/outputs/ are reduced to a 256-colour palette (dithered for
+                photo-like images); the Kaggle screenshots stay as they are
+The full zip (~77 MB) failed to upload to Moodle with a post_max_size error; --compact gives ~21 MB.
 """
 import hashlib
 import io
@@ -40,9 +39,8 @@ STUDENT_NAME = "江佩霖"
 # code/: everything needed to run the pipeline (paths relative to the repo root)
 CODE_PATHS = ["main.py", "requirements.txt", "pytest.ini", "README.md",
               "configs", "src", "tests", "scripts", "kaggle"]
-# code/docs/: the full report and the development notes
+# code/docs/: the full report (the development notes in dev/ are not packed)
 FULL_REPORT = "report/archive/full_v1/report_full.pdf"
-DOCS_PATHS = ["dev"]
 RECORD_DIR = "moodle_submission"
 # Private strings (lab host alias, account names, ...) that must never be packed, one per line.
 # The file is git-ignored, so the strings themselves never enter the repo or the zip.
@@ -83,7 +81,6 @@ def main():
     entries = [(report, "report.pdf")]
     entries += [(ROOT / p, f"code/{p}") for p in tracked(CODE_PATHS)]
     entries.append((ROOT / FULL_REPORT, "code/docs/report_full.pdf"))
-    entries += [(ROOT / p, f"code/docs/{p}") for p in tracked(DOCS_PATHS)]
     for p in tracked(FIG_PATHS):
         if Path(p).suffix in FIG_SKIP_SUFFIXES:
             continue
@@ -143,7 +140,7 @@ def compact_payload(src: Path, arc: str) -> bytes:
     data = src.read_bytes()
     if src.suffix == ".pdf":
         return compact_pdf(data)
-    if src.suffix == ".png" and (arc.startswith("fig/outputs/") or arc.startswith("code/docs/dev/")):
+    if src.suffix == ".png" and arc.startswith("fig/outputs/"):
         small = quantize_png(data)
         return small if len(small) < len(data) else data
     return data

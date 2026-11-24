@@ -14,7 +14,7 @@ code/
 |-- main.py      # train/eval/predict/submit/selfcheck,
 |                # oof/tune-presence/build-cache
 |-- configs/     # base.yaml + one YAML per experiment
-|-- docs/        # report_full.pdf, dev/ (App. B)
+|-- docs/        # report_full.pdf (App. B)
 |-- tests/       # unit tests: RLE, metric, splits
 `-- src/
     |-- config.py   # YAML inheritance, CLI overrides
@@ -84,10 +84,9 @@ The Kaggle submissions are shown in \cref{fig:kaggle}.\par}
 This report concentrates on the final model. The complete development record is included in the submission zip:
 \begin{itemize}
   \item \code{code/docs/report_full.pdf}: the complete 43-page report, with all nine experiment rounds, the 34 Kaggle submissions, every ablation of these rounds, and the distillation and consistency-training experiments. It predates the augmentation ablation of \cref{sec:preprocessing}; where its Sec.~6.3 describes the effect of augmentation, \cref{sec:preprocessing} of this report applies.
-  \item \code{code/docs/dev/}: development notes for each experiment round (in Chinese), with figures.
   \item \code{fig/}: the training and evaluation logs, metrics, and learning curves of every run, and the Kaggle screenshots.
 \end{itemize}
-The source code repository keeps the same records.
+The per-round development notes (in Chinese) are kept in the source code repository and are not part of the submission zip.
 
 \section{Use of Test Images and Third-party Resources}
 \label{app:disclosure}
