@@ -13,7 +13,7 @@ Usage (from the repo root, after `make -C report`):
     python scripts/package_moodle.py                     # -> build/N26150728_江佩霖_HW2.zip
     python scripts/package_moodle.py --with-predictions  # also pack val_predictions.png (~260 MB more)
     python scripts/package_moodle.py --record            # also keep a copy and a manifest in moodle_submission/
-    python scripts/package_moodle.py --compact --record  # smaller zip for the Moodle upload (needs pillow, pikepdf)
+    python scripts/package_moodle.py --compact --record  # smaller zip, ~21 MB (needs pillow, pikepdf)
 
 --compact recompresses image content only, at pack time (the repo files are not changed):
     PDFs        photo-like raster images (> 300 KB, > 32768 colours, opaque) are re-encoded as JPEG q88
@@ -21,7 +21,8 @@ Usage (from the repo root, after `make -C report`):
                 stay untouched (page count and extracted text are checked to be unchanged)
     PNGs        run figures in fig/outputs/ are reduced to a 256-colour palette (dithered for
                 photo-like images); the Kaggle screenshots stay as they are
-The full zip (~77 MB) failed to upload to Moodle with a post_max_size error; --compact gives ~21 MB.
+The submitted zip is built without --compact (~52 MB). --compact was added when Moodle uploads failed with a
+post_max_size error; the errors turned out to be transient, so it is kept only as a fallback.
 """
 import hashlib
 import io
