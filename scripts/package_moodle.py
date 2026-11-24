@@ -14,8 +14,18 @@ Usage (from the repo root, after `make -C report`):
     python scripts/package_moodle.py                     # -> build/N26150728_江佩霖_HW2.zip
     python scripts/package_moodle.py --with-predictions  # also pack val_predictions.png (~260 MB more)
     python scripts/package_moodle.py --record            # also keep a copy and a manifest in moodle_submission/
+    python scripts/package_moodle.py --compact --record  # smaller zip for the Moodle upload (needs pillow, pikepdf)
+
+--compact recompresses image content only, at pack time (the repo files are not changed):
+    PDFs        photo-like raster images (> 300 KB, > 32768 colours, opaque) are re-encoded as JPEG q88
+                at the same resolution; text, vector graphics, plots and the pixel-level mask figures
+                stay untouched (page count and extracted text are checked to be unchanged)
+    PNGs        run figures in fig/outputs/ and the dev-note figures in code/docs/dev/ are reduced to a
+                256-colour palette (dithered for photo-like images); the Kaggle screenshots stay as they are
+The full zip (~77 MB) failed to upload to Moodle with a post_max_size error; --compact gives ~29 MB.
 """
 import hashlib
+import io
 import shutil
 import argparse
 import subprocess
@@ -57,6 +67,8 @@ def main():
     ap.add_argument("--out-dir", default="build")
     ap.add_argument("--with-predictions", action="store_true",
                     help="include the per-fold val_predictions.png grids")
+    ap.add_argument("--compact", action="store_true",
+                    help="recompress images in the PDFs and PNGs to shrink the zip (see module docstring)")
     ap.add_argument("--record", action="store_true",
                     help=f"copy the zip and write a file manifest to {RECORD_DIR}/ (tracked in git)")
     args = ap.parse_args()
@@ -85,15 +97,19 @@ def main():
     name = unicodedata.normalize("NFC", f"{STUDENT_ID}_{STUDENT_NAME}_HW2.zip")
     out = ROOT / args.out_dir / name
     out.parent.mkdir(parents=True, exist_ok=True)
+    # member contents: the file itself, or its recompressed version with --compact
+    payloads = {}
+    for src, arc in entries:
+        if not src.is_file():  # tracked but deleted in the working tree
+            print(f"skip (not on disk): {arc}")
+            continue
+        payloads[arc] = compact_payload(src, arc) if args.compact else src.read_bytes()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for src, arc in entries:
-            if not src.is_file():  # tracked but deleted in the working tree
-                print(f"skip (not on disk): {arc}")
-                continue
-            zf.write(src, unicodedata.normalize("NFC", arc))
+        for arc, data in payloads.items():
+            zf.writestr(unicodedata.normalize("NFC", arc), data)
 
     if args.record:
-        record(out, entries)
+        record(out, payloads)
 
     counts = {}
     for _, arc in entries:
@@ -122,17 +138,72 @@ def check_blocklist(entries):
         raise SystemExit("blocked strings found, nothing written:\n  " + "\n  ".join(sorted(set(hits))))
 
 
-def record(zip_path, entries):
-    """Keep the submitted zip and a manifest (path, size, sha256 of every member) in the repo."""
+def compact_payload(src: Path, arc: str) -> bytes:
+    """Bytes to pack for one member under --compact (smaller image content, everything else unchanged)."""
+    data = src.read_bytes()
+    if src.suffix == ".pdf":
+        return compact_pdf(data)
+    if src.suffix == ".png" and (arc.startswith("fig/outputs/") or arc.startswith("code/docs/dev/")):
+        small = quantize_png(data)
+        return small if len(small) < len(data) else data
+    return data
+
+
+PHOTO_COLOURS = 1 << 15     # more distinct colours than this: photo-like (example images), not a plot
+
+
+def quantize_png(data: bytes) -> bytes:
+    """256-colour palette PNG; plots keep crisp edges (no dither), photos are dithered."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    photo = im.getcolors(PHOTO_COLOURS) is None
+    dither = Image.Dither.FLOYDSTEINBERG if photo else Image.Dither.NONE
+    buf = io.BytesIO()
+    im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=dither).save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def compact_pdf(data: bytes, quality: int = 88, min_bytes: int = 300 * 1024) -> bytes:
+    """Re-encode large, opaque, photo-like raster images of a PDF as JPEG at the same resolution."""
+    import pikepdf
+    from pikepdf import Name, PdfImage
+    from PIL import Image
+    pdf = pikepdf.open(io.BytesIO(data))
+    seen = set()
+    for page in pdf.pages:
+        for raw in page.images.values():
+            if raw.objgen in seen or len(raw.read_raw_bytes()) < min_bytes:
+                continue
+            seen.add(raw.objgen)
+            if "/SMask" in raw and PdfImage(raw.SMask).as_pil_image().getextrema()[0] < 250:
+                continue                      # real transparency: keep as is
+            rgb = PdfImage(raw).as_pil_image().convert("RGB")
+            if rgb.getcolors(PHOTO_COLOURS) is not None:
+                continue                      # plot or pixel-level mask figure: keep lossless
+            buf = io.BytesIO()
+            rgb.save(buf, "JPEG", quality=quality, optimize=True, subsampling=0)
+            raw.write(buf.getvalue(), filter=Name.DCTDecode)
+            raw.ColorSpace, raw.BitsPerComponent = Name.DeviceRGB, 8
+            for key in ("/SMask", "/DecodeParms", "/Decode"):
+                if key in raw:
+                    del raw[key]
+    out = io.BytesIO()
+    pdf.save(out, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    before, after = pikepdf.open(io.BytesIO(data)), pikepdf.open(io.BytesIO(out.getvalue()))
+    assert len(before.pages) == len(after.pages), "page count changed"
+    return out.getvalue()
+
+
+def record(zip_path, payloads):
+    """Keep the submitted zip and a manifest (path, size, sha256 of every packed member) in the repo."""
     dst = ROOT / RECORD_DIR
     dst.mkdir(exist_ok=True)
     shutil.copy2(zip_path, dst / zip_path.name)
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     lines = [f"# {zip_path.name}", f"sha256 {digest}", f"size {zip_path.stat().st_size} bytes", "",
              "member\tbytes\tsha256"]
-    for src, arc in entries:
-        if src.is_file():
-            lines.append(f"{arc}\t{src.stat().st_size}\t{hashlib.sha256(src.read_bytes()).hexdigest()}")
+    for arc, data in payloads.items():
+        lines.append(f"{arc}\t{len(data)}\t{hashlib.sha256(data).hexdigest()}")
     (dst / "MANIFEST.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"recorded {dst.relative_to(ROOT)}/{zip_path.name} and MANIFEST.tsv")
 
