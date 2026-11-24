@@ -67,35 +67,41 @@ The weather synthesis below was evaluated on an earlier CNN model and not adopte
 
 \paragraph{Effect of the baseline augmentation}
 To test whether flipping and jitter help, we retrained the 30-epoch U-Net ResNet-34 control of \cref{tab:main} without photometric jitter, and without both flip and jitter,
-and evaluated all models on the clean fold-0 validation set and on its synthetic fog and dust versions (Adverse-Val, \cref{sec:weather-synth,tab:aug-ablation}; \cref{tab:base-aug}).
+and evaluated the models on the clean fold-0 validation set, on its synthetic fog and dust versions (Adverse-Val, \cref{sec:weather-synth,tab:aug-ablation}), and on the public leaderboard (\cref{tab:base-aug}).
 The random crop is kept in every run, since full images at batch size 8 do not fit in the memory of a T4 GPU.
-On clean images the three scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}).
-\textbf{On synthetic weather, however, removing photometric jitter lowers the score by 0.093} (0.08--0.12 per condition and seed), about six times the difference between the two seeds (0.015),
-and by 0.041 on the alt variants; removing the flip as well changes the score by a further $-0.013$, within the seed difference.
-Jitter thus makes the model markedly more robust to contrast loss and color casts although no synthetic weather is used in training,
-while flipping has no measurable effect in either setting.
-The clean validation images share the weather and lighting of the training images, which explains why the clean score does not show the benefit.
-Synthetic fog is brighter than the real one (\cref{sec:weather-synth}), so the size of the gain on the real Fog and Dust images is unknown;
-unlike in \cref{tab:aug-ablation}, however, no model here is trained with the synthesizer used for evaluation.
-The final models were trained before this ablation and keep the baseline augmentation; we did not repeat the ablation on them.
+On clean images the scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}).
+On Adverse-Val, removing jitter lowers the score by 0.093, about six times the difference between the two seeds (0.015), and by 0.041 on the alt variants.
+\textbf{This gain did not transfer to the real test images}: the three public scores lie within 0.003, and the model with jitter scores lowest.
+Since the clean scores are equal, a gain of this size on the Fog and Dust images (20\% of the test set) would raise the public score by about 0.019; none is observed.
+As with the weather augmentation below, Adverse-Val overestimates robustness to the real unseen weather.
+Flipping has no measurable effect in any of the three evaluations.
+
+In this small setting, the baseline augmentation therefore gives no measurable gain, and no measurable loss.
+The setting is also one in which little gain is expected: the validation score of the control still rises in the last epochs (best epochs 27--30), so the model has not yet started to overfit.
+For vision transformers, Steiner et al.~\cite{steiner2022augreg} report that the benefit of augmentation and regularization depends strongly on model capacity and training length,
+and that applying them to a model that is too small or trained too briefly can even lower its quality.
+The final models are much larger (343M parameters for ViT-L vs.\ 24.4M) and trained for 60 epochs,
+so we kept the baseline augmentation, which they used from the start.
+We did not repeat the ablation on them, so its effect on the final models is not measured.
 
 \begin{table}[t]
   \centering
   \caption{Baseline augmentation ablation on the 30-epoch U-Net ResNet-34 control (CE, fold 0, raw score without post-processing or TTA; two T4 GPUs).
   All: $512\times512$ random crop, flip, and jitter (\cref{tab:aug}); the crop is kept in every row.
-  Clean: fold-0 validation score. Fog/Dust s3: synthetic weather at severity 3; Adverse: their mean; Alt: mean of the alt variants (\cref{tab:aug-ablation}).
+  Clean: fold-0 validation score. Adverse: mean of synthetic fog and dust at severity 3; Alt: mean of the alt variants (\cref{tab:aug-ablation}).
+  Public: Kaggle public score of the same model; --: not submitted.
   $\Delta$ relative to the first row; the second row repeats the first with training seed 7 and shows the seed noise.}
   \label{tab:base-aug}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lccccc@{}}
+  \begin{tabular}{@{}lcccc@{}}
     \toprule
-    Augmentation & Clean ($\Delta$) & Fog s3 & Dust s3 & Adverse ($\Delta$) & Alt \\
+    Augmentation & Clean ($\Delta$) & Adverse ($\Delta$) & Alt & Public \\
     \midrule
-    All (control)      & 0.5437            & 0.4298 & 0.4174 & 0.4236            & 0.5240 \\
-    All (seed 7)       & 0.5486 ($+0.005$) & 0.4458 & 0.4323 & 0.4390 ($+0.015$) & 0.5280 \\
-    No jitter          & 0.5440 ($+0.000$) & 0.3251 & 0.3362 & 0.3306 ($-0.093$) & 0.4834 \\
-    No flip, no jitter & 0.5498 ($+0.006$) & 0.3073 & 0.3274 & 0.3174 ($-0.106$) & 0.4840 \\
+    All (control)      & 0.5437            & 0.4236            & 0.5240 & 0.50335 \\
+    All (seed 7)       & 0.5486 ($+0.005$) & 0.4390 ($+0.015$) & 0.5280 & --      \\
+    No jitter          & 0.5440 ($+0.000$) & 0.3306 ($-0.093$) & 0.4834 & 0.50606 \\
+    No flip, no jitter & 0.5498 ($+0.006$) & 0.3174 ($-0.106$) & 0.4840 & 0.50490 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -167,7 +173,7 @@ the synthetic-weather model scores 0.0032 lower publicly (0.61272 vs.\ 0.61593) 
 which leaves an implied change of only about $+0.008$ on the real Fog and Dust images, far below the $+0.056$ on Adverse-Val (\cref{sec:robustness}).
 Adverse-Val overestimates the benefit because synthetic fog is brighter than the real one and the same synthesizer generates both training and evaluation data.
 We therefore did not adopt weather augmentation.
-That horizontal flipping is label-preserving is supported by horizontal-flip TTA, which adds $+0.003$ to $+0.004$ on clean as well as synthetic-weather images, although training with flipping gives no measurable gain on clean or synthetic-weather images (\cref{tab:base-aug}).
+That horizontal flipping is label-preserving is supported by horizontal-flip TTA, which adds $+0.003$ to $+0.004$ on clean as well as synthetic-weather images, although training with flipping gives no measurable gain (\cref{tab:base-aug}).
 
 \subsection{Using Unlabeled Degraded Test Images}
 \label{sec:degraded}
