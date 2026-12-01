@@ -1,0 +1,6 @@
+# E55 checkpoints evaluated on inputs upscaled x1.5 instead of x2 (inference only). As a second ensemble family
+# next to E55 at x2 this gives a two-scale TTA whose weight is fitted on the OOF predictions (dev/e12_plan.md).
+_base_: ../v11/e55_e54_hr20_ft10.yaml
+exp_name: e55_eval_x15
+input:
+  scale: 1.5

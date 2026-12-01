@@ -1,6 +1,6 @@
 # 03 結果總覽（第 1–9 版）
 
-> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）；同日加入第 9 版 DINOv3 encoder 的 fold 0 結果（S26、S27）；2026-11-16 加入 E50 五折（S28、S29）；2026-11-17 加入 E52b 五折、E54 fold 0 與 fold 1（S31）；2026-11-18 加入 E54 五折與含 E54 的 ensemble（S32、S33）與 E50 加 CNN 成員的 ensemble（S30）；2026-11-17 加入 E52b 五折、E54 fold 0（S31），並補上第 6 – 9 版與本文件的圖
+> 文件建立日期：2026-10-26（截至提交 S17）；2026-11-03 更新至第 6 版（S19）；2026-11-04 更新至第 7 版第一階段（S21）；2026-11-10 加入第 7 版第二階段的單一模型結果與第 8 版；2026-11-11 加入第二階段的 ensemble（S22、S23）；2026-11-15 加入第 8 版的 Small 60 五折與 ensemble（S24、S25）；同日加入第 9 版 DINOv3 encoder 的 fold 0 結果（S26、S27）；2026-11-16 加入 E50 五折（S28、S29）；2026-11-17 加入 E52b 五折、E54 fold 0 與 fold 1（S31）；2026-11-18 加入 E54 五折與含 E54 的 ensemble（S32、S33）與 E50 加 CNN 成員的 ensemble（S30）；2026-11-17 加入 E52b 五折、E54 fold 0（S31），並補上第 6 – 9 版與本文件的圖；2026-12-01 加入 §5.1 擬合診斷（E55 fold 0、S38 之後）
 > 目的：彙整各版本的實驗、提交與結論，作為閱讀各版本文件的入口。各實驗的細節以各版本的 `eNN_report.md` 與 [02_experiment_log.md](02_experiment_log.md) 為準。
 > 分數說明：「本地」為 fold 0（800 張驗證影像）的官方 per-image metric；「public」為 Kaggle public leaderboard（約 80% 的 test）。除非註明，本地分數為原始分數（未套用存在性過濾）。
 
@@ -167,6 +167,72 @@
 5. **Fold 0 上的 ensemble 評估**：只要所有成員都沒有用 fold 0 訓練，fold 0 的 ensemble 分數就沒有洩漏（e05）。同架構的五折平均則沒有無洩漏的本地估計。
 6. **跨架構的五折 OOF**：每個 fold 都有三個沒看過該 fold 的模型，它們的 ensemble 在五個 fold 上合起來就是 4000 張的 OOF，可用來選權重與門檻；以留一折選參，再在留下的 fold 上精確評估，即可得到無洩漏的估計（e06）。15 個模型的 test ensemble 本身仍沒有無洩漏的估計。
 
+### 5.1 擬合診斷（2026-12-01，E55 fold 0 之後）
+
+依據：`outputs/lab/` 中 E50、E51、E52、E52b、E54 各 fold 的 `metrics.csv` 與 `val_summary.json`，gpu-5090 上 E55 fold 0 的 `metrics.csv`、`val_summary.json` 與 fold 1 第 1 個 epoch，以及 `submissions/log.csv` 中所有有本地分數的提交。
+
+**結論**：目前的模型沒有明顯的 overfitting；有輕微的 underfitting，主因是解析度（E55 正在處理）；損失最大的是本地到 public 固定約 0.03 的落差，看起來是測試集分布不同，不是過擬合。
+
+#### 5.1.1 目前狀況
+
+| 項目 | 本地 | Public |
+| --- | --- | --- |
+| S32（E54 + E52b ensemble，目前選定的最終提交之一） | 0.7651（五折無洩漏） | 0.73153 |
+| S38（E55 fold 0 單一模型，hflip TTA + `v7s2_ens.json`） | 0.7686（TTA）／0.7663（原始） | **0.73940** |
+| E55 fold 1（訓練中） | 第 1 個 epoch 0.7760（E54 fold 1 最終 0.7600） | — |
+
+E55 一個單一模型已經高於 S32 整個 ensemble。
+
+注意：`queue_v12.log` 的「E55 fold 0: 0.7686 (E54 0.7471)」中，0.7686 取自 `val_summary.json`（含 hflip TTA），0.7471 是 E54 `metrics.csv` 的原始分數，兩者條件不同。同條件比較：TTA 0.7686 對 0.7491，+0.0195；原始 0.7663 對 0.7471，+0.0192。兩者都超過 §2.2（e11_implementation.md）的 +0.010 門檻，所以跑五折的決策不受影響。
+
+#### 5.1.2 Overfitting：沒有明顯跡象
+
+- **best epoch 幾乎都是最後一個**：E50、E52b、E54、E55 共 16 個 fold，best epoch 都在最後 0 – 3 個 epoch 內。val 分數沒有先升後降。
+- **train loss 不比 val loss 低**：E50 fold 1 – 4 的 train loss 約 0.26，val loss 約 0.19 – 0.22。train 的 loss 是在增強過的 crop 上算的，偏高是正常的；模型沒有把訓練集背下來。
+- **fold 0 的 val loss 輕微上升**：E50 fold 0 第 16 到第 60 個 epoch，val loss 0.302 → 0.329，但 val 分數同時 0.694 → 0.722。這是對少數難的像素過度自信（校準變差），不影響 metric；存在性門檻本來就是在 OOF 上擬合的。影響約 0。
+- **真正的過擬合出現過一次，已修正**：E51、E52（DINOv3 ConvNeXt，encoder 用完整學習率）的 val loss 從約 0.39 升到 0.41 – 0.42。encoder 學習率改為 0.1 倍（E52b）後，ConvNeXt-S fold 0 從 0.6748 升到 0.7127，**+0.038**。這是唯一一次因破壞預訓練特徵而明顯損失分數的例子。
+- **權重與門檻沒有過擬合 OOF**：在 OOF 上調整的版本在 public 上也比較高（S28 對 S29 +0.0023，S19 對 S18 +0.0042），調整的效果有轉移到 public。
+
+#### 5.1.3 Underfitting：有，可量化
+
+| 來源 | 證據 | 還能拿回多少（估計） |
+| --- | --- | --- |
+| 解析度（16 px patch 太粗） | x1.5（E54）：五折 +0.021 – +0.025；x2（E55）：fold 0 再 +0.019，public 0.72145 → 0.73940（+0.018） | E55 五折做完後，public 估計約 0.745 – 0.75（以往單一 fold 到五折 ensemble 約 +0.008，S31 → S33） |
+| 訓練長度 | val 在最後一個 epoch 仍在上升，但很慢：E55 最後幾個 epoch 每個約 +0.0003；以往多訓練 10 epochs 約 +0.005 | 約 +0.003 – +0.005，已包含在 E55 的增益中 |
+| 模型容量 | ViT-H+（E53）尚未測試 | 未知；三天內只能跑 fold 0，不會進 ensemble |
+
+E55 的 +0.019 中，約 +0.005 可歸給多訓練 10 epochs（第 4 版的經驗），約 +0.014 歸給解析度。E55c 對照沒有跑，這個拆分是估計。
+
+#### 5.1.4 本地到 public 的落差
+
+| 時期 | 本地 − public |
+| --- | --- |
+| CNN 單一模型與 ensemble（10 月，S1 – S25） | +0.025 – +0.042 |
+| v10 增強消融（E06、E60、E61，原始分數） | +0.038 – +0.045 |
+| DINOv3 ViT-L（E50、E54；S26 – S33） | +0.032 – +0.034 |
+| E55 fold 0（S38） | **+0.029** |
+
+- 從 0.55 的 baseline 到 0.77 的模型，落差都差不多，連沒有調參的原始模型也一樣。所以這不是對驗證集過擬合，而是測試集分布不同。最可能的原因是 test 有 20% 是訓練集沒有的 Fog / Dust（§1），本地驗證完全不含這兩種天候（§6）。public 子集的組成不知道，所以無法直接驗證。
+- 更強的預訓練 backbone 讓落差從約 0.04 縮到約 0.03，這是目前唯一確定有效的方法。專門處理天候的方法（合成天候增強、FDA、pseudo-label；§4.2、§4.3）在 public 上都沒有可量測的增益。
+- 理論上限約 +0.03，實際能拿回的應該很少。
+
+#### 5.1.5 Public 與 private
+
+Public 只包含約 80% 的 test。public 差距在 0.002 以內的候選，用 public 來選與隨機差不多；private 與 public 的差異估計約 ±0.005。最終兩個提交以五折無洩漏分數為主（e12_plan.md §5），不追 public 的小差距。
+
+#### 5.1.6 各因素的影響
+
+| 因素 | 對分數的影響 |
+| --- | --- |
+| Overfitting（目前的模型） | 約 0 |
+| Overfitting（E51 / E52 的 encoder 學習率，已修正） | 曾經 −0.038 |
+| Underfitting：解析度 | E55 修正中，+0.014 – +0.019 |
+| Underfitting：訓練長度 | 剩約 +0.003 – +0.005 |
+| 本地到 public 的分布落差 | 約 −0.03（大部分難以拿回） |
+| Public 與 private 的選擇雜訊 | 約 ±0.005 |
+
+下一步照 e12_plan.md：E55 五折、E55 的兩尺度推論（x1.5 + x2，權重在 OOF 上選）與 ensemble。
+
 ---
 
 ## 6. 限制
@@ -232,7 +298,7 @@
 | [00_implementation_plan.md](00_implementation_plan.md) | 整體規劃、related work、實驗清單（含 §0.x 依結果的修正） | 規劃文件；部分方向已依結果修正 |
 | [01_dataset.md](01_dataset.md) | 資料集分析與統計 | 完成 |
 | [02_experiment_log.md](02_experiment_log.md) | 每個實驗的改動、原因與結果 | 持續更新 |
-| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S33 |
+| 03_results_summary.md（本文件） | 各版本結果總覽 | 截至 S33；§5.1 擬合診斷含 S38 |
 | e01–e09 `_implementation.md` | 各版本的設計與實作 | 第 1–9 版（第 7 版含第二階段）；第 9 版另有 [e09_lab_a5000.md](e09_lab_a5000.md)（lab 的腳本與流程） |
 | e01–e09 `_report.md` | 各版本的結果與分析 | 第 1–9 版（第 9 版含 E50 五折、E52b 五折、E50 + CNN 的 ensemble、E54 五折、含 E54 的 ensemble） |
 | `figures/dataset`、`figures/e01`–`figures/e09`、`figures/summary` | 各文件的圖（英文標示） | 第 1 – 9 版與本文件都有圖；第 6 – 9 版與 `summary` 由 `src/analysis/dev_figures.py` 產生 |

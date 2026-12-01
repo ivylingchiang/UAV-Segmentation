@@ -1,0 +1,20 @@
+# E55 (v11): E54 (DPT + DINOv3 ViT-L/16 at x1.5) fine-tuned 10 more epochs on inputs upscaled x2
+# (1200x1600, crop 1024), so that a 16 px patch covers 8 px of the original image. The x1.5 step gained
+# +0.021 to +0.025 on every fold, mostly on small-region classes (dev/e11_implementation.md §2).
+# Starts from the E54 checkpoint of the same fold; inference upscales by 2 and resizes the logits back.
+# Batch 4 as in E54 (1.78x tokens per crop); LR halved again (2.5e-5) because training starts from a
+# converged x1.5 model. RTX 5090 32 GB, bf16, grad checkpointing. Compare with E54 fold 0 (0.7471 raw).
+# init_from is relative to ~/uav-seg/code on the 5090 host.
+_base_: ../v9/e54_e50_hr15_ft10.yaml
+exp_name: e55_e54_hr20_ft10
+input:
+  scale: 2.0
+  train_crop: [1024, 1024]
+train:
+  init_from: ../outputs/e54_e50_hr15_ft10/fold{fold}/best.pt
+  epochs: 10
+  batch_size: 4
+  lr: 2.5e-5
+  warmup_epochs: 0.5
+eval:
+  batch_size: 2
