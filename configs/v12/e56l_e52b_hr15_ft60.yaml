@@ -1,0 +1,6 @@
+# E56L (v12): E56 with 60 instead of 10 fine-tuning epochs (cosine over 60, same LR and warmup). Fold 0 first;
+# folds 1-4 switch from E56 to E56L only if E56L fold 0 >= E56 fold 0 + 0.005 (seed noise). dev/e12_plan.md.
+_base_: e56_e52b_hr15_ft10.yaml
+exp_name: e56l_e52b_hr15_ft60
+train:
+  epochs: 60

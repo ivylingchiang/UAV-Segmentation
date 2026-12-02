@@ -1,0 +1,7 @@
+# E57 (v12): E51 (UNet + DINOv3 ConvNeXt-Large, 203M) with the encoder LR x0.1. At the full encoder LR E51 scored
+# 0.6811 on fold 0, below the supervised ConvNeXt-Small; the same LR change raised the DINOv3 ConvNeXt-Small from
+# 0.6748 (E52) to 0.7127 (E52b). Gate: fold 0 >= 0.7127 before folds 1-4. See dev/e12_plan.md.
+_base_: ../v9/e51_unet_convnext_large_dinov3.yaml
+exp_name: e57_dinov3_large_enclr01
+train:
+  encoder_lr_mult: 0.1

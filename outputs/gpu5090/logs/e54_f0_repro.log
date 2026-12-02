@@ -1,0 +1,2 @@
+2026-12-01 16:28:55 | best epoch 10 | val_official 0.7471 | dataset mIoU 0.7971 | fp/img 0.07 fn/img 0.83 | sparse 0.9417
+2026-12-01 16:28:55 | per-class IoU: 0:sky/bg=0.896  1:tree-A=0.818  2:road=0.870  3:ground-misc=0.666  4:house-A=0.797  5:tree-B=0.627  6:hedge=0.789  7:conifer=0.708  8:driveway=0.670  9:house-B=0.732  10:house-C=0.721  11:tree-C=0.770  12:fence=0.646  13:car=0.770  14:tree-D=0.720  15:roof-D=0.752

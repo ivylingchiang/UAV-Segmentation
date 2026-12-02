@@ -1,0 +1,12 @@
+2026-12-01 17:52:11 waiting for PID 41164
+=== 2026-12-01 18:10:11 eval fold 0, hflip TTA, presence none
+2026-12-01 18:12:56 | best epoch 10 | val_official 0.7686 | dataset mIoU 0.8159 | fp/img 0.06 fn/img 0.77 | sparse 0.9468
+2026-12-01 18:12:56 | per-class IoU: 0:sky/bg=0.917  1:tree-A=0.836  2:road=0.887  3:ground-misc=0.702  4:house-A=0.820  5:tree-B=0.653  6:hedge=0.809  7:conifer=0.718  8:driveway=0.699  9:house-B=0.764  10:house-C=0.737  11:tree-C=0.782  12:fence=0.681  13:car=0.799  14:tree-D=0.729  15:roof-D=0.764
+=== 2026-12-01 18:12:56 eval fold 0, hflip TTA, presence v7s2_ens
+2026-12-01 18:16:10 | best epoch 10 | val_official 0.7686 | after presence filter 0.7681 | dataset mIoU 0.8159 | fp/img 0.06 fn/img 0.77 | sparse 0.9468
+2026-12-01 18:16:10 | per-class IoU: 0:sky/bg=0.917  1:tree-A=0.836  2:road=0.887  3:ground-misc=0.702  4:house-A=0.820  5:tree-B=0.653  6:hedge=0.809  7:conifer=0.718  8:driveway=0.699  9:house-B=0.764  10:house-C=0.737  11:tree-C=0.782  12:fence=0.681  13:car=0.799  14:tree-D=0.729  15:roof-D=0.764
+=== 2026-12-01 18:16:11 predict (commit 300e283ae80cf31e48def3644045bdd696f52e62 + uncommitted configs/v11/e55_e54_hr20_ft10.yaml, dev/e11_implementation.md + configs/v11/e55c_e54_hr15_ft10more.yaml, scripts/lab/run_v11_next.sh + scripts/lab/run_e55.sh (build-cache step) + configs/v12, scripts/lab/run_v12.sh, scripts/lab/run_e55_sub.sh)
+2026-12-01 18:19:35 | Wrote 1000 masks to ../submissions/e55_f0_tta_v7s2/masks; presence filter changed 273 images
+2026-12-01 18:20:01 | Submission written and validated: ../submissions/e55_f0_tta_v7s2.zip
+-rw-rw-r-- 1 user user 54199862 Dec  1 18:19 ../submissions/e55_f0_tta_v7s2.zip
+=== 2026-12-01 18:20:01 done

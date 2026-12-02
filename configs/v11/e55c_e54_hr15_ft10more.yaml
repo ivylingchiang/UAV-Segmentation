@@ -1,0 +1,8 @@
+# E55c (v11, control for E55): E54 trained 10 more epochs at the same x1.5 scale (crop 768), with E55's
+# LR (2.5e-5) and start point. Run only if E55 gains +0.003 to +0.010 over E54 on fold 0, to separate the
+# effect of the x2 resolution from that of 10 more epochs (dev/e11_implementation.md §2.2).
+_base_: e55_e54_hr20_ft10.yaml
+exp_name: e55c_e54_hr15_ft10more
+input:
+  scale: 1.5
+  train_crop: [768, 768]

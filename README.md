@@ -2,37 +2,40 @@
 
 Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation).
 
-**Best submission: S32, Kaggle public 0.7315** (5-fold leakage-free estimate 0.7651), up from 0.5193 for the first baseline. It is an ensemble of two DINOv3-pretrained models, each trained on five folds, followed by a class-presence filter. Experiments stopped after version 9 (2026-11-18).
+**Best submission: S39, Kaggle public 0.7486** (5-fold leakage-free estimate 0.7811), up from 0.5193 for the first baseline. It averages five models of one architecture, a DPT decoder on a DINOv3 ViT-L/16 encoder trained on each of the five folds at increasing input scale, followed by a class-presence filter. Versions 1-9 ran until 2026-11-18; versions 10-12 (an augmentation ablation and further fine-tuning on an RTX 5090) followed until December. The v12 ensembles with the new members are still running.
 
 
 | Submission     | Models                                                                                                          | Local (5-fold leakage-free) | Public     |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------ |
-| **S32 (best)** | E54 x 5 folds (weight 0.8) + E52b x 5 folds (weight 0.2)                                                        | 0.7651                      | **0.7315** |
+| **S39 (best)** | E55 x 5 folds, presence thresholds fitted on out-of-fold predictions                                            | 0.7811                      | **0.7486** |
+| S40            | E55 x 5 folds, thresholds of an earlier single model instead of fitted ones                                    | 0.7784                      | 0.7451     |
+| S38            | E55, fold 0 only                                                                                                | 0.7663 (fold 0)             | 0.7394     |
+| S32            | E54 x 5 folds (weight 0.8) + E52b x 5 folds (weight 0.2); best until 2026-12-02                                | 0.7651                      | 0.7315     |
 | S33            | E54 x 5 folds                                                                                                   | 0.7626                      | 0.7299     |
 | S31            | E54, fold 0 only                                                                                                | 0.7471 (fold 0)             | 0.7215     |
 | S24            | Best without a foundation-model encoder: EfficientNet-B4, SegFormer-B2, ConvNeXt-T, ConvNeXt-S (x 5 folds each) | 0.7227                      | 0.6840     |
 | S1             | Baseline: U-Net + ResNet34, fold 0                                                                              | 0.5542 (fold 0)             | 0.5193     |
 
-Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes the final system; the complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
+Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes S32, the final system at the time of submission; it has not yet been updated for versions 11-12. The complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
 
 ## Best model
 
-![S32 architecture](dev/figures/readme/architecture.png)
+![S39 architecture](dev/figures/readme/architecture.png)
 
-- **E54** is a DPT decoder on a DINOv3 ViT-L/16 encoder. It is first trained for 60 epochs at native resolution (E50), then fine-tuned for 10 epochs on inputs upscaled x1.5, so that a 16-pixel patch covers about 11 pixels of the original image. At inference the image is upscaled by the same factor and the logits are resized back. Config: [`configs/v9/e54_e50_hr15_ft10.yaml`](configs/v9/e54_e50_hr15_ft10.yaml).
-- **E52b** is a U-Net with a DINOv3 ConvNeXt-S encoder, trained for 60 epochs with the encoder learning rate at x0.1 of the decoder. Config: [`configs/v9/e52b_dinov3_small_enclr01.yaml`](configs/v9/e52b_dinov3_small_enclr01.yaml).
-- **Ensemble and post-processing.** The softmax probabilities of the 10 models (with horizontal-flip TTA) are averaged with weights 0.8 / 0.2. The class-presence filter then removes, per image, every predicted class whose area or mean probability is below a per-class threshold. The weights and thresholds were fitted on out-of-fold predictions over five candidate architectures. E50, ConvNeXt-T 60 and ConvNeXt-S 60 received weight 0, and all five leave-one-fold-out runs selected the same weights ([`configs/v9/ensemble_members_e54add.json`](configs/v9/ensemble_members_e54add.json), [`configs/presence/v9e54add_ens.json`](configs/presence/v9e54add_ens.json)). With equal weights the five architectures score 0.7487, below E54 alone, so the fitted weights are needed.
-- **Training.** Loss: cross-entropy + 0.5 x per-image Lovász over all classes. Optimizer and schedule: AdamW, cosine schedule, EMA 0.999. Inputs: 512 x 512 random crops at native resolution (768 crops for the x1.5 fine-tuning), with horizontal flips and colour jitter. The DINOv3 models were trained on one RTX A5000 (about 6.5 hours per fold for E50).
+- **E55** is a DPT decoder on a DINOv3 ViT-L/16 encoder, trained in three stages on each fold, each stage starting from the checkpoint of the previous one: 60 epochs at native resolution (E50), 10 epochs on inputs upscaled x1.5 (E54), and 10 epochs on inputs upscaled x2 (E55). At x2 a 16-pixel patch covers about 8 pixels of the original image. At inference the image is upscaled x2 (1200 x 1600, padded to 1216 x 1600) and the logits are resized back to 600 x 800. Config: [`configs/v11/e55_e54_hr20_ft10.yaml`](configs/v11/e55_e54_hr20_ft10.yaml).
+- **Averaging and post-processing.** The softmax probabilities of the five fold models (with horizontal-flip TTA) are averaged with equal weights. The class-presence filter then removes, per image, every predicted class whose area or mean probability is below a per-class threshold. The thresholds were fitted on the out-of-fold predictions of the five E55 models ([`configs/v12/ensemble_members_v12e55.json`](configs/v12/ensemble_members_v12e55.json), [`configs/presence/v12e55_ens.json`](configs/presence/v12e55_ens.json)). Fitted on four folds and evaluated on the fifth, they raise the five-fold score from 0.7784 to 0.7811, and the public score from 0.7451 (S40) to 0.7486 (S39).
+- **Training.** Loss: cross-entropy + 0.5 x per-image Lovász over all classes. Optimizer and schedule: AdamW, cosine schedule, EMA 0.999, encoder learning rate x0.1 of the decoder. Inputs: random crops of 512 x 512 at native resolution, 768 x 768 at x1.5 and 1024 x 1024 at x2, with horizontal flips and colour jitter. E50 and E54 were trained on one RTX A5000 (about 6.5 + 2.6 hours per fold), E55 on one RTX 5090 (32 GB; about 1.7 hours per fold, 17.7 GB peak memory).
+- **Previous best (S32).** E54 (weight 0.8) averaged with E52b, a U-Net with a DINOv3 ConvNeXt-S encoder (weight 0.2). E55 alone is above this ensemble by 0.016 locally and 0.017 publicly.
 
 ## Training
 
-![Training curves of E50 and E54](dev/figures/readme/training_curves.png)
+![Training curves of E50, E54 and E55](dev/figures/readme/training_curves.png)
 
-Left: validation score on each held-out fold. E50 trains for 60 epochs at native size; the shaded part is E54, the 10-epoch fine-tuning at x1.5. Every fold gains +0.021 to +0.025, and the five-fold mean rises from 0.7367 to 0.7600. Right: fold-0 losses. The validation loss reaches its minimum around epochs 20-30 and then rises slightly, while the score keeps improving. The metric depends on small regions and on class presence, not on the average pixel loss.
+Left: validation score on each held-out fold. E50 trains for 60 epochs at native size; the shaded parts are the 10-epoch fine-tuning stages, E54 at x1.5 and E55 at x2. The x1.5 stage gains +0.021 to +0.025 on every fold and the x2 stage a further +0.017 to +0.020; the five-fold mean rises from 0.7367 (E50) to 0.7600 (E54) and 0.7790 (E55). Most of each gain appears in the first epoch of the stage. Right: fold-0 losses. The validation loss reaches its minimum around epochs 20-30 and then rises slightly, while the score keeps improving. The metric depends on small regions and on class presence, not on the average pixel loss.
 
 ![Per-class IoU](dev/figures/readme/per_class_iou.png)
 
-Per-class IoU at the best epoch, averaged over the five folds. The x1.5 fine-tuning improves every class over E50, most for car, ground-misc, fence and driveway (+0.032 to +0.037). E52b is weaker than E50 on most classes but adds +0.002 to +0.003 per fold in the ensemble.
+Per-class IoU at the best epoch, averaged over the five folds. Each fine-tuning stage improves every class. The x2 stage gains most on ground-misc, fence, car, tree-B and driveway (+0.023 to +0.034) and least on tree-D (+0.006), so small regions still benefit from a finer patch grid.
 
 ## Data
 
@@ -62,7 +65,7 @@ The masks contain many fragments of 1-4 pixels (foliage, wires, snow), so most g
 
 ![Public score over submissions](dev/figures/summary/progress.png)
 
-The work was done in nine versions. Each version changed a small number of factors and compared the result with the previous best. "Local" is fold 0 (800 validation images) unless noted. "Public" is the Kaggle public leaderboard (about 80% of the test set).
+The work was done in twelve versions. Each version changed a small number of factors and compared the result with the previous best. "Local" is fold 0 (800 validation images) unless noted. "Public" is the Kaggle public leaderboard (about 80% of the test set).
 
 
 | Version | Focus                                                                                                                                                              | Outcome                                                                                                                            |
@@ -75,7 +78,10 @@ The work was done in nine versions. Each version changed a small number of facto
 | v6      | Three architectures on all five folds (15 models); ensemble weights and thresholds fitted on out-of-fold predictions                                               | leakage-free 0.7050, public 0.6667 (S19)                                                                                           |
 | v7      | 60-epoch ConvNeXt-Tiny and ConvNeXt-Small on five folds (four architectures, 20 models); upscaled multi-scale TTA                                                  | leakage-free 0.7174, public 0.6778 (S22); multi-scale TTA −0.010 to −0.025, not adopted                                          |
 | v8      | Distillation of the ensemble into one ConvNeXt-Tiny; ConvNeXt-Small 60 epochs on five folds                                                                        | distillation not adopted; leakage-free 0.7227, public 0.6840 (S24)                                                                 |
-| v9      | DINOv3 encoders on a lab RTX A5000: DPT + ViT-L/16 (E50), U-Net + ConvNeXt-L / -S (E51, E52, E52b); E50 fine-tuned at x1.5 (E54)                                   | E50 five folds: public 0.7072 (S28); E54 five folds: public 0.7299 (S33); E54 + E52b: leakage-free 0.7651, public **0.7315** (S32) |
+| v9      | DINOv3 encoders on a lab RTX A5000: DPT + ViT-L/16 (E50), U-Net + ConvNeXt-L / -S (E51, E52, E52b); E50 fine-tuned at x1.5 (E54)                                   | E50 five folds: public 0.7072 (S28); E54 five folds: public 0.7299 (S33); E54 + E52b: leakage-free 0.7651, public 0.7315 (S32) |
+| v10     | Augmentation ablation on the U-Net + ResNet34 baseline: without colour jitter (E61), without flips and jitter (E60)                                                | clean fold-0 score unchanged (0.5437-0.5498); jitter raises synthetic Fog/Dust by 0.093 but not the public score (0.5034-0.5061); augmentation kept |
+| v11     | E54 fine-tuned 10 more epochs on inputs upscaled x2 (E55), on an RTX 5090                                                                                          | E55 fold 0: 0.7663 (E54 0.7471); public 0.7394 (S38; E54 fold 0: 0.7215)                                                         |
+| v12     | E55 on five folds; E52b fine-tuned at x1.5 (E56, 10 epochs; E56L, 60 epochs); DINOv3 ConvNeXt-L with encoder learning rate x0.1 (E57); ensembles of these         | E55 five-fold mean 0.7790 (+0.017 to +0.020 over E54 on every fold); E55 x 5: leakage-free 0.7811, public **0.7486** (S39); E56L mean 0.7543 (E52b 0.7269); E57 mean 0.7466; ensembles still running |
 
 ![Leakage-free scores of the v8-v9 ensembles](dev/figures/e09/ensemble_folds.png)
 
@@ -98,10 +104,11 @@ Changes that improved both local and public scores:
 | ConvNeXt-Tiny and ConvNeXt-Small added to the DINOv3 models with fitted weights      | +0.005                                 |
 | ViT-L fine-tuned for 10 epochs on inputs upscaled x1.5, five folds                   | +0.023                                 |
 | DINOv3 ConvNeXt-S added to the fine-tuned ViT-L models with fitted weights           | +0.002                                 |
+| ViT-L fine-tuned for 10 more epochs on inputs upscaled x2, five folds                | +0.019                                 |
 
 Changes without a confirmed effect: an auxiliary class-presence head, synthetic Fog/Dust training, clean-to-adverse consistency, fine-tuning with FDA or pseudo-labelled degraded test images, upscaled multi-scale TTA, and teacher-ensemble distillation. DINOv3 weights for a ConvNeXt U-Net encoder scored below the supervised weights when the encoder used the decoder learning rate (0.6748 vs. 0.6903 on fold 0), but above them at x0.1 (0.7127 vs. 0.6996). The difference therefore came from the learning rate.
 
-Not run: a ViT-H+ encoder ([`configs/v9/e53_dpt_vithp_dinov3.yaml`](configs/v9/e53_dpt_vithp_dinov3.yaml)), x2 inputs, multi-scale TTA on E54, and a second training seed.
+Not run as of 2026-12-02: inputs larger than x2, multi-scale TTA on E55, and a second training seed. Fold 0 of a ViT-H+ encoder ([`configs/v9/e53_dpt_vithp_dinov3.yaml`](configs/v9/e53_dpt_vithp_dinov3.yaml)) is queued on the RTX 5090.
 
 A summary of all versions and submissions is in [`dev/03_results_summary.md`](dev/03_results_summary.md).
 
@@ -112,7 +119,7 @@ main.py                 # CLI: train / eval / predict / ensemble / submit / oof 
 configs/                # YAML configs with _base_ inheritance (one file per experiment)
   presence/             # fitted class-presence thresholds
   weather/              # synthetic-weather calibration (v3)
-  v4/ ... v9/           # experiments per version; v9/ensemble_members_e54add.json lists the models of S32
+  v4/ ... v12/          # experiments per version; v12/ensemble_members_v12e55.json lists the models of S39
 src/
   data/                 # datasets, memmap cache, fold split, augmentations, weather synthesis, FDA, curriculum sampler
   models/factory.py     # smp models (U-Net, U-Net++, SegFormer, DPT) with a common output dict, padding and TTA
@@ -124,6 +131,7 @@ src/
 kaggle/run_experiment.py  # Kaggle kernel entry: runs one experiment per T4 GPU
 scripts/package_kaggle.py # packages the code as a private Kaggle dataset and builds the kernel
 scripts/lab/run_ens.sh    # lab GPU: out-of-fold tuning, leakage-free evaluation and test prediction of an ensemble
+scripts/lab/run_v12.sh    # RTX 5090 queue of versions 11-12 (E55 folds, E56, E57, ensembles, E53)
 scripts/package_moodle.py # builds the Moodle submission zip (report.pdf, code/, fig/)
 tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, components of v4-v9)
 dev/                    # design documents, experiment logs, reports (Chinese) and figures
@@ -132,7 +140,7 @@ report/                 # submitted LaTeX report (English, final system only)
 moodle_submission/      # the submitted Moodle zip and its file manifest
 ```
 
-Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9) and `outputs/lab/` (lab A5000, v9) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` files sit at the repo root (see `outputs/lab/README.md`). `datasets/` and `build/` are local only.
+Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9), `outputs/lab/` (lab A5000, v9) and `outputs/gpu5090/` (RTX 5090, v11-v12) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` of v2-v9 are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` files sit at the repo root (see `outputs/lab/README.md`); the v11-v12 checkpoints are so far kept on the RTX 5090 only (see `outputs/gpu5090/README.md`). `datasets/` and `build/` are local only.
 
 ## Usage
 
@@ -161,13 +169,13 @@ python main.py submit --masks <dir> --out submissions/<name>.zip
 python src/analysis/readme_figures.py --out dev/figures/readme
 ```
 
-E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path relative to the lab layout), so E50 ([`configs/v9/e50_dpt_vitl_dinov3.yaml`](configs/v9/e50_dpt_vitl_dinov3.yaml)) must be trained first. Versions 1-8 were trained on Kaggle (2x T4 per session, one experiment per GPU) via `scripts/package_kaggle.py` and `kaggle/run_experiment.py`. The DINOv3 models of version 9 were trained on one RTX A5000 (24 GB); the procedure is in [`dev/e09_lab_a5000.md`](dev/e09_lab_a5000.md). The DINOv3 weights need `timm>=1.0.20`.
+E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path relative to the lab layout), so E50 ([`configs/v9/e50_dpt_vitl_dinov3.yaml`](configs/v9/e50_dpt_vitl_dinov3.yaml)) must be trained first. E55 in turn starts from the E54 checkpoint of the same fold, so the order is E50 -> E54 -> E55. Versions 1-8 were trained on Kaggle (2x T4 per session, one experiment per GPU) via `scripts/package_kaggle.py` and `kaggle/run_experiment.py`. The DINOv3 models of version 9 were trained on one RTX A5000 (24 GB); the procedure is in [`dev/e09_lab_a5000.md`](dev/e09_lab_a5000.md). Versions 11-12 were trained on one RTX 5090 (32 GB) with the same code and package versions; the setup is in [`dev/e11_implementation.md`](dev/e11_implementation.md), and S39 was built with `bash scripts/lab/run_ens.sh configs/v12/ensemble_members_v12e55.json v12e55 5`. The DINOv3 weights need `timm>=1.0.20`.
 
 ## Report and submission
 
 | Item | Location | Content |
 | --- | --- | --- |
-| Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only: dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
+| Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only (S32; not yet updated for S39): dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
 | Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside, git tag `report-full-v1`) | The complete 43-page report: all nine rounds, 34 submissions, every ablation, including the approaches that were not adopted |
 | Chinese translations | [`report/report_zh.md`](report/report_zh.md) (submitted report), [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) (full report) | Traditional Chinese translations numbered like their PDFs, for proofreading; not part of the submission |
 | Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved (including corrections made after checking the code) |
@@ -178,7 +186,7 @@ The submission zip is built with `python scripts/package_moodle.py --record` aft
 ## Notes
 
 - Code and Kaggle datasets/kernels are kept private, as required by the competition rules.
-- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The final submissions (S32, S33) do not use test images.
+- Two submissions (S8, S9) used unlabelled test images (FDA appearance transfer and model pseudo-labels); this is disclosed in the reports. The final submissions (S32, S33) and the v11-v12 submissions (S38-S40) do not use test images.
 - The DINOv3 pretrained weights (loaded through `timm`) are released under the DINOv3 License.
 
 ## Documentation
@@ -192,3 +200,4 @@ The submission zip is built with `python scripts/package_moodle.py --record` aft
 | [dev/03_results_summary.md](dev/03_results_summary.md)         | Summary of all versions and submissions          |
 | `dev/eNN_implementation.md` / `dev/eNN_report.md`              | Design and results of version N (e01-e09)        |
 | [dev/e09_lab_a5000.md](dev/e09_lab_a5000.md)                   | Scripts and procedure on the lab GPU (version 9) |
+| [dev/e11_implementation.md](dev/e11_implementation.md)         | E55 (x2 fine-tuning) and the RTX 5090 setup (version 11) |
