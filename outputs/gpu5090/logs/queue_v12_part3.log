@@ -30,3 +30,7 @@
 2026-12-02 13:43:25 start e57_dinov3_large_enclr01_f4 
 2026-12-02 14:56:14 end e57_dinov3_large_enclr01_f4 exit 0 score 0.752341884585322
 2026-12-02 14:56:14 start ensemble v12all (configs/v12/ensemble_members_v12all_sel.json)
+2026-12-02 17:15:30 end ensemble v12all exit 0: mean {'baseline': 0.7713913719490579, 'thresholds_only': 0.7749791092832743, 'weights_and_thresholds': 0.7874882427885714}
+2026-12-02 17:15:30 skip ensemble v12e55 (done by run_e55_ens.sh)
+2026-12-02 17:17:05 e53_smoke_b8 exit 0, GPU peak 27264 MiB
+2026-12-02 17:17:05 start e53_dpt_vithp_dinov3_f0 
