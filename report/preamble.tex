@@ -16,7 +16,9 @@
 \usepackage{fontspec}
 \setmainfont{Times New Roman}         % Overleaf: TeX Gyre Termes
 \usepackage{xeCJK}                    % only for the author's Chinese name
-\setCJKmainfont{Songti TC}            % Overleaf: Noto Serif CJK TC
+\IfFontExistsTF{Songti TC}{\setCJKmainfont{Songti TC}}%     macOS
+  {\IfFontExistsTF{MingLiU}{\setCJKmainfont{MingLiU}}%      Windows
+    {\setCJKmainfont{Noto Serif CJK TC}}}                 % Overleaf / Linux
 \usepackage{microtype}
 
 % ---------- Math ----------

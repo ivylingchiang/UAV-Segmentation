@@ -1,10 +1,11 @@
-"""Result figures for the LaTeX report (rounds 1-9). Reads outputs/ and submissions/log.csv only.
+"""Result figures for the LaTeX report (rounds 1-9; fig_progress also the final rounds v11-v12). Reads outputs/ and
+submissions/log.csv only.
 
 Writes five figures into --out:
     fig_single_models_folds.png  single models on all five folds (best raw score per fold)
     fig_curves_fold0.png         fold-0 validation curves (ConvNeXt-T/S, DINOv3 E50-E52)
     fig_ensemble_folds.png       leakage-free ensemble estimates per fold (S18-S32)
-    fig_progress.png             public score of the milestone submissions (S1-S32)
+    fig_progress.png             public score of the milestone submissions (S1-S41)
     fig_submissions.png          local vs public score of every submission
 
 Usage (from the repository root):
@@ -55,7 +56,8 @@ MILESTONES = [("S1", "baseline"), ("S2", "presence filter"), ("S3", "EffNet-B4 +
               ("S19", "3 arch. x 5 folds, OOF tuning"), ("S20", "fold 0 at 40 epochs"), ("S22", "4 architectures"),
               ("S24", "ConvNeXt-S 60 epochs"), ("S28", "DINOv3 ViT-L x 5 folds"),
               ("S30", "+ ConvNeXt-T/S 60 epochs"), ("S31", "ViT-L at x1.5, fold 0 only"),
-              ("S33", "ViT-L at x1.5 x 5 folds"), ("S32", "+ DINOv3 ConvNeXt-S")]
+              ("S33", "ViT-L at x1.5 x 5 folds"), ("S32", "+ DINOv3 ConvNeXt-S"),
+              ("S39", "ViT-L at x2 x 5 folds"), ("S41", "+ DINOv3 ConvNeXt-S at x1.5")]
 ORGANIZER_BASELINE = 0.51583
 
 
@@ -136,9 +138,11 @@ def fig_ensemble_folds(out):
 
 
 def read_log(path):
-    """Submissions with a public score, named S1, S2, S3*, S3, ... in log order."""
+    """Submissions with a public score, named S1, S2, S3*, S3, ... in log order; a note that starts with its
+    own ID ("S41: ...") overrides the generated name (the v10 augmentation ablation shifted the later IDs)."""
     rows = [r for r in csv.DictReader(open(path)) if r["public_lb"]]
-    names = (["S1", "S2", "S3*"] + [f"S{i}" for i in range(3, 50)])[:len(rows)]
+    names = (["S1", "S2", "S3*"] + [f"S{i}" for i in range(3, 60)])[:len(rows)]
+    names = [m.group(1) if (m := re.match(r"(S\d+\*?):", r.get("note") or "")) else n for n, r in zip(names, rows)]
     return names, rows
 
 
@@ -156,7 +160,7 @@ def fig_progress(out, names, rows):
     ax.set_xticks(x)
     ax.set_xticklabels([lab for _, lab in MILESTONES], fontsize=6, rotation=35, ha="right")
     ax.set_ylabel("Kaggle public score")
-    ax.set_ylim(0.50, 0.75)
+    ax.set_ylim(0.50, 0.775)
     fig.tight_layout()
     fig.savefig(out / "fig_progress.png", dpi=200)
 

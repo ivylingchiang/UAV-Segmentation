@@ -1,0 +1,7 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-02 22:21:17 | fold 0: weights [0.6, 0.4] s41_raw 0.7737 s41 0.7754 s39_raw 0.7686 s39 0.7687
+2026-12-02 22:25:25 | fold 1: weights [0.6, 0.4] s41_raw 0.7854 s41 0.7876 s39_raw 0.7813 s39 0.7812
+2026-12-02 22:29:10 | fold 2: weights [0.6, 0.4] s41_raw 0.7642 s41 0.7653 s39_raw 0.7590 s39 0.7591
+2026-12-02 22:32:53 | fold 3: weights [0.6, 0.4] s41_raw 0.8126 s41 0.8154 s39_raw 0.8086 s39 0.8092
+2026-12-02 22:36:35 | fold 4: weights [0.6, 0.4] s41_raw 0.7918 s41 0.7937 s39_raw 0.7870 s39 0.7874
+2026-12-02 22:36:35 | mean of folds s41_raw 0.7855 s41 0.7875 s39_raw 0.7809 s39 0.7811

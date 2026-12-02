@@ -5,11 +5,13 @@
 Development and debugging used an Apple M5 Pro (MPS backend, fp32) with Python 3.11 and PyTorch 2.14.1.
 The convolutional models were trained on Kaggle notebooks with NVIDIA Tesla T4 GPUs (Python 3.13, PyTorch 2.11.0 with CUDA 12.8).
 The DINOv3 models, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (Kaggle T4), were trained on a lab workstation with one NVIDIA RTX A5000 (24~GB; Python 3.10, PyTorch 2.11 with CUDA 12.8), using the same code (synchronized by commit).
+The second fine-tuning stage of the ViT-L model, the fine-tuning of the DINOv3 ConvNeXt-Small, the DINOv3 ConvNeXt-Large, and the final ensemble ran on a workstation with one NVIDIA RTX 5090 (32~GB; Python 3.11, PyTorch 2.11 with CUDA 12.8).
 All machines use segmentation\_models\_pytorch 0.5.0, timm 1.0.29--1.0.30, and Albumentations 2.0.8; the versions and GPU model are written at the top of every training log.
 All randomness is seeded (seed 42), and the merged configuration of every run is saved next to its checkpoints.
 
 \paragraph{Code structure}
-\begin{lstlisting}[language={}]
+The submitted code is organized as follows.
+\begin{lstlisting}[language={}, columns=fixed, basewidth=0.525em, basicstyle=\ttfamily\scriptsize]
 code/
 |-- main.py      # train/eval/predict/submit/selfcheck,
 |                # oof/tune-presence/build-cache
@@ -31,34 +33,45 @@ code/
 \paragraph{Commands}
 {\raggedright
 The final 10-model submission is reproduced as follows; \code{<k>} denotes a fold index.
-Training, out-of-fold tuning, and test prediction for the final submission ran on the lab GPU; \code{configs/v9/ensemble_members_e54add.json} lists the checkpoints of the five candidate families (the supervised ConvNeXt members and fold 0 of the DINOv3 ConvNeXt-Small were trained on Kaggle).\par}
-\begin{lstlisting}[language=bash]
+The 60-epoch models and the first ViT-L fine-tuning ran on the lab GPU (fold 0 of the DINOv3 ConvNeXt-Small on Kaggle); the remaining fine-tuning, the out-of-fold tuning, and the test prediction ran on the RTX 5090. \code{configs/v12/ensemble_members_v12all_sel.json} lists the checkpoints of the five candidate families (its member \code{E56} is the 60-epoch ConvNeXt-Small fine-tuning).\par}
+\begin{lstlisting}[language=bash, deletekeywords={select}, columns=fixed, basewidth=0.525em, basicstyle=\ttfamily\scriptsize]
 python main.py selfcheck --config configs/e01_unet_r34.yaml
 # DPT + DINOv3 ViT-L/16, 60 epochs, bf16
 python main.py train --fold <k> \
     --config configs/v9/e50_dpt_vitl_dinov3.yaml
-# fine-tune 10 epochs on x1.5 inputs; starts from the
-# checkpoint of the same fold (train.init_from)
+# fine-tune 10 epochs on x1.5, then 10 on x2 inputs;
+# each starts from the checkpoint of the same fold
+# (train.init_from)
 python main.py train --fold <k> \
     --config configs/v9/e54_e50_hr15_ft10.yaml
-# U-Net + DINOv3 ConvNeXt-Small, encoder LR x0.1
+python main.py train --fold <k> \
+    --config configs/v11/e55_e54_hr20_ft10.yaml
+# U-Net + DINOv3 ConvNeXt-Small, encoder LR x0.1,
+# then 60 epochs on x1.5 inputs
 python main.py train --fold <k> \
     --config configs/v9/e52b_dinov3_small_enclr01.yaml
+python main.py train --fold <k> \
+    --config configs/v12/e56l_e52b_hr15_ft60.yaml
 # OOF statistics, weight and threshold selection, exact
 # leave-one-fold-out check, and test prediction
 # (weight grid with step 0.2)
 scripts/lab/run_ens.sh \
-    configs/v9/ensemble_members_e54add.json \
-    v9e54add 5
+    configs/v12/ensemble_members_v12all_sel.json \
+    v12all 5
 #  = ensemble_tune collect | select | exact, then
 #    main.py ensemble --tta hflip --weights ...
-#      --presence configs/presence/v9e54add_ens.json
+#      --presence configs/presence/v12all_ens.json
 #    main.py submit
+# out-of-fold error analysis of the final model (Sec. 8)
+python src/analysis/final_oof.py \
+    --members configs/v12/ensemble_members_v12all_sel.json \
+    --select <v12all>/oof/select.json \
+    --select-e55 <v12e55>/oof/select.json --out <dir>
 \end{lstlisting}
 {\raggedright
-The alternative submission (the five fine-tuned ViT-L models alone) uses the members in \code{configs/v9/ensemble_members_e54.json} and the thresholds in \code{configs/presence/v9e54_ens.json}.
+The alternative submission (the five two-stage fine-tuned ViT-L models alone) uses the members in \code{configs/v12/ensemble_members_v12e55.json} and the thresholds in \code{configs/presence/v12e55_ens.json}.
 A single fold model is submitted with \code{main.py predict --tta hflip --presence <thresholds>} followed by \code{main.py submit}.
-The members and thresholds of the earlier ensembles are in the same directories (\code{configs/v8/}, \code{configs/v9/}, \code{configs/presence/}).
+The members and thresholds of the earlier ensembles are in the same directories (\code{configs/v8/}, \code{configs/v9/}, \code{configs/v12/}, \code{configs/presence/}).
 The Kaggle submissions are shown in \cref{fig:kaggle}.\par}
 
 \begin{figure*}[t]
@@ -66,16 +79,16 @@ The Kaggle submissions are shown in \cref{fig:kaggle}.\par}
   \begin{subfigure}[b]{0.385\textwidth}
     \centering
     \includegraphics[width=\linewidth]{fig_kaggle_submissions.png}
-    \caption{Submissions, sorted by public score: the final submission (0.73153) and the five fine-tuned ViT-L models alone (0.72985) on top.}
+    \caption{Submissions, sorted by public score: the best submission at that time (FT / D-CS ensemble, 0.73153) and the five FT ViT-L models alone (0.72985) on top.}
     \label{fig:kaggle-subs}
   \end{subfigure}\hfill
   \begin{subfigure}[b]{0.595\textwidth}
     \centering
     \includegraphics[width=\linewidth]{fig_kaggle_leaderboard.png}
-    \caption{Public leaderboard: team \kaggleteam{} ranks 2nd with 0.73153 (35 entries). The rows of other teams are cropped out.}
+    \caption{Public leaderboard on the same day: team \kaggleteam{} ranks 2nd with 0.73153 (35 entries). The rows of other teams are cropped out.}
     \label{fig:kaggle-lb}
   \end{subfigure}
-  \caption{Kaggle screenshots taken on 2026-11-20 (team: \kaggleteam). The private leaderboard is released after the report deadline.}
+  \caption{Kaggle screenshots taken on 2026-11-20 (team: \kaggleteam), before the last two rounds. The final submission (\texttt{v12all\_ens25\_tuned.zip}, FT2 / D-CS FT, public 0.75173) followed on 2026-12-02. The private leaderboard is released after the report deadline.}
   \label{fig:kaggle}
 \end{figure*}
 
@@ -83,7 +96,7 @@ The Kaggle submissions are shown in \cref{fig:kaggle}.\par}
 \label{app:docs}
 This report concentrates on the final model. The complete development record is included in the submission zip:
 \begin{itemize}
-  \item \code{code/docs/report_full.pdf}: the complete 43-page report, with all nine experiment rounds, the 34 Kaggle submissions, every ablation of these rounds, and the distillation and consistency-training experiments. It predates the augmentation ablation of \cref{sec:preprocessing}; where its Sec.~6.3 describes the effect of augmentation, \cref{sec:preprocessing} of this report applies.
+  \item \code{code/docs/report_full.pdf}: the complete 43-page report, with all nine experiment rounds, the 34 Kaggle submissions, every ablation of these rounds, and the distillation and consistency-training experiments. It predates the augmentation ablation of \cref{sec:preprocessing} and the two final rounds (the $2\times$ fine-tuning and the fine-tuned ConvNeXt partner); where its Sec.~6.3 describes the effect of augmentation, \cref{sec:preprocessing} of this report applies, and its final model is the FT / D-CS ensemble of \cref{tab:ensemble}.
   \item \code{fig/}: the training and evaluation logs, metrics, and learning curves of every run, and the Kaggle screenshots.
 \end{itemize}
 The per-round development notes (in Chinese) are kept in the source code repository and are not part of the submission zip.

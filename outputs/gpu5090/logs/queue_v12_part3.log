@@ -34,3 +34,6 @@
 2026-12-02 17:15:30 skip ensemble v12e55 (done by run_e55_ens.sh)
 2026-12-02 17:17:05 e53_smoke_b8 exit 0, GPU peak 27264 MiB
 2026-12-02 17:17:05 start e53_dpt_vithp_dinov3_f0 
+2026-12-02 21:39:23 end e53_dpt_vithp_dinov3_f0 exit 0 score 0.7291200317427255
+2026-12-02 21:39:23 E53 fold 0: 0.7291200317427255 (E50 fold 0 0.7223)
+2026-12-02 21:39:23 queue done
