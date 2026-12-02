@@ -220,3 +220,4 @@ The submission zip is built with `python scripts/package_moodle.py --record` aft
 | `dev/eNN_implementation.md` / `dev/eNN_report.md`              | Design and results of version N (e01-e09)        |
 | [dev/e09_lab_a5000.md](dev/e09_lab_a5000.md)                   | Scripts and procedure on the lab GPU (version 9) |
 | [dev/e11_implementation.md](dev/e11_implementation.md)         | E55 (x2 fine-tuning) and the RTX 5090 setup (version 11) |
+| [dev/e12_plan.md](dev/e12_plan.md)                             | Plan and queue of version 12 (E55 folds, E56 / E56L, E57, ensembles, E53) |

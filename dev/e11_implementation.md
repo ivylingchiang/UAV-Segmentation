@@ -1,7 +1,7 @@
 # v11 實作規劃：E55（x2 解析度微調）與 RTX 5090 環境
 
 > 文件建立日期：2026-11-30
-> 狀態：規劃中，尚未在 5090 上安裝或執行任何東西。§3 是唯讀檢查的結果。
+> 狀態（2026-11-30 21:17）：環境已安裝（§4），程式、資料與 E54 checkpoint 已同步（§5）。`run_e55.sh 0` 已排入，等另一個專案的佇列結束後自動開始（§6.3）；`run_v11_next.sh` 接在後面，依 E55 的結果自動決定下一個實驗（§6.4）。§3 是安裝前唯讀檢查的結果。
 > 對應：[e09_implementation.md](e09_implementation.md) §2.3（E54 設計）、[e09_lab_a5000.md](e09_lab_a5000.md)（A5000 上的目錄與腳本，本文件沿用同樣的做法）
 
 ---
@@ -93,7 +93,9 @@ mkdir -p ~/uav-seg/{datasets,logs,outputs} && cd ~/uav-seg
     opencv-python-headless pandas matplotlib pyyaml tqdm pytest
 ```
 
-torchvision 不指定版本，讓 uv 從 cu128 index 選與 torch 2.11.0 對應的版本；裝好後記錄實際版本，寫回本文件。
+torchvision 不指定版本，讓 uv 從 cu128 index 選與 torch 2.11.0 對應的版本。
+
+實際安裝（11/30）：torch 2.11.0+cu128（CUDA 12.8）、torchvision 0.26.0+cu128、timm 1.0.30、smp 0.5.0、albumentations 2.0.8、numpy 2.2.6；venv 7.1 GB。§4.1 的檢查通過：capability (12, 0)，bf16 matmul 與 SDPA 正常。
 
 ### 4.1 安裝檢查
 
@@ -169,26 +171,44 @@ cd ~/uav-seg/code
 
 ### 6.3 正式執行
 
-`run_e55.sh`（放在 `~/uav-seg`）：
+§6.1、§6.2 與訓練合併成一個腳本：[scripts/lab/run_e55.sh](../scripts/lab/run_e55.sh)（複製到 `~/uav-seg/run_e55.sh`）。依序做：等待 → 重現檢查（與 0.7471 差超過 0.002 就停止）→ 冒煙測試（記錄 GPU 記憶體峰值到 `logs/e55_smoke_mem.log`，失敗就停止）→ 訓練參數列出的 fold。
 
 ```bash
-#!/bin/bash
-# E55: E54 fine-tuned 10 epochs on x2 inputs. Usage: ./run_e55.sh 0   or   ./run_e55.sh 1 2 3 4
-cd ~/uav-seg/code
-while [ -n "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)" ]; do sleep 60; done   # GPU free
-cfg=configs/v11/e55_e54_hr20_ft10.yaml
-S="data.root=../datasets/UAV_dataset data.cache_dir=../cache output_dir=../outputs data.num_workers=8"
-for k in "$@"; do
-  name=e55_e54_hr20_ft10_f$k
-  echo "$(date "+%F %T") start $name (commit $(cat COMMIT))"
-  ../.venv/bin/python main.py train --config $cfg --fold $k --set $S > ../logs/$name.log 2>&1
-  echo "$(date "+%F %T") end $name exit $?"
-done
+ssh gpu-5090
+cd ~/uav-seg
+WAIT_PID=<其他佇列的 PID> setsid nohup ./run_e55.sh 0 > logs/queue_e55.log 2>&1 < /dev/null &
 ```
 
-啟動：`cd ~/uav-seg`，再 `setsid nohup ./run_e55.sh 0 > logs/queue_e55.log 2>&1 < /dev/null &`。
+- `WAIT_PID`：先等這個程序結束，再等 GPU 空出來。另一個專案的佇列會在前一個 run 結束後一秒內啟動下一個，只檢查 GPU 是否空著，可能剛好在兩個 run 的空檔開始，造成兩個訓練同時跑。
+- `cd` 要和 `setsid nohup ... &` 分成兩行。寫在同一行（`cd ... && setsid ... &`）時 ssh 不會返回（e09_lab_a5000.md §4.7 的同一個問題，11/30 又遇到一次）。
 
-腳本開頭會等 GPU 完全空出來，所以會等另一個專案的訓練結束才開始。如果 GPU 被其他使用者占用，也會一直等，啟動前先用 `nvidia-smi` 看一下。
+紀錄（11/30 21:04）：以 `WAIT_PID` 指向另一個專案的佇列腳本啟動 `run_e55.sh 0`。那個佇列共 8 個 run，每個約 53 分鐘，啟動時剩 7 個，預計 12/01 03:20 左右結束。E55 fold 0 預計 12/01 06:00 前後完成（重現檢查約 10 分鐘、冒煙測試約 5 分鐘、訓練約 2 小時，都是估計）。
+
+| log（`~/uav-seg/logs/`） | 內容 |
+| --- | --- |
+| `queue_e55.log` | 每一步的時間、重現分數、冒煙測試的記憶體峰值、訓練的 exit code |
+| `e54_f0_repro.log` | 重現檢查的輸出 |
+| `e55_smoke.log`、`e55_smoke_mem.log` | 冒煙測試的輸出與每 2 秒的 GPU 記憶體 |
+| `e55_e54_hr20_ft10_f0.log` | 訓練輸出；`grep val_official` 看每個 epoch 的分數 |
+
+### 6.4 後續佇列：`run_v11_next.sh`
+
+[scripts/lab/run_v11_next.sh](../scripts/lab/run_v11_next.sh) 等 `run_e55.sh` 結束後，讀 E55 fold 0 的 `val_summary.json`，依 §2.2 的規則自動決定下一步：
+
+| E55 fold 0 − 0.7471 | 接著跑 |
+| --- | --- |
+| ≥ +0.010 | E55 fold 1 – 4，再跑 E53 fold 0 |
+| +0.003 到 +0.010 | E55c fold 0（[configs/v11/e55c_e54_hr15_ft10more.yaml](../configs/v11/e55c_e54_hr15_ft10more.yaml)）。E55 − E55c ≥ 0.005 時跑 E55 fold 1 – 4 再跑 E53，否則直接跑 E53 |
+| < +0.003 | E53 fold 0 |
+| 沒有 E55 的結果（重現檢查或冒煙測試沒過、訓練失敗） | 停止 |
+
+E53（DPT + DINOv3 ViT-H+/16，0.84B，原生尺寸 60 epochs）先跑冒煙測試，batch 8 放不下就改 batch 4、LR 1.5e-4，再放不下就停止。ViT-H+ 的權重（3.4 GB）與 ViT-L 一樣不需要申請權限（11/30 以 HF API 確認）。E53 每個 fold 估計 6 – 7 小時（E50 在 A5000 上 6.5 小時，計算量約 2.8 倍，5090 約快 2.5 – 3 倍）。比較對象是 E50 fold 0 的 0.7223。
+
+紀錄（11/30 21:17）：以 `WAIT_PID` 指向 `run_e55.sh` 啟動，log 在 `logs/queue_v11_next.log`，每個決策與分數都會寫進去。
+
+紀錄（12/01）：另一個專案的佇列在 03:15 結束後，`run_e55.sh` 的重現檢查 7 秒就失敗：5090 上沒有 memmap 快取（`../cache/manifest.json`），而 `eval` / `train` 只讀取快取、不會自動建立（只有 `main.py build-cache` 會建）。`run_v11_next.sh` 因沒有 E55 結果而停止，GPU 閒置到 16:26。修正：`run_e55.sh` 加上第 0 步，快取不存在時先執行 `build-cache`（8.5 GB，約 7 秒）。16:26:59 重新啟動 `run_e55.sh 0`，`run_v11_next.sh` 以 `WAIT_PID` 指向 `run_e55.sh` 本身的 PID（第一次誤指到 ssh 的 `bash -c` 外殼，已改正；外殼在 ssh 結束時就會退出，會讓後續佇列提早開始）。失敗的 log 移到 `logs/failed_20261201/`。最長的情況（E55 fold 1 – 4 加上 E53）約 15 小時，12/01 晚上前後結束。佇列只訓練，不做 ensemble 與提交；那兩步照 §6.3 最後一段手動做。
+
+### 6.5 Ensemble
 
 五折都完成後，用 `scripts/lab/run_ens.sh` 做兩個 ensemble（成員檔屆時再建立）：E55 × 5，以及 E55 + E52b（E52b 的五個 `best.pt` 也要先 rsync 過去）。
 
