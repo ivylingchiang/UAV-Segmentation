@@ -66,28 +66,29 @@ The learning rate increases linearly from zero during the first epoch.
 This limits large updates to the pretrained encoder while the new decoder still produces noisy gradients; the rate then follows a cosine decay~\cite{loshchilov2017sgdr} to 1\% of the base value, updated per iteration.
 Both DINOv3 encoders use $0.1\times$ the decoder learning rate, a common setting for fine-tuning pretrained Transformers.
 For the DINOv3 ConvNeXt-Small this choice was decisive: at the full rate it scored 0.6748 on fold 0, and at $0.1\times$ it scored 0.7127 (\cref{tab:candidates}).
-The fine-tuning on $1.5\times$ inputs continues from the 60-epoch checkpoint with half the learning rate of our earlier fine-tuning runs ($5\times10^{-5}$ instead of $10^{-4}$), in proportion to its halved batch size.
+The fine-tuning of the ViT-L model on $1.5\times$ inputs continues from the 60-epoch checkpoint with half the learning rate of our earlier fine-tuning runs ($5\times10^{-5}$ instead of $10^{-4}$), in proportion to its halved batch size; the $2\times$ stage halves it again ($2.5\times10^{-5}$), because each crop holds 1.8 times as many tokens.
+The ConvNeXt-Small fine-tuning keeps batch 8 and uses $10^{-4}$.
 Gradients are clipped to an $\ell_2$ norm of 1.0.
 For evaluation, we keep an exponential moving average (EMA) of the weights~\cite{polyak1992averaging}, whose decay is ramped up as $\min\bigl(0.999, (1+n)/(10+n)\bigr)$ after $n$ updates.
 The ViT-L models are trained in bfloat16 with gradient checkpointing in the encoder.
-The ConvNeXt-Small models use fp16 mixed precision~\cite{micikevicius2018amp} with dynamic loss scaling.
+The 60-epoch ConvNeXt-Small models use fp16 mixed precision~\cite{micikevicius2018amp} with dynamic loss scaling, because they were trained on a GPU without bfloat16 support; their fine-tuning on the 32~GB GPU uses bfloat16.
 
 \begin{table}[t]
   \centering
-  \caption{Optimization settings of the final models. LR: learning rate; wd: weight decay; enc.: encoder; FT: fine-tuning of the ViT-L model on $1.5\times$ inputs.}
+  \caption{Optimization settings of the final models. LR: learning rate; wd: weight decay; enc.: encoder; FT1, FT2: fine-tuning of the ViT-L model on $1.5\times$ and $2\times$ inputs; FT-S: fine-tuning of the ConvNeXt-Small model on $1.5\times$ inputs.}
   \label{tab:optim}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\linewidth}{@{}lX@{}}
     \toprule
     Optimizer       & AdamW, $\beta{=}(0.9, 0.999)$, wd $10^{-4}$ on all parameters \\
-    Base LR         & decoder $3\times10^{-4}$, enc.\ $0.1\times$ ($3\times10^{-5}$); FT: $5\times10^{-5}$, enc.\ $5\times10^{-6}$ \\
-    Warmup          & linear from 0, 1 epoch (400 iterations); FT: 0.5 epoch (400 iterations) \\
-    Schedule        & per-iteration cosine decay to $0.01\times$ base LR over 60 epochs (24{,}000 iterations); FT: 10 epochs (8{,}000 iterations) \\
+    Base LR         & decoder $3\times10^{-4}$, enc.\ $0.1\times$ ($3\times10^{-5}$); FT1: $5\times10^{-5}$; FT2: $2.5\times10^{-5}$; FT-S: $10^{-4}$; enc.\ always $0.1\times$ \\
+    Warmup          & linear from 0, 1 epoch (400 iterations); FT: 0.5 epoch (FT1, FT2: 400 iterations; FT-S: 200) \\
+    Schedule        & per-iteration cosine decay to $0.01\times$ base LR over 60 epochs (24{,}000 iterations); FT1, FT2: 10 epochs (8{,}000 iterations each); FT-S: 60 epochs (24{,}000 iterations) \\
     Gradient clipping & $\ell_2$ norm 1.0 \\
-    Precision       & ViT-L: bf16, gradient checkpointing; ConvNeXt-S: fp16 with dynamic loss scaling \\
+    Precision       & ViT-L: bf16, gradient checkpointing; ConvNeXt-S: fp16 with dynamic loss scaling; FT-S: bf16 \\
     EMA             & decay 0.999 with warm-up ramp; EMA weights are validated and saved \\
-    FT initialization & EMA weights of the 60-epoch checkpoint of the same fold \\
+    FT initialization & EMA weights of the previous checkpoint of the same fold (FT1, FT-S: 60-epoch model; FT2: FT1) \\
     \bottomrule
   \end{tabularx}
 \end{table}

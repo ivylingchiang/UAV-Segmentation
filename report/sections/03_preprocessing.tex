@@ -5,17 +5,19 @@
 \Cref{tab:preprocess} lists the preprocessing steps.
 The guiding principle, derived from \cref{sec:metric-analysis}, is that label geometry should not be altered by resampling:
 the masks contain thousands of 1--4 pixel regions per image, and eroding every region by two pixels already lowers the attainable score to 0.571.
-All models except one are therefore trained on random crops at the native resolution and evaluated on full $800\times600$ images.
+All models except the two members of the final model are therefore trained on random crops at the native resolution and evaluated on full $800\times600$ images.
 Because the convolutional encoders down-sample by a factor of 32 and $600$ is not a multiple of 32,
 the input is reflect-padded at the bottom to $800\times608$ (also a multiple of the ViT patch size 16) and the logits are cropped back to $800\times600$ before the $\arg\max$; no interpolation is involved.
-The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}).
-It is fine-tuned on images upscaled bilinearly by $1.5\times$ ($1200\times900$; masks upscaled with nearest neighbor, which enlarges but does not remove small regions) and evaluated on upscaled images reflect-padded to $1216\times928$ (a multiple of 32);
-its logits are resized bilinearly to $800\times600$ before the $\arg\max$, so evaluation and submission still use the original labels.
+The exceptions are the two members of the final model (\cref{sec:final-model}).
+Both start from a native-resolution model and are fine-tuned on images upscaled bilinearly (masks upscaled with nearest neighbor, which enlarges but does not remove small regions):
+the ViT-L first by $1.5\times$ ($1200\times900$) and then by $2\times$ ($1600\times1200$), the ConvNeXt-Small U-Net by $1.5\times$.
+At evaluation the upscaled image is reflect-padded to a multiple of 32 ($1600\times1216$ at $2\times$, $1216\times928$ at $1.5\times$),
+and the logits are resized bilinearly to $800\times600$ before the $\arg\max$, so evaluation and submission still use the original labels.
 We keep color and do not convert to grayscale, since color separates vegetation, sky, and road and may help distinguish the tree and house sub-classes.
 
 \begin{table}[t]
   \centering
-  \caption{Preprocessing pipeline. Val/test: validation and test images; ViT-L: the DINOv3 ViT-L/16 member of the final ensemble.}
+  \caption{Preprocessing pipeline. Val/test: validation and test images; ViT-L, ConvNeXt-S: the DINOv3 ViT-L/16 and ConvNeXt-Small members of the final ensemble.}
   \label{tab:preprocess}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -25,7 +27,7 @@ We keep color and do not convert to grayscale, since color separates vegetation,
     \midrule
     Loading       & Image decoded as RGB; mask read as 8-bit grayscale & mask values are used directly as class indices \\
     Label check   & Assert all mask values lie in $0$--$15$ & verified on all 4000 masks; no void label exists \\
-    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: fine-tuned ViT-L, image upscaled $1.5\times$, logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
+    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: final members, image upscaled $2\times$ (ViT-L) or $1.5\times$ (ConvNeXt-S), logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
     Normalization & Per-channel ImageNet mean and std & match the statistics of the pretrained encoder \\
     Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree and house sub-classes \\
     \bottomrule
@@ -42,7 +44,7 @@ whereas vertical flipping would violate the sky-on-top prior (\cref{sec:dataset}
 Photometric perturbations are mild; the hue shift is limited to $\pm5$ degrees because hue helps separate the tree and house sub-classes.
 Scaling and rotation are disabled because they interpolate the label map and would destroy the 1--4 pixel regions; we did not evaluate them.
 
-\textbf{All models of the final submission, including both DINOv3 families, are trained with the baseline augmentation of \cref{tab:aug} only} (for the $1.5\times$ ViT-L fine-tuning, with $768\times768$ crops of the upscaled images).
+\textbf{All models of the final submission, including both DINOv3 families, are trained with the baseline augmentation of \cref{tab:aug} only} (for the fine-tuning stages, with $768\times768$ crops of the $1.5\times$ images and $1024\times1024$ crops of the $2\times$ images).
 The weather synthesis below was evaluated on an earlier CNN model and not adopted.
 
 \begin{table}[t]
@@ -56,7 +58,7 @@ The weather synthesis below was evaluated on an earlier CNN model and not adopte
     Category & Transforms and purpose \\
     \midrule
     \multicolumn{2}{@{}l}{\emph{Baseline (used by all final models)}} \\
-    Geometric   & Random crop $512\times512$ at native resolution; horizontal flip ($p{=}0.5$). No vertical flip (sky-on-top prior). \\
+    Geometric   & Random crop $512\times512$ at native resolution ($768\times768$ at $1.5\times$, $1024\times1024$ at $2\times$); horizontal flip ($p{=}0.5$). No vertical flip (sky-on-top prior). \\
     Photometric & Brightness and contrast $\pm0.2$ ($p{=}0.5$); hue $\pm5$, saturation $\pm20$, value $\pm10$ ($p{=}0.3$). Mild lighting variation without altering class-specific color. \\
     \midrule
     \multicolumn{2}{@{}l}{\emph{Evaluated, not adopted (\cref{tab:aug-ablation})}} \\

@@ -3,11 +3,14 @@
 Layout required by the assignment (a different layout costs 10 points):
     report.pdf
     code/   Python code, configs, tests, scripts, README
-            code/docs/report_full.pdf  complete 43-page report (all nine rounds)
-    fig/    execution logs, metrics, and figures of the training / evaluation runs
+            code/docs/report_full.pdf  complete 50-page report (all twelve rounds)
+    fig/    execution logs, metrics, and learning curves of the training / evaluation runs
 
 Only git-tracked files are packed, so checkpoints, OOF arrays, datasets and the
-virtual environment are never included. The development notes (dev/) stay in the repo only.
+virtual environment are never included. The development notes (dev/) stay in the repo only;
+the packed README drops its links and images that point outside the zip (readme_for_zip).
+fig/ keeps the score and loss curves of every run; the confusion matrix and per-class IoU images
+only for the runs of the final model (FINAL_RUNS); LR curves and prediction grids are left out.
 
 Usage (from the repo root, after `make -C report`):
     python scripts/package_moodle.py                     # -> build/N26150728_江佩霖_HW2.zip
@@ -26,6 +29,7 @@ post_max_size error; the errors turned out to be transient, so it is kept only a
 """
 import hashlib
 import io
+import re
 import shutil
 import argparse
 import subprocess
@@ -49,6 +53,16 @@ BLOCKLIST = ".package_blocklist"
 # fig/: run outputs; numeric arrays (OOF probabilities, cached stats) are not logs
 FIG_PATHS = ["outputs", "submissions/log.csv"]
 FIG_SKIP_SUFFIXES = {".npy", ".npz", ".pt"}
+# Per-run figures: the learning curves (score, loss) of every run are packed. The LR curve follows from
+# config.yaml and is left out; the confusion matrix and per-class IoU images (their numbers are in
+# val_summary.json) are packed only for the runs of the final model.
+FIG_SKIP_NAMES = {"lr_curve.png"}
+FIG_FINAL_ONLY = {"confusion_matrix.png", "per_class_iou.png"}
+FINAL_RUNS = ("outputs/gpu5090/e55_e54_hr20_ft10/", "outputs/gpu5090/e56l_e52b_hr15_ft60/")
+# Links of the packed README to files that are in the zip under another path
+README_MOVED = {"report/report.pdf": "../report.pdf",
+                "report/archive/full_v1/report_full.pdf": "docs/report_full.pdf",
+                "report/archive/full_v1": "docs"}
 # Extra screenshots placed directly at the top of fig/
 SCREENSHOTS = ["report/figures/fig_kaggle_submissions.png",
                "report/figures/fig_kaggle_leaderboard.png"]
@@ -83,9 +97,12 @@ def main():
     entries += [(ROOT / p, f"code/{p}") for p in tracked(CODE_PATHS)]
     entries.append((ROOT / FULL_REPORT, "code/docs/report_full.pdf"))
     for p in tracked(FIG_PATHS):
-        if Path(p).suffix in FIG_SKIP_SUFFIXES:
+        name = Path(p).name
+        if Path(p).suffix in FIG_SKIP_SUFFIXES or name in FIG_SKIP_NAMES:
             continue
-        if not args.with_predictions and Path(p).name == "val_predictions.png":
+        if name in FIG_FINAL_ONLY and not p.startswith(FINAL_RUNS):
+            continue
+        if not args.with_predictions and name == "val_predictions.png":
             continue
         entries.append((ROOT / p, f"fig/{p}"))
     entries += [(ROOT / s, f"fig/{Path(s).name}") for s in SCREENSHOTS if (ROOT / s).exists()]
@@ -97,11 +114,17 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     # member contents: the file itself, or its recompressed version with --compact
     payloads = {}
+    packed_code = {arc[len("code/"):] for _, arc in entries if arc.startswith("code/")}
     for src, arc in entries:
         if not src.is_file():  # tracked but deleted in the working tree
             print(f"skip (not on disk): {arc}")
             continue
+        if arc == "code/README.md":
+            payloads[arc] = readme_for_zip(src.read_text(encoding="utf-8"), packed_code).encode("utf-8")
+            continue
         payloads[arc] = compact_payload(src, arc) if args.compact else src.read_bytes()
+        if src.suffix in TEXT_SUFFIXES:
+            payloads[arc] = HOME_DIR.sub(b"~/", payloads[arc])
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for arc, data in payloads.items():
             zf.writestr(unicodedata.normalize("NFC", arc), data)
@@ -116,6 +139,45 @@ def main():
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 2**20:.1f} MB)")
     for k, v in sorted(counts.items()):
         print(f"  {k}: {v} files")
+
+
+# Home directories in packed text files (e.g. Python warnings in old logs) are written as ~/ so that no
+# account name is packed
+TEXT_SUFFIXES = {".log", ".txt", ".md", ".csv", ".json", ".yaml", ".yml", ".sh", ".py", ".ini"}
+HOME_DIR = re.compile(rb"(?:/Users|/home)/[^/\s\"']+/")
+
+README_NOTE = ("> This README is the copy packed in the Moodle submission. The development notes (`dev/`) and the "
+               "README figures are not included; the report is `report.pdf` at the top of the zip, and "
+               "`docs/report_full.pdf` is the complete 50-page report.")
+
+
+def readme_for_zip(text: str, packed: set) -> str:
+    """README as packed in code/: links into files that are not in the zip are removed.
+
+    Images that point outside the zip are dropped, links to such files keep only their text, links to the
+    two reports point to their place in the zip, and the "Documentation" section (a list of dev/ notes) is cut.
+    """
+    text = re.sub(r"\n## Documentation\n.*?(?=\n## |\Z)", "\n", text, flags=re.S)
+
+    def target_ok(t):
+        t = t.split("#")[0].rstrip("/")
+        return t in packed or any(p.startswith(t + "/") for p in packed)
+
+    def fix(m):
+        bang, label, target = m.group(1), m.group(2), m.group(3)
+        if re.match(r"[a-z]+:|#", target):
+            return m.group(0)
+        bare = target.split("#")[0].rstrip("/")
+        if bare in README_MOVED:
+            return f"{bang}[{label}]({README_MOVED[bare]})"
+        if target_ok(target):
+            return m.group(0)
+        return "" if bang else label
+
+    text = re.sub(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)", fix, text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    head, _, rest = text.partition("\n")
+    return f"{head}\n\n{README_NOTE}\n{rest}"
 
 
 def check_blocklist(entries):

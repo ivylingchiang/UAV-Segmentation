@@ -16,7 +16,7 @@ The DPT decoder on the DINOv3 ViT-L/16 encoder was the best single model.
 
 \begin{table*}[t]
   \centering
-  \caption{Candidate architectures. Scores: fold 0, official metric, raw (no TTA, no filtering), with cross-entropy (CE) or CE + Lov\'asz loss (\cref{eq:seg-loss}) for the given number of epochs. Out.: output stride of the decoder before up-sampling. Pretraining: IN = supervised ImageNet (ConvNeXt-Small: ImageNet-12k, fine-tuned on ImageNet-1k); DINOv3 = self-supervised on LVD-1689M. Earlier ens.: member of an ensemble of rounds 2--8 (see the full report). Final: one of the two families of the final model (\cref{sec:final-model}).}
+  \caption{Candidate architectures. Scores: fold 0, official metric, raw (no TTA, no filtering), with cross-entropy (CE) or CE + Lov\'asz loss (\cref{eq:seg-loss}) for the given number of epochs. Out.: output stride of the decoder before up-sampling. Pretraining: IN = supervised ImageNet (ConvNeXt-Small: ImageNet-12k, fine-tuned on ImageNet-1k); DINOv3 = self-supervised on LVD-1689M. Earlier ens.: member of an ensemble of rounds 2--8 (see the full report). Base: starting point of a fine-tuned family. $w=0$: trained on five folds, but weight 0 in the final ensemble. Final: one of the two families of the final model, with its ensemble weight (\cref{sec:final-model}).}
   \label{tab:candidates}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -32,18 +32,24 @@ The DPT decoder on the DINOv3 ViT-L/16 encoder was the best single model.
     U-Net                             & ConvNeXt-Tiny~\cite{liu2022convnext}       & IN     & 1 & 31.9M & --     & 0.6572 & 0.6677 & 0.6827 & earlier ens. \\
     U-Net                             & ConvNeXt-Small                             & IN     & 1 & 53.6M & --     & --     & 0.6781 & 0.6903 & earlier ens. \\
     U-Net                             & ConvNeXt-Small                             & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.6748 & fold 0 only \\
-    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & \textbf{final} ($w=0.2$) \\
+    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & base \\
+    U-Net                             & ConvNeXt-Small, + 60 ep at $1.5\times$     & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7395$^\ddagger$ & \textbf{final} ($w=0.4$) \\
     U-Net                             & ConvNeXt-Large                             & DINOv3 & 1 & 203M  & --     & --     & --     & 0.6811 & fold 0 only \\
+    U-Net                             & ConvNeXt-Large, encoder LR $\times0.1$    & DINOv3 & 1 & 203M  & --     & --     & --     & 0.7318 & $w=0$ \\
     DPT~\cite{ranftl2021dpt}          & ViT-L/16~\cite{simeoni2025dinov3}          & DINOv3 & 2 & 343M  & --     & --     & --     & 0.7223 & earlier ens. \\
-    DPT                               & ViT-L/16, + 10 ep at $1.5\times$           & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7471}$^\dagger$ & \textbf{final} ($w=0.8$) \\
+    DPT                               & ViT-L/16, + 10 ep at $1.5\times$           & DINOv3 & 2 & 343M  & --     & --     & --     & 0.7471$^\dagger$ & base \\
+    DPT                               & ViT-L/16, + 10 ep at $1.5\times$, + 10 ep at $2\times$ & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7663}$^\dagger$ & \textbf{final} ($w=0.6$) \\
     \bottomrule
   \end{tabular}
-  \par\smallskip\raggedright\scriptsize $^\dagger$The 60-epoch ViT-L model fine-tuned for 10 further epochs on inputs upscaled by $1.5\times$ (70 epochs in total).
+  \par\smallskip\raggedright\scriptsize $^\dagger$The 60-epoch ViT-L model fine-tuned for 10 further epochs on inputs upscaled by $1.5\times$ (70 epochs in total), and then for 10 more on inputs upscaled by $2\times$ (80 epochs in total).
+  $^\ddagger$The 60-epoch ConvNeXt-Small model (encoder LR $\times0.1$) fine-tuned for 60 further epochs on inputs upscaled by $1.5\times$ (120 epochs in total).
 \end{table*}
 
 The table shows that the encoder and its pretraining matter more than the decoder.
 Within the U-Net family, the score rises with encoder capacity (ResNet-34 to ConvNeXt-Small) and with schedule length (30 to 60 epochs).
 The DINOv3 ConvNeXt-Small falls below its supervised counterpart at the full encoder learning rate ($-0.0155$), but rises above it at $0.1\times$ ($+0.0224$).
+The DINOv3 ConvNeXt-Large shows the same pattern ($0.6811$ at the full encoder learning rate, $0.7318$ at $0.1\times$).
+For both the ViT-L and the ConvNeXt-Small model, fine-tuning on upscaled inputs adds more than any change of architecture after DINOv3 (\cref{sec:resolution}).
 The two decoders with a coarser output (SegFormer at stride 4, DPT at stride 2) are not penalized in practice, because they up-sample logits bilinearly rather than labels.
 Mask-based decoders such as Mask2Former~\cite{cheng2022mask2former} were not used, because they predict at stride 4 and the full DINOv3 recipe would not fit the available GPU memory.
 
@@ -52,14 +58,14 @@ Mask-based decoders such as Mask2Former~\cite{cheng2022mask2former} were not use
 \begin{figure}[t]
   \centering
   \input{figures/tikz/arch_unet}
-  \caption{U-Net encoder--decoder for an $800\times608$ input; the final model uses it with the DINOv3 ConvNeXt-Small encoder (channels in the ConvNeXt row; earlier rows: our earlier encoders). Each decoder block applies $2\times$ nearest up-sampling, concatenates the skip feature (dashed), and applies two $3\times3$ conv--BN--ReLU layers; the number in a block is its output channels. ConvNeXt has no stride-2 feature, so block 4 receives no skip.}
+  \caption{U-Net encoder--decoder for an $800\times608$ input; the final model uses it with the DINOv3 ConvNeXt-Small encoder (channels in the ConvNeXt row; earlier rows: our earlier encoders). Each decoder block applies $2\times$ nearest up-sampling, concatenates the skip feature (dashed), and applies two $3\times3$ conv--BN--ReLU layers; the number in a block is its output channels. ConvNeXt has no stride-2 feature, so block 4 receives no skip. The fine-tuned network of the final model applies the same layers to $1216\times928$ inputs ($1.5\times$).}
   \label{fig:arch}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \input{figures/tikz/pipeline_final}
-  \caption{Inference pipeline of the final submission. Each of the 10 models (two families on five folds) predicts the image and its horizontal flip. The ViT-L models upscale their input by $1.5\times$ and resize the logits back. The 20 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}). OOF: out-of-fold.}
+  \caption{Inference pipeline of the final submission. Each of the 10 models (two families on five folds) predicts the image and its horizontal flip. The ViT-L models upscale their input by $2\times$ and the ConvNeXt models by $1.5\times$; both resize the logits back to $800\times600$. The 20 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}). OOF: out-of-fold.}
   \label{fig:pipeline}
 \end{figure}
 
@@ -67,30 +73,33 @@ Mask-based decoders such as Mask2Former~\cite{cheng2022mask2former} were not use
 State-of-the-art semantic segmentation builds on large self-supervised encoders~\cite{simeoni2025dinov3}.
 DINOv3 is pretrained without labels on the LVD-1689M image collection, so its features are not tied to the ImageNet label set and cover a wide range of appearances.
 This range is useful for a test set with unseen weather.
-The largest DINOv3 encoder (ViT-7B) does not fit a 24~GB GPU for fine-tuning, so we use the ViT-L/16 variant.
+The largest DINOv3 encoder (ViT-7B) does not fit our 24~GB and 32~GB GPUs for fine-tuning, so we use the ViT-L/16 variant.
+The ViT-H+/16 variant (886M parameters with the DPT decoder) fits the 32~GB GPU and gave 0.7291 on fold 0 after 60 epochs, only 0.0068 above ViT-L at 2.6 times the size, so we did not continue with it.
 The Dense Prediction Transformer (DPT) decoder~\cite{ranftl2021dpt} turns the token sequence back into a multi-scale feature pyramid.
 It takes the tokens after blocks 6, 12, 18, and 24 and reassembles them into feature maps at strides 4, 8, 16, and 32.
 It then fuses these maps from coarse to fine with residual convolution units and predicts at stride 2 (\cref{fig:arch-dpt}, \cref{tab:arch-detail}).
 Self-attention gives every token a global receptive field from the first block on, which addresses the context requirement.
 The DPT decoder restores spatial detail.
-Because the encoder uses rotary position embeddings, the input size is not fixed: the model is trained on $512\times512$ crops (1024 tokens) and evaluated on full $800\times608$ images (1900 tokens).
+Because the encoder uses rotary position embeddings, the input size is not fixed: the model is trained on $512\times512$ crops (1024 tokens) and evaluated on full $800\times608$ images (1900 tokens); the final fine-tuning stage uses $1024\times1024$ crops (4096 tokens) and $1600\times1216$ images (7600 tokens).
 This model is the best single model on every fold, 0.022--0.032 above the supervised ConvNeXt-Small U-Net (\cref{sec:arch-comparison}).
 
 \begin{figure*}[t]
   \centering
   \input{figures/tikz/arch_dpt}
-  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The encoder tokens are taken from four depths (after blocks 6, 12, 18, and 24), reassembled into feature maps at strides 4--32, and fused from coarse to fine. The head predicts at stride 2, and its logits are up-sampled bilinearly by $2\times$. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch). The fine-tuned version uses the same network on inputs upscaled by $1.5\times$.}
+  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The encoder tokens are taken from four depths (after blocks 6, 12, 18, and 24), reassembled into feature maps at strides 4--32, and fused from coarse to fine. The head predicts at stride 2, and its logits are up-sampled bilinearly by $2\times$. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch). The fine-tuned versions use the same network on inputs upscaled by $1.5\times$ and then $2\times$.}
   \label{fig:arch-dpt}
 \end{figure*}
 
 \paragraph{Fine-tuning on upscaled inputs}
 At the original resolution, one 16-pixel patch is coarse compared with the smallest regions, and most of the remaining error of the ViT-L model comes from the IoU of classes that it does find (\cref{sec:resolution}).
-We therefore fine-tune each 60-epoch model for 10 further epochs on images upscaled by $1.5\times$, using $768\times768$ crops.
-The images are resized bilinearly and the masks by nearest neighbor, so that one patch covers about 11 pixels of the original image.
-At inference, the image is upscaled by the same factor to $1200\times900$, and then reflect-padded to a multiple of 32 ($1216\times928$, $76\times58$ tokens).
+We therefore fine-tune each 60-epoch model in two stages.
+The first stage trains for 10 epochs on images upscaled by $1.5\times$ with $768\times768$ crops; the second, on a 32~GB GPU, trains for 10 more epochs on images upscaled by $2\times$ with $1024\times1024$ crops (batch 4, peak learning rate $2.5\times10^{-5}$).
+The images are resized bilinearly and the masks by nearest neighbor, so that one patch covers about 11 and then 8 pixels of the original image.
+At inference, the image is upscaled by the same factor ($2\times$: $1600\times1200$), and then reflect-padded to a multiple of 32 ($1600\times1216$, $100\times76$ tokens).
 The logits are resized bilinearly to $800\times600$ before the $\arg\max$, so the output, TTA, and presence filter are unchanged.
-This is the only exception to our no-resizing policy (\cref{sec:preprocessing}); the labels are still never resampled for evaluation.
-The fine-tuning raises the raw score on every fold by 0.021--0.025 (\cref{sec:resolution}).
+This and the ConvNeXt fine-tuning below are the only exceptions to our no-resizing policy (\cref{sec:preprocessing}); the labels are still never resampled for evaluation.
+The first stage raises the raw score on every fold by 0.021--0.025, and the second by a further 0.017--0.020 (mean of the five folds: $0.7600\to0.7790$; \cref{sec:resolution}).
+Ten more epochs at $1.5\times$ instead of $2\times$ add only 0.0012 on fold 0, so the second gain comes from the input scale rather than from the longer training.
 
 \paragraph{U-Net with a DINOv3 ConvNeXt-Small encoder}
 The second family keeps the full-resolution U-Net decoder of our earlier models and uses a ConvNeXt-Small encoder~\cite{liu2022convnext}.
@@ -100,11 +109,14 @@ It complements the ViT-L model in two ways.
 Its decoder predicts at the input resolution instead of stride 2.
 Its convolutional inductive bias differs from that of self-attention, so its errors are partly different.
 The encoder is trained at $0.1\times$ the decoder learning rate, as for the ViT-L encoder.
-This family is 0.008--0.011 below the original-resolution ViT-L model as a single model on every fold, but still improves the ensemble (\cref{sec:ensemble}).
+At the original resolution, this network is 0.008--0.011 below the ViT-L model on every fold.
+In the final model, each 60-epoch network is fine-tuned for 60 further epochs on images upscaled by $1.5\times$ ($768\times768$ crops, batch 8), and its logits are resized back as for ViT-L.
+This raises the raw score on every fold by 0.025--0.031 (mean $0.7269\to0.7543$); 10 epochs, as for ViT-L, gave only 0.7282 on fold 0 ($+0.0155$).
+As a single model, the fine-tuned network is 0.022--0.027 below the $2\times$ ViT-L model on every fold, but it still improves the ensemble (\cref{sec:ensemble}).
 
 \begin{table*}[t]
   \centering
-  \caption{Architecture details of the two final networks. Sizes are width $\times$ height. Params: trainable parameters (encoder / decoder and head). FT: the ViT-L model fine-tuned on $1.5\times$ inputs. BN: batch normalization; LN: layer normalization; RoPE: rotary position embedding.}
+  \caption{Architecture details of the two final networks. Sizes are width $\times$ height. Params: trainable parameters (encoder / decoder and head). FT: the fine-tuned networks of the final model. BN: batch normalization; LN: layer normalization; RoPE: rotary position embedding.}
   \label{tab:arch-detail}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -119,7 +131,7 @@ This family is 0.008--0.011 below the original-resolution ViT-L model as a singl
     Activations & GELU (encoder MLPs, readout); ReLU (fusion, head); softmax only in the loss and at inference & GELU (encoder); ReLU (decoder); softmax only in the loss and at inference \\
     Normalization & LN (encoder); BN (decoder, head) & LN (encoder); BN (decoder) \\
     Params & 342.7M (303M / 39M) & 53.6M (49.5M / 4.1M) \\
-    Input: train / test & $512\times512$ crops / $800\times608$; FT: $768\times768$ crops of $1.5\times$ images / $1216\times928$ & $512\times512$ crops / $800\times608$ \\
+    Input: train / test & $512\times512$ crops / $800\times608$; FT: $768\times768$ crops of $1.5\times$ images, then $1024\times1024$ crops of $2\times$ images / $1600\times1216$ & $512\times512$ crops / $800\times608$; FT: $768\times768$ crops of $1.5\times$ images / $1216\times928$ \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -128,17 +140,17 @@ This family is 0.008--0.011 below the original-resolution ViT-L model as a singl
 The two models differ by a factor of about six in size, and the ViT-L model holds 88\% of its parameters in the pretrained encoder.
 The DPT decoder has a deep fusion path (eight residual units) but stops at stride 2, whereas the U-Net decoder is light (4.1M parameters) and works at the input resolution.
 GELU is used throughout both pretrained encoders, as in their original designs.
-ReLU with batch normalization is used in the newly initialized decoders, which are trained with a batch of 8 (4 for the fine-tuning).
+ReLU with batch normalization is used in the newly initialized decoders, which are trained with a batch of 8 (4 for the fine-tuning of the ViT-L model).
 
 \paragraph{Ensemble and inference}
-The final model is a weighted average of the softmax outputs of 10 networks: the fine-tuned DPT ViT-L model on all five folds (weight 0.8) and the DINOv3 ConvNeXt-Small U-Net on all five folds (weight 0.2).
+The final model is a weighted average of the softmax outputs of 10 networks: the two-stage fine-tuned DPT ViT-L model on all five folds (weight 0.6) and the fine-tuned DINOv3 ConvNeXt-Small U-Net on all five folds (weight 0.4).
 Each network also predicts the horizontally flipped image, and the averaged map is followed by the class-presence filter (\cref{sec:presence}), which removes predicted classes whose area or mean probability is below a per-class threshold (\cref{fig:pipeline}).
-The family weights were selected on out-of-fold predictions among five candidate families on a grid with step 0.2.
-The other three families (the ViT-L model at the original resolution and the supervised ConvNeXt-Tiny and ConvNeXt-Small U-Nets) received weight 0.
+The family weights were selected on out-of-fold predictions among five candidate families on a grid with step 0.2: the $2\times$ ViT-L model, the same model run on $1.5\times$ inputs, the ConvNeXt-Small U-Net before and after its fine-tuning, and the ConvNeXt-Large U-Net.
+The other three families received weight 0.
 The presence thresholds were selected in the same way (\cref{sec:ensemble}).
-The ensemble has about 2.0B parameters (five times 343M plus five times 53.6M) and needs 20 forward passes per image, half of them on $1216\times928$ inputs.
+The ensemble has about 2.0B parameters (five times 343M plus five times 53.6M) and needs 20 forward passes per image: 10 on $1600\times1216$ inputs and 10 on $1216\times928$ inputs.
 No test images are used for training or tuning.
-The five fine-tuned ViT-L models alone, with their own out-of-fold thresholds, form a simpler alternative that is 0.0025 lower (\cref{sec:ensemble}).
+The five two-stage fine-tuned ViT-L models alone, with their own out-of-fold thresholds, form a simpler alternative that is 0.0064 lower (\cref{sec:ensemble}).
 
 We also evaluated an auxiliary class-presence head, clean-to-adverse consistency training with an EMA teacher, and distillation of a 15-model ensemble into a single ConvNeXt-Tiny.
 None of them gave a gain clearly above the seed noise (the consistency constraint lowered the score), so none is part of the final model.

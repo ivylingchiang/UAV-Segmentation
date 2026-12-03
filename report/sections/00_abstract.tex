@@ -4,10 +4,13 @@ Two properties make the task difficult: 20\% of the test images depict Fog and D
 and the per-image metric is sensitive to pixel-level detail and to spurious predictions of absent classes.
 Guided by an analysis of the data and the metric, we decode at full resolution, train with a per-image Lov\'asz-Softmax loss over all classes,
 and remove spurious classes with a class-presence filter fitted on out-of-fold predictions.
-Our final model averages ten networks, a DPT decoder on a self-supervised DINOv3 ViT-L encoder fine-tuned on inputs upscaled by $1.5\times$ and a U-Net with a DINOv3 ConvNeXt-Small encoder, each trained on all five folds,
-with weights and presence thresholds fitted on out-of-fold predictions.
-It reaches a leakage-free five-fold score of 0.7651 (ResNet-34 U-Net baseline: 0.5542 on fold 0) and 0.73153 on the public leaderboard (baseline: 0.51930), without using test images.
+Our final model averages ten networks, each trained on all five folds:
+a DPT decoder on a self-supervised DINOv3 ViT-L encoder, fine-tuned in two stages on inputs upscaled by $1.5\times$ and then $2\times$ (weight 0.6),
+and a U-Net with a DINOv3 ConvNeXt-Small encoder, fine-tuned on inputs upscaled by $1.5\times$ (weight 0.4).
+The weights and presence thresholds are fitted on out-of-fold predictions.
+It reaches a leakage-free five-fold score of 0.7875 (ResNet-34 U-Net baseline: 0.5542 on fold 0) and 0.75173 on the public leaderboard (baseline: 0.51930), without using test images.
 Comparisons under grouped cross-validation show that the DINOv3 ViT-L model exceeds a 20-model convolutional ensemble on every fold as a single model,
+that fine-tuning on upscaled inputs raises both members on every fold,
 and that calibrated synthetic fog and dust, Fourier domain adaptation, and pseudo-labels improved a synthetic validation set but not measurably the public score.
 The complete development record is included with the code (\code{code/docs/}).
 \end{abstract}

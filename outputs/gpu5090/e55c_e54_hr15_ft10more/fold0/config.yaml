@@ -1,0 +1,73 @@
+exp_name: e55c_e54_hr15_ft10more
+seed: 42
+data:
+  root: ../datasets/UAV_dataset
+  n_folds: 5
+  group_size: 50
+  split_seed: 42
+  num_workers: 8
+  cache_dir: ../cache
+  use_test_images: false
+input:
+  train_crop:
+  - 768
+  - 768
+  scale: 1.5
+  pad_multiple: 32
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+augment:
+  hflip: 0.5
+  brightness_contrast:
+    limit: 0.2
+    p: 0.5
+  hue_sat_val:
+    hue: 5
+    sat: 20
+    val: 10
+    p: 0.3
+  scale: null
+  rotate: null
+  weather: null
+model:
+  name: dpt
+  encoder: tu-vit_large_patch16_dinov3.lvd1689m
+  pretrained: imagenet
+  num_classes: 16
+  presence_head: false
+  grad_checkpointing: true
+loss:
+  ce: 1.0
+  lovasz_all: 0.5
+train:
+  epochs: 10
+  batch_size: 4
+  optimizer: adamw
+  lr: 2.5e-05
+  encoder_lr_mult: 0.1
+  weight_decay: 0.0001
+  warmup_epochs: 0.5
+  scheduler: cosine
+  amp: bf16
+  ema_decay: 0.999
+  grad_clip: 1.0
+  consistency: null
+  init_from: ../outputs/e54_e50_hr15_ft10/fold{fold}/best.pt
+  time_budget_hours: null
+eval:
+  batch_size: 2
+  every: 1
+  save_val_predictions: true
+  sparse_max_classes: 5
+  tta: null
+pseudo: null
+distill: null
+postprocess:
+  presence_thresholds: null
+output_dir: ../outputs
