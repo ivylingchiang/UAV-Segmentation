@@ -96,7 +96,8 @@ if have_all e55_e54_hr20_ft10; then
   elif have_all $E56; then
     ens configs/v12/ensemble_members_v12noe57_sel.json v12noe57
   fi
-  ens configs/v12/ensemble_members_v12e55.json v12e55
+  if [ -f ../outputs/ensemble_v12e55/exact.json ]; then echo "$(ts) skip ensemble v12e55 (done by run_e55_ens.sh)"
+  else ens configs/v12/ensemble_members_v12e55.json v12e55; fi
 else
   echo "$(ts) E55 incomplete, skip ensembles"
 fi

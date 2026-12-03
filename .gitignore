@@ -2,6 +2,7 @@
 datasets/
 outputs/*
 !outputs/lab/
+!outputs/gpu5090/
 !outputs/kaggle/
 !outputs/kaggle_logs/
 !outputs/adverse/
@@ -17,6 +18,8 @@ outputs/kaggle/**/*.gz
 .cache/
 outputs/lab/**/*.pt
 outputs/lab/ensemble_*/oof/*.npz
+outputs/gpu5090/**/*.pt
+outputs/gpu5090/ensemble_*/oof/*.npz
 outputs/lab/logs/hf_upload.log
 __pycache__/
 .DS_Store

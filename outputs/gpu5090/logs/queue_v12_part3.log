@@ -1,0 +1,36 @@
+2026-12-02 02:04:14 waiting for PID 45448
+2026-12-02 02:04:14 start (commit 589de09 + run_e55_ens.sh, run_v12.sh skips v12e55 if done)
+2026-12-02 02:04:14 E55 fold 0: 0.7685966170185201 (E54 0.7471)
+2026-12-02 02:04:14 skip e55_e54_hr20_ft10_f1 (done: 0.7795294254485194)
+2026-12-02 02:04:14 skip e55_e54_hr20_ft10_f2 (done: 0.7569338931418127)
+2026-12-02 02:04:14 skip e55_e54_hr20_ft10_f3 (done: 0.8074654824711488)
+2026-12-02 02:04:14 skip e55_e54_hr20_ft10_f4 (done: 0.7846587119118782)
+2026-12-02 02:04:14 start e56_e52b_hr15_ft10_f0 
+2026-12-02 02:18:05 end e56_e52b_hr15_ft10_f0 exit 0 score 0.7282451392020874
+2026-12-02 02:18:05 start e56l_e52b_hr15_ft60_f0 
+2026-12-02 03:36:17 end e56l_e52b_hr15_ft60_f0 exit 0 score 0.7395384539882133
+2026-12-02 03:36:17 decision: E56L fold 0 0.7395384539882133 >= E56 fold 0 0.7282451392020874 + 0.005 -> E56L folds 1-4
+2026-12-02 03:36:17 start e56l_e52b_hr15_ft60_f1 
+2026-12-02 04:55:26 end e56l_e52b_hr15_ft60_f1 exit 0 score 0.7548388395363024
+2026-12-02 04:55:26 start e56l_e52b_hr15_ft60_f2 
+2026-12-02 06:14:40 end e56l_e52b_hr15_ft60_f2 exit 0 score 0.7317628706618102
+2026-12-02 06:14:40 start e56l_e52b_hr15_ft60_f3 
+2026-12-02 07:34:01 end e56l_e52b_hr15_ft60_f3 exit 0 score 0.7858776049531649
+2026-12-02 07:34:01 start e56l_e52b_hr15_ft60_f4 
+2026-12-02 08:53:07 end e56l_e52b_hr15_ft60_f4 exit 0 score 0.7595071431405638
+2026-12-02 08:53:07 start e57_dinov3_large_enclr01_f0 
+2026-12-02 10:06:03 end e57_dinov3_large_enclr01_f0 exit 0 score 0.7318100448751945
+2026-12-02 10:06:03 decision: E57 fold 0 0.7318100448751945 >= E52b fold 0 0.7127 -> E57 folds 1-4
+2026-12-02 10:06:03 start e57_dinov3_large_enclr01_f1 
+2026-12-02 11:18:08 end e57_dinov3_large_enclr01_f1 exit 0 score 0.7472618590814581
+2026-12-02 11:18:08 start e57_dinov3_large_enclr01_f2 
+2026-12-02 12:30:28 end e57_dinov3_large_enclr01_f2 exit 0 score 0.7224971875271735
+2026-12-02 12:30:28 start e57_dinov3_large_enclr01_f3 
+2026-12-02 13:43:25 end e57_dinov3_large_enclr01_f3 exit 0 score 0.7788776261421102
+2026-12-02 13:43:25 start e57_dinov3_large_enclr01_f4 
+2026-12-02 14:56:14 end e57_dinov3_large_enclr01_f4 exit 0 score 0.752341884585322
+2026-12-02 14:56:14 start ensemble v12all (configs/v12/ensemble_members_v12all_sel.json)
+2026-12-02 17:15:30 end ensemble v12all exit 0: mean {'baseline': 0.7713913719490579, 'thresholds_only': 0.7749791092832743, 'weights_and_thresholds': 0.7874882427885714}
+2026-12-02 17:15:30 skip ensemble v12e55 (done by run_e55_ens.sh)
+2026-12-02 17:17:05 e53_smoke_b8 exit 0, GPU peak 27264 MiB
+2026-12-02 17:17:05 start e53_dpt_vithp_dinov3_f0 

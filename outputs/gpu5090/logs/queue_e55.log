@@ -1,0 +1,6 @@
+2026-12-01 16:26:59 GPU free (commit 300e283ae80cf31e48def3644045bdd696f52e62 + uncommitted configs/v11/e55_e54_hr20_ft10.yaml, dev/e11_implementation.md + configs/v11/e55c_e54_hr15_ft10more.yaml, scripts/lab/run_v11_next.sh + scripts/lab/run_e55.sh (build-cache step))
+2026-12-01 16:27:06 cache built (8.5G)
+2026-12-01 16:28:56 E54 fold 0 repro: 0.7470812823494293 (A5000 0.7471)
+2026-12-01 16:29:48 smoke exit 0, GPU peak 17684 MiB
+2026-12-01 16:29:48 start e55_e54_hr20_ft10_f0
+2026-12-01 18:10:05 end e55_e54_hr20_ft10_f0 exit 0

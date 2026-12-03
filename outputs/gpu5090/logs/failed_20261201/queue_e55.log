@@ -1,0 +1,3 @@
+2026-11-30 21:04:28 waiting for PID 35296
+2026-12-01 03:15:30 GPU free (commit 300e283ae80cf31e48def3644045bdd696f52e62 + uncommitted configs/v11/e55_e54_hr20_ft10.yaml, dev/e11_implementation.md + configs/v11/e55c_e54_hr15_ft10more.yaml, scripts/lab/run_v11_next.sh)
+2026-12-01 03:15:37 repro eval failed

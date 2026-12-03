@@ -1,0 +1,34 @@
+{
+ "folds": {
+  "0": {
+   "baseline": 0.7660135384496213,
+   "thresholds_only": 0.7687440548034448,
+   "weights_and_thresholds": 0.7687440548034448
+  },
+  "1": {
+   "baseline": 0.7789048698150032,
+   "thresholds_only": 0.7812284386588919,
+   "weights_and_thresholds": 0.7812284386588919
+  },
+  "2": {
+   "baseline": 0.7557129455887868,
+   "thresholds_only": 0.7591058258427841,
+   "weights_and_thresholds": 0.7591058258427841
+  },
+  "3": {
+   "baseline": 0.8064896714514546,
+   "thresholds_only": 0.8092301864105249,
+   "weights_and_thresholds": 0.8092301864105249
+  },
+  "4": {
+   "baseline": 0.7851070060168241,
+   "thresholds_only": 0.7874383092641579,
+   "weights_and_thresholds": 0.7874383092641579
+  }
+ },
+ "mean": {
+  "baseline": 0.7784456062643379,
+  "thresholds_only": 0.7811493629959607,
+  "weights_and_thresholds": 0.7811493629959607
+ }
+}

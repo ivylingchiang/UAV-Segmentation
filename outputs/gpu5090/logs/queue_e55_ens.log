@@ -1,0 +1,6 @@
+2026-12-02 00:56:01 waiting for PID 45448
+2026-12-02 01:03:01 start ensemble v12e55
+2026-12-02 02:04:14 end ensemble v12e55 exit 0: mean {'baseline': 0.7784456062643379, 'thresholds_only': 0.7811493629959607, 'weights_and_thresholds': 0.7811493629959607}
+-rw-rw-r-- 1 user user 53431651 Dec  2 02:04 ../submissions/v12e55_ens5_equal.zip
+-rw-rw-r-- 1 user user 53473152 Dec  2 01:48 ../submissions/v12e55_ens5_tuned.zip
+2026-12-02 02:04:14 start run_v12.sh

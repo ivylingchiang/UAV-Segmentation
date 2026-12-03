@@ -1,0 +1,10 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-01 16:29:01 | Initialized from ../outputs/e54_e50_hr15_ft10/fold0/best.pt (epoch 10, val 0.7471308685347023)
+2026-12-01 16:29:01 | env: python 3.11.18 | torch 2.11.0+cu128 | smp 0.5.0 | albumentations 2.0.8 | timm 1.0.30 | numpy 2.2.6 | device NVIDIA GeForce RTX 5090
+2026-12-01 16:29:01 | exp=e55_e54_hr20_ft10_debug fold=0 device=cuda params=342.7M train=64 val=32 steps/epoch=16 epochs=2
+2026-12-01 16:29:06 | epoch 1 step 0/16 loss 0.1739
+2026-12-01 16:29:22 | epoch 1 | train_loss 0.2214 val_loss 0.2095 | val_official 0.7564 *best* | Normal=0.7648 Rain=0.7686 Snow=0.7167 Fallen=0.7754 | fp/img 0.03 fn/img 0.88 | 19s
+2026-12-01 16:29:22 | epoch 2 step 0/16 loss 0.2344
+2026-12-01 16:29:38 | epoch 2 | train_loss 0.2218 val_loss 0.2111 | val_official 0.7569 *best* | Normal=0.7654 Rain=0.7692 Snow=0.7176 Fallen=0.7754 | fp/img 0.03 fn/img 0.84 | 14s
+2026-12-01 16:29:47 | best epoch 2 | val_official 0.7569 | dataset mIoU 0.8212 | fp/img 0.03 fn/img 0.84 | sparse nan
+2026-12-01 16:29:47 | per-class IoU: 0:sky/bg=0.890  1:tree-A=0.852  2:road=0.843  3:ground-misc=0.713  4:house-A=0.783  5:tree-B=0.691  6:hedge=0.811  7:conifer=0.720  8:driveway=0.721  9:house-B=0.838  10:house-C=0.719  11:tree-C=0.757  12:fence=0.661  13:car=0.768  14:tree-D=0.654  15:roof-D=0.691

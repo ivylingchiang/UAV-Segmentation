@@ -1,0 +1,4 @@
+2026-12-01 17:59:47 waiting for PID 42048
+2026-12-01 18:20:48 start (commit 300e283ae80cf31e48def3644045bdd696f52e62 + uncommitted configs/v11/e55_e54_hr20_ft10.yaml, dev/e11_implementation.md + configs/v11/e55c_e54_hr15_ft10more.yaml, scripts/lab/run_v11_next.sh + scripts/lab/run_e55.sh (build-cache step) + configs/v12, scripts/lab/run_v12.sh, scripts/lab/run_e55_sub.sh)
+2026-12-01 18:20:48 E55 fold 0: 0.7685966170185201 (E54 0.7471)
+2026-12-01 18:20:48 start e55_e54_hr20_ft10_f1 
