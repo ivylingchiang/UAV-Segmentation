@@ -116,8 +116,11 @@ so that early validation is not dominated by the random initialization.
 Mixed-precision training~\cite{micikevicius2018amp} with dynamic loss scaling is enabled on CUDA devices.
 All experiments share these settings, so the comparisons in \cref{sec:experiments} isolate the effect of the model and loss, with three exceptions.
 First, SegFormer-B2 uses $0.2\times$ the base learning rate for its encoder ($6\times10^{-5}$, the AdamW learning rate of the SegFormer paper~\cite{xie2021segformer}), because Transformer encoders are commonly trained with smaller learning rates; its decoder keeps $3\times10^{-4}$.
-Second, the DINOv3 models (\cref{sec:dinov3-arch}) are trained in bfloat16 on an Ampere GPU (no loss scaling) except for the reduced-rate ConvNeXt-Small (fp16); the ViT-L encoder uses gradient checkpointing and $0.1\times$ the base learning rate ($3\times10^{-5}$), a common setting for fine-tuning pretrained ViTs, and the DINOv3 ConvNeXt encoders use the full learning rate except in the reduced-rate ConvNeXt-Small run ($0.1\times$), which is a member of the final model.
-Third, fine-tuning runs continue from a trained checkpoint for 10 epochs with a base learning rate of $10^{-4}$, half an epoch of warmup, and cosine decay (\cref{sec:training}); the fine-tuning of the ViT-L model on $1.5\times$ inputs uses $5\times10^{-5}$ with a batch of 4 and $768\times768$ crops.
+Second, the DINOv3 models (\cref{sec:dinov3-arch}) are trained in bfloat16 (no loss scaling) on an Ampere GPU in round 9 and on an RTX 5090 in rounds 11 and 12, except for the 60-epoch D-CS models (fp16); the ViT-L encoder uses gradient checkpointing and $0.1\times$ the base learning rate ($3\times10^{-5}$), a common setting for fine-tuning pretrained ViTs, and the DINOv3 ConvNeXt encoders use the full learning rate except in the reduced-rate runs D-CS and D-CL ($0.1\times$).
+For D-CS this choice was decisive: at the full rate it scored 0.6748 on fold 0, and at $0.1\times$ it scored 0.7127 (\cref{tab:candidates}).
+Third, fine-tuning runs continue from a trained checkpoint with half an epoch of warmup and cosine decay (\cref{sec:training}); the fine-tuning runs of the convolutional models use 10 epochs at a base learning rate of $10^{-4}$.
+The first fine-tuning stage of the ViT-L model (FT, $1.5\times$ inputs) uses half of this rate ($5\times10^{-5}$), in proportion to its halved batch of 4 with $768\times768$ crops; the second stage (FT2, $2\times$ inputs) halves it again ($2.5\times10^{-5}$), because each $1024\times1024$ crop holds 1.8 times as many tokens, and keeps batch 4.
+The fine-tuning of D-CS on $1.5\times$ inputs (D-CS FT) keeps batch 8 with $768\times768$ crops and uses $10^{-4}$ for 60 epochs, because it rises more slowly than the ViT-L model (\cref{sec:v12-results}).
 The schedule length affects the score: for EfficientNet-B4, training for 40 instead of 30 epochs from scratch raised the raw score by 0.0170, and fine-tuning the 30-epoch model for 10 more epochs raised it by 0.0073 (\cref{sec:training-length}).
 
 \begin{table}[t]
@@ -131,18 +134,20 @@ The schedule length affects the score: for EfficientNet-B4, training for 40 inst
     \multicolumn{2}{@{}l}{Training from scratch (all models)} \\
     \midrule
     Optimizer       & AdamW, $\beta{=}(0.9, 0.999)$, wd $10^{-4}$ \\
-    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$; ViT-L and reduced-rate DINOv3 ConvNeXt-Small encoders $3\times10^{-5}$) \\
+    Base LR         & $3\times10^{-4}$ (encoder and decoder; SegFormer encoder $6\times10^{-5}$; ViT-L, D-CS, and D-CL encoders $3\times10^{-5}$) \\
     Warmup          & linear, 1 epoch (400 iters) \\
     Schedule        & cosine to $0.01\times$ base LR over 30, 40, or 60 epochs \\
     Gradient clipping & $\ell_2$ norm 1.0 \\
-    Mixed precision & AMP fp16 (Kaggle T4; reduced-rate DINOv3 ConvNeXt-Small); bf16 (other DINOv3 models, RTX A5000) \\
+    Mixed precision & AMP fp16 (Kaggle T4; D-CS); bf16 (other DINOv3 models, RTX A5000 or RTX 5090) \\
     EMA             & decay 0.999 (with warm-up ramp) \\
     \midrule
-    \multicolumn{2}{@{}l}{Fine-tuning (10 further epochs from a trained checkpoint)} \\
+    \multicolumn{2}{@{}l}{Fine-tuning (further epochs from a trained checkpoint)} \\
     \midrule
-    Initialization  & checkpoint of the same fold, including EMA weights \\
-    Base LR / warmup & $10^{-4}$ / 0.5 epoch, cosine over 10 epochs \\
-    ViT-L on $1.5\times$ inputs & LR $5\times10^{-5}$ (encoder $0.1\times$), batch 4, $768\times768$ crops \\
+    Initialization  & EMA weights of the previous checkpoint of the same fold (FT2: FT) \\
+    Base LR / warmup & $10^{-4}$ / 0.5 epoch, cosine over 10 epochs (convolutional models) \\
+    FT ($1.5\times$ inputs) & LR $5\times10^{-5}$ (encoder $0.1\times$), batch 4, $768\times768$ crops, 10 epochs (8{,}000 iters), warmup 400 iters \\
+    FT2 ($2\times$ inputs) & LR $2.5\times10^{-5}$ (encoder $0.1\times$), batch 4, $1024\times1024$ crops, 10 epochs (8{,}000 iters), warmup 400 iters, bf16 \\
+    D-CS FT ($1.5\times$ inputs) & LR $10^{-4}$ (encoder $0.1\times$), batch 8, $768\times768$ crops, 60 epochs (24{,}000 iters), warmup 200 iters, bf16 \\
     \bottomrule
   \end{tabularx}
 \end{table}

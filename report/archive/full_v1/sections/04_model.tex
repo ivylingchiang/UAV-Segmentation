@@ -7,29 +7,34 @@
 \Cref{tab:candidates} lists the architectures considered and their status.
 The selection follows the data analysis: the output should preserve pixel-level detail (\cref{sec:metric-analysis}),
 and the confusions between houses and background suggest that context also matters (\cref{sec:error}).
-All evaluated models were trained with identical data, augmentation, and optimizer settings, except for reduced encoder learning rates for the Transformer encoders and one DINOv3 ConvNeXt-Small variant (\cref{sec:loss}); the schedule length is given per column.
+All evaluated models were trained with identical data, augmentation, and optimizer settings, except for reduced encoder learning rates for the Transformer encoders and two DINOv3 ConvNeXt variants, and for the fine-tuning stages on upscaled inputs (\cref{sec:loss}); the schedule length is given per column.
 
 \begin{table*}[t]
   \centering
-  \caption{Candidate architectures. Scores: fold 0, official metric, raw (no TTA, no filtering), with cross-entropy (CE) or CE + Lov\'asz loss (\cref{eq:seg-loss}) for the given number of epochs. Out.: output stride of the decoder before up-sampling. Pretraining: IN = supervised ImageNet (ConvNeXt-Small: ImageNet-12k, fine-tuned on ImageNet-1k); DINOv3 = self-supervised on LVD-1689M.}
+  \caption{Candidate architectures. Scores: fold 0, official metric, raw (no TTA, no filtering), with cross-entropy (CE) or CE + Lov\'asz loss (\cref{eq:seg-loss}) for the given number of epochs. Out.: output stride of the decoder before up-sampling. Pretraining: IN = supervised ImageNet (ConvNeXt-Small: ImageNet-12k, fine-tuned on ImageNet-1k); DINOv3 = self-supervised on LVD-1689M. Earlier ens.: member of a submitted ensemble of rounds 2--9. Base: starting point of a fine-tuned family. $w=0$: trained on five folds, but weight 0 in the final ensemble. Final: one of the two families of the final model, with its ensemble weight (\cref{sec:final-model}).}
   \label{tab:candidates}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lllcrccccc@{}}
+  \begin{tabular}{@{}lllcrccccl@{}}
     \toprule
     & & & & & CE & \multicolumn{3}{c}{CE + Lov\'asz} & \\
     \cmidrule(lr){6-6}\cmidrule(lr){7-9}
     Decoder & Encoder & Pretraining & Out. & Params & 30 ep & 30 ep & 40 ep & 60 ep & Status \\
     \midrule
     U-Net~\cite{ronneberger2015unet}  & ResNet-34                                  & IN     & 1 & 24.4M & 0.5437 & 0.6020 & --     & --     & baseline \\
-    U-Net                             & EfficientNet-B4~\cite{tan2019efficientnet} & IN     & 1 & 20.2M & 0.5634 & 0.6321 & 0.6491 & --     & ensemble member \\
-    SegFormer~\cite{xie2021segformer} & MiT-B2                                     & IN     & 4 & 24.7M & --     & 0.6422 & 0.6524 & --     & ensemble member \\
-    U-Net                             & ConvNeXt-Tiny~\cite{liu2022convnext}       & IN     & 1 & 31.9M & --     & 0.6572 & 0.6677 & 0.6827 & ensemble member \\
-    U-Net                             & ConvNeXt-Small                             & IN     & 1 & 53.6M & --     & --     & 0.6781 & 0.6903 & ensemble member \\
+    U-Net                             & EfficientNet-B4~\cite{tan2019efficientnet} & IN     & 1 & 20.2M & 0.5634 & 0.6321 & 0.6491 & --     & earlier ens. \\
+    SegFormer~\cite{xie2021segformer} & MiT-B2                                     & IN     & 4 & 24.7M & --     & 0.6422 & 0.6524 & --     & earlier ens. \\
+    U-Net                             & ConvNeXt-Tiny~\cite{liu2022convnext}       & IN     & 1 & 31.9M & --     & 0.6572 & 0.6677 & 0.6827 & earlier ens. \\
+    U-Net                             & ConvNeXt-Small                             & IN     & 1 & 53.6M & --     & --     & 0.6781 & 0.6903 & earlier ens. \\
     U-Net                             & ConvNeXt-Small                             & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.6748 & fold 0 only \\
-    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & ensemble member \\
+    U-Net                             & ConvNeXt-Small, encoder LR $\times0.1$    & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7127 & earlier ens.; base \\
+    U-Net                             & ConvNeXt-Small, + 60 ep at $1.5\times$     & DINOv3 & 1 & 53.6M & --     & --     & --     & 0.7395$^\ddagger$ & \textbf{final} ($w=0.4$) \\
     U-Net                             & ConvNeXt-Large                             & DINOv3 & 1 & 203M  & --     & --     & --     & 0.6811 & fold 0 only \\
-    DPT~\cite{ranftl2021dpt}          & ViT-L/16~\cite{simeoni2025dinov3}          & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7223} & ensemble member \\
+    U-Net                             & ConvNeXt-Large, encoder LR $\times0.1$    & DINOv3 & 1 & 203M  & --     & --     & --     & 0.7318 & $w=0$ \\
+    DPT~\cite{ranftl2021dpt}          & ViT-L/16~\cite{simeoni2025dinov3}          & DINOv3 & 2 & 343M  & --     & --     & --     & 0.7223 & earlier ens.; base \\
+    DPT                               & ViT-L/16, + 10 ep at $1.5\times$           & DINOv3 & 2 & 343M  & --     & --     & --     & 0.7471$^\dagger$ & earlier ens.; base \\
+    DPT                               & ViT-L/16, + 10 ep at $1.5\times$, + 10 ep at $2\times$ & DINOv3 & 2 & 343M  & --     & --     & --     & \best{0.7663}$^\dagger$ & \textbf{final} ($w=0.6$) \\
+    DPT                               & ViT-H+/16                                  & DINOv3 & 2 & 886M  & --     & --     & --     & 0.7291 & fold 0 only \\
     \midrule
     U-Net                             & RegNetY-040                                & IN     & 1 & --    & \multicolumn{4}{c}{--} & cancelled \\
     DeepLabV3+~\cite{chen2018deeplabv3plus} & ResNet-101                           & IN     & 4 & --    & \multicolumn{4}{c}{--} & not run \\
@@ -37,7 +42,15 @@ All evaluated models were trained with identical data, augmentation, and optimiz
     Mask2Former~\cite{cheng2022mask2former} & Swin-B                               & IN     & 4 & --    & \multicolumn{4}{c}{--} & not run \\
     \bottomrule
   \end{tabular}
+  \par\smallskip\raggedright\scriptsize $^\dagger$The 60-epoch ViT-L model fine-tuned for 10 further epochs on inputs upscaled by $1.5\times$ (70 epochs in total), and then for 10 more on inputs upscaled by $2\times$ (80 epochs in total).
+  $^\ddagger$The 60-epoch ConvNeXt-Small model (encoder LR $\times0.1$) fine-tuned for 60 further epochs on inputs upscaled by $1.5\times$ (120 epochs in total).
 \end{table*}
+
+The table shows that the encoder and its pretraining matter more than the decoder.
+Within the U-Net family, the score rises with encoder capacity (ResNet-34 to ConvNeXt-Small) and with schedule length (30 to 60 epochs).
+The DINOv3 ConvNeXt-Small falls below its supervised counterpart at the full encoder learning rate ($-0.0155$), but rises above it at $0.1\times$ ($+0.0224$).
+The DINOv3 ConvNeXt-Large shows the same pattern ($0.6811$ at the full encoder learning rate, $0.7318$ at $0.1\times$).
+For both the ViT-L and the ConvNeXt-Small model, fine-tuning on upscaled inputs adds more than any change of architecture after DINOv3 (\cref{sec:v9-results,sec:v11-results,sec:v12-results}).
 
 \subsection{Baseline: U-Net with ResNet-34}
 \label{sec:baseline-model}
@@ -91,7 +104,7 @@ We chose this design for three reasons.
 \begin{figure}[t]
   \centering
   \input{figures/tikz/arch_unet}
-  \caption{U-Net encoder--decoder of rounds 1--8 for an $800\times608$ input; the model of this section uses the EfficientNet-B4 encoder. Each decoder block applies $2\times$ nearest up-sampling, concatenates the skip feature (dashed), and applies two $3\times3$ conv--BN--ReLU layers; the number in a block is its output channels. ConvNeXt has no stride-2 feature, so block 4 receives no skip.}
+  \caption{U-Net encoder--decoder for an $800\times608$ input; the model of this section uses the EfficientNet-B4 encoder, and the final model the DINOv3 ConvNeXt-Small encoder (channels in the ConvNeXt row). Each decoder block applies $2\times$ nearest up-sampling, concatenates the skip feature (dashed), and applies two $3\times3$ conv--BN--ReLU layers; the number in a block is its output channels. ConvNeXt has no stride-2 feature, so block 4 receives no skip. The fine-tuned network of the final model applies the same layers to $1216\times928$ inputs ($1.5\times$).}
   \label{fig:arch}
 \end{figure}
 
@@ -171,55 +184,90 @@ Its weights are pretrained on ImageNet-12k and fine-tuned on ImageNet-1k.
 
 \paragraph{DPT with a DINOv3 ViT-L/16 encoder}
 State-of-the-art semantic segmentation builds on large self-supervised encoders~\cite{simeoni2025dinov3}.
-The largest DINOv3 encoder (ViT-7B) does not fit a 24~GB GPU for fine-tuning, so we use the ViT-L/16 variant (24 Transformer blocks, 1024 channels, 16 heads, patch size 16, rotary position embeddings, 303M encoder parameters), pretrained by self-supervision on LVD-1689M.
+The largest DINOv3 encoder (ViT-7B) does not fit our 24~GB and 32~GB GPUs for fine-tuning, so we use the ViT-L/16 variant (24 Transformer blocks, 1024 channels, 16 heads, patch size 16, rotary position embeddings, 303M encoder parameters), pretrained by self-supervision on LVD-1689M.
+The ViT-H+/16 variant (886M parameters with the DPT decoder) fits the 32~GB GPU and gave 0.7291 on fold 0 after 60 epochs, only 0.0068 above ViT-L at 2.6 times the size, so we did not continue with it (\cref{sec:v12-results}).
 The Dense Prediction Transformer decoder~\cite{ranftl2021dpt} reassembles the tokens of blocks 6, 12, 18, and 24 into feature maps at strides 4, 8, 16, and 32, fuses them from coarse to fine with residual convolution units, and up-samples the result to stride 2;
 a $3\times3$ convolution, BN, ReLU, and a $1\times1$ convolution predict 16 classes, which are up-sampled bilinearly by $2\times$ to the input size (39M decoder parameters, 343M in total).
-Because rotary embeddings do not fix the input size, the model is trained on $512\times512$ crops (1024 tokens) and evaluated on full $800\times608$ images (1900 tokens).
+Because rotary embeddings do not fix the input size, the model is trained on $512\times512$ crops (1024 tokens) and evaluated on full $800\times608$ images (1900 tokens); the second fine-tuning stage below uses $1024\times1024$ crops (4096 tokens) and $1600\times1216$ images (7600 tokens).
 \Cref{fig:arch-dpt} shows the complete network.
 Mask-based decoders such as Mask2Former were not used, because they predict at stride 4 (\cref{tab:metric-exp}) and the full DINOv3 recipe is beyond the available memory.
 
 \paragraph{Fine-tuning on upscaled inputs}
 At the original resolution a patch of 16 pixels is coarse relative to the smallest regions.
-A variant of the ViT-L model is therefore fine-tuned on inputs upscaled by $1.5\times$ ($1200\times900$, reflect-padded to $1216\times928$ at inference, a multiple of 32; images bilinear, masks nearest), so that a patch covers about 11 pixels of the original image and the padded image gives $76\times58$ tokens.
-It starts from the 60-epoch model of the same fold and is trained for 10 more epochs on $768\times768$ crops of the upscaled images.
-At inference the image is upscaled by the same factor and the logits are resized bilinearly to the original size, so the output, TTA, and presence filter are unchanged (\cref{sec:v9-results}).
+The ViT-L model is therefore fine-tuned in two stages, each starting from the previous model of the same fold.
+The first stage (FT) trains the 60-epoch model for 10 more epochs on inputs upscaled by $1.5\times$ ($1200\times900$, reflect-padded to $1216\times928$ at inference, a multiple of 32; images bilinear, masks nearest) with $768\times768$ crops, so that a patch covers about 11 pixels of the original image and the padded image gives $76\times58$ tokens (round 9, \cref{sec:v9-results}).
+The second stage (FT2), on a 32~GB GPU, trains FT for 10 more epochs on inputs upscaled by $2\times$ ($1600\times1200$, padded to $1600\times1216$, $100\times76$ tokens) with $1024\times1024$ crops, so that a patch covers 8 pixels of the original image (round 11, \cref{sec:v11-results}).
+At inference the image is upscaled by the same factor and the logits are resized bilinearly to the original size, so the output, TTA, and presence filter are unchanged.
+In the remainder of the report, ViT-L denotes the 60-epoch model at the original resolution, and FT and FT2 its two fine-tuned versions.
 
 \begin{figure*}[t]
   \centering
   \input{figures/tikz/arch_dpt}
-  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The tokens after blocks 6, 12, 18, and 24 are reassembled into feature maps at strides 4--32 and fused from coarse to fine; the head predicts at stride 2. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch).}
+  \caption{The main single model: DPT decoder on a DINOv3 ViT-L/16 encoder, shown for an $800\times608$ input. The tokens after blocks 6, 12, 18, and 24 are reassembled into feature maps at strides 4--32 and fused from coarse to fine; the head predicts at stride 2. Purple: encoder (303M parameters, pretrained); green: decoder (39M, trained from scratch). The fine-tuned versions FT and FT2 use the same network on inputs upscaled by $1.5\times$ and then $2\times$.}
   \label{fig:arch-dpt}
 \end{figure*}
 
 \paragraph{DINOv3 ConvNeXt encoders}
 DINOv3 also provides ConvNeXt encoders distilled from the ViT-7B, without supervised fine-tuning.
 The ConvNeXt-Small variant isolates the effect of these weights against the supervised ConvNeXt-Small under an otherwise identical U-Net, and the ConvNeXt-Large variant (203M parameters) tests a larger encoder of this kind.
-Both use the decoder learning rate for the encoder, as the supervised ConvNeXt models do; a further run repeats the ConvNeXt-Small variant with the encoder learning rate reduced to $0.1\times$, as for the ViT-L model (\cref{sec:v9-results}).
+Both use the decoder learning rate for the encoder, as the supervised ConvNeXt models do; further runs repeat both variants with the encoder learning rate reduced to $0.1\times$, as for the ViT-L model (\cref{sec:v9-results,sec:v12-results}).
+We refer to these reduced-rate U-Nets as D-CS (DINOv3 ConvNeXt-Small) and D-CL (DINOv3 ConvNeXt-Large).
+In round 12, D-CS was fine-tuned like the ViT-L model, for 60 further epochs on inputs upscaled by $1.5\times$ with $768\times768$ crops (D-CS FT); its logits are resized back as for FT.
+The ConvNeXt complements the ViT-L model in two ways: its decoder predicts at the input resolution instead of stride 2, and its convolutional inductive bias differs from that of self-attention, so its errors are partly different.
 
 \subsection{Final Model}
 \label{sec:final-model}
-\guide{Describes the final ensemble, the best public submission; the five fine-tuned ViT-L models alone, the 15-model ensemble without the fine-tuning, and the 20-model convolutional ensemble are the alternatives. Update if the final submission changes.}
+\guide{Describes the final ensemble, the best public submission (round 12); the five FT2 ViT-L models alone, the round-9 ensemble, the 15-model ensemble without fine-tuning, and the 20-model convolutional ensemble are the alternatives. Update if the final submission changes.}
 The final model is a weighted average of the softmax outputs of 10 models, two families on all five folds:
-DPT with a DINOv3 ViT-L/16 encoder, trained for 60 epochs and fine-tuned for 10 epochs on inputs upscaled by $1.5\times$ (weight 0.8), and U-Net with a DINOv3 ConvNeXt-Small encoder, trained for 60 epochs with the encoder learning rate at $0.1\times$ (weight 0.2).
-It is evaluated with horizontal-flip TTA and followed by the class-presence filter (\cref{sec:presence}).
-The weights and the presence thresholds were selected on out-of-fold predictions among five candidate families; the ViT-L model without the fine-tuning and the supervised ConvNeXt-Tiny and ConvNeXt-Small received weight 0 (\cref{sec:v9-results}).
-The ensemble comprises about 2.0B parameters (five times 343M plus five times 53.6M) and requires 20 forward passes per image, half of them on $1216\times928$ inputs.
-The design follows two comparisons on all five folds: fine-tuning on upscaled inputs raises the ViT-L model on every fold by 0.021--0.025, and adding the DINOv3 ConvNeXt-Small with fitted weights raises the leakage-free score on every fold by a further 0.002--0.003, whereas equal weights over the five families lower it (\cref{sec:v9-results}).
-The five fine-tuned ViT-L models alone, with their own out-of-fold thresholds, are the simpler alternative.
-The best ensemble without the fine-tuning averages 15 models: the ViT-L model at the original resolution (weight 0.6), ConvNeXt-Tiny (0.2), and ConvNeXt-Small (0.2), each trained for 60 epochs on five folds.
-\Cref{fig:pipeline} shows the inference pipeline, and \cref{fig:evolution} shows how the submitted system changed over the nine rounds.
+DPT with a DINOv3 ViT-L/16 encoder, trained for 60 epochs and fine-tuned for 10 epochs on inputs upscaled by $1.5\times$ and 10 more on inputs upscaled by $2\times$ (FT2, weight 0.6), and U-Net with a DINOv3 ConvNeXt-Small encoder, trained for 60 epochs with the encoder learning rate at $0.1\times$ and fine-tuned for 60 epochs on inputs upscaled by $1.5\times$ (D-CS FT, weight 0.4).
+It is evaluated with horizontal-flip TTA and followed by the class-presence filter (\cref{sec:presence}), which removes predicted classes whose area or mean probability is below a per-class threshold.
+The family weights were selected on out-of-fold predictions among five candidate families on a grid with step 0.2: FT2, the same model run on $1.5\times$ inputs, D-CS before and after its fine-tuning, and D-CL.
+The other three families received weight 0, and the presence thresholds were selected in the same way (\cref{sec:v12-results}).
+The ensemble has about 2.0B parameters (five times 343M plus five times 53.6M) and needs 20 forward passes per image: 10 on $1600\times1216$ inputs and 10 on $1216\times928$ inputs.
+No test images are used for training or tuning.
+The design follows three comparisons on all five folds: the second fine-tuning stage raises the ViT-L model on every fold by a further 0.017--0.020 (\cref{sec:v11-results}), the fine-tuning on $1.5\times$ inputs raises D-CS by 0.025--0.031, and adding D-CS FT to FT2 with fitted weights raises the leakage-free score on every fold by 0.0062--0.0066, whereas equal weights over the five families lower it (\cref{sec:v12-results}).
+The five FT2 models alone, with their own out-of-fold thresholds, form a simpler alternative that is 0.0064 lower.
+The final submission of round 9 averaged FT (weight 0.8) with D-CS at the original resolution (weight 0.2); the best ensemble without fine-tuning averages 15 models: the ViT-L model at the original resolution (weight 0.6), ConvNeXt-Tiny (0.2), and ConvNeXt-Small (0.2), each trained for 60 epochs on five folds.
+\Cref{fig:pipeline} shows the inference pipeline, \cref{tab:final-arch} the two networks, and \cref{fig:evolution} how the submitted system changed over the twelve rounds.
+
+\begin{table*}[t]
+  \centering
+  \caption{Architecture details of the two final networks. Sizes are width $\times$ height. Params: trainable parameters (encoder / decoder and head). FT: the fine-tuned networks of the final model. BN: batch normalization; LN: layer normalization; RoPE: rotary position embedding.}
+  \label{tab:final-arch}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lXX@{}}
+    \toprule
+    Item & DPT, DINOv3 ViT-L/16 & U-Net, DINOv3 ConvNeXt-Small \\
+    \midrule
+    Encoder structure & $16\times16$ patch embedding (stride 16), then 24 pre-norm Transformer blocks of width 1024; each block: multi-head self-attention (16 heads of dimension 64, RoPE) and an MLP ($1024\to4096\to1024$), both with LayerScale and a residual connection; 1 class token and 4 register tokens & $4\times4$ patchify stem (stride 4), then 4 stages of $[3, 3, 27, 3]$ ConvNeXt blocks with $[96, 192, 384, 768]$ channels; each block: $7\times7$ depthwise conv, LN, $1\times1$ conv ($4\times$ expansion), GELU, $1\times1$ conv, LayerScale, residual connection; LN and $2\times2$ stride-2 conv between stages \\
+    Features to decoder & tokens after blocks 6, 12, 18, 24 (1024 channels each, stride 16) & stage outputs at strides 4, 8, 16, 32 \\
+    Decoder & Reassemble: class-token readout (concatenation, linear layer, GELU), $1\times1$ conv to 256 / 512 / 1024 / 1024 channels, resampling to strides 4 / 8 / 16 / 32 (transposed conv $\times4$, $\times2$, identity, stride-2 conv), $3\times3$ conv to 256 channels. Fusion: 4 blocks, each with two residual conv units (ReLU--conv--BN, twice), bilinear $\times2$ up-sampling, and a $1\times1$ conv; output 256 channels at stride 2 & 5 blocks with 256, 128, 64, 32, 16 channels; each: $2\times$ nearest up-sampling, concatenation with the encoder feature of the same stride (strides 16, 8, 4; none for block 4, no stride-2 feature), two $3\times3$ conv--BN--ReLU \\
+    Head & $3\times3$ conv--BN--ReLU, dropout 0.1, $1\times1$ conv to 16 logits at stride 2, bilinear $\times2$ & $3\times3$ conv to 16 logits at full resolution \\
+    Activations & GELU (encoder MLPs, readout); ReLU (fusion, head); softmax only in the loss and at inference & GELU (encoder); ReLU (decoder); softmax only in the loss and at inference \\
+    Normalization & LN (encoder); BN (decoder, head) & LN (encoder); BN (decoder) \\
+    Params & 342.7M (303M / 39M) & 53.6M (49.5M / 4.1M) \\
+    Input: train / test & $512\times512$ crops / $800\times608$; FT: $768\times768$ crops of $1.5\times$ images, then $1024\times1024$ crops of $2\times$ images / $1600\times1216$ & $512\times512$ crops / $800\times608$; FT: $768\times768$ crops of $1.5\times$ images / $1216\times928$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+The two networks differ by a factor of about six in size, and the ViT-L model holds 88\% of its parameters in the pretrained encoder.
+The DPT decoder has a deep fusion path (eight residual units) but stops at stride 2, whereas the U-Net decoder is light (4.1M parameters) and works at the input resolution.
+GELU is used throughout both pretrained encoders, as in their original designs.
+ReLU with batch normalization is used in the newly initialized decoders, which are trained with a batch of 8 (4 for the fine-tuning of the ViT-L model).
 
 \begin{figure}[t]
   \centering
   \input{figures/tikz/pipeline_final}
-  \caption{Inference pipeline of the final submission. Each of the 10 models (two families on five folds; the ViT-L model is shown in \cref{fig:arch-dpt}, the U-Net in \cref{fig:arch}) predicts the image and its horizontal flip; the ViT-L models upscale their input by $1.5\times$ and resize the logits back; the 20 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}).}
+  \caption{Inference pipeline of the final submission. Each of the 10 models (two families on five folds; the ViT-L model is shown in \cref{fig:arch-dpt}, the U-Net in \cref{fig:arch}) predicts the image and its horizontal flip. The ViT-L models upscale their input by $2\times$ and the ConvNeXt models by $1.5\times$; both resize the logits back to $800\times600$. The 20 probability maps are averaged with the family weights $w$ before the class-presence filter (\cref{eq:presence-filter}). OOF: out-of-fold.}
   \label{fig:pipeline}
 \end{figure}
 
 \begin{figure*}[t]
   \centering
   \input{figures/tikz/evolution}
-  \caption{Reference submission of each round (three for round 9). Each box is one architecture with its training schedule and, from round 6 on, its ensemble weight $w$; a thick border marks a model that is new or retrained in that round. Models: number of averaged networks (architectures $\times$ folds; the submissions of rounds 1, 3, and 5 use fold 0 only). Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; OOF: weights and thresholds fitted on five-fold out-of-fold predictions (thresholds only for the first submission of round 9). The last two submissions were each selected among five families; families with weight 0 are omitted. In round 6 the fold-0 SegFormer and ConvNeXt members still used the 30 + 10 schedule. Scores are given in \cref{tab:submissions}.}
+  \caption{Reference submission of each round (three for round 9; none for round 10, which ablated the baseline augmentation, \cref{sec:base-aug}). Each box is one architecture with its training schedule and, from round 6 on, its ensemble weight $w$; a thick border marks a model that is new or retrained in that round. Models: number of averaged networks (architectures $\times$ folds; the submissions of rounds 1, 3, and 5 use fold 0 only). Filter: class-presence filter; TTA: horizontal-flip test-time augmentation; OOF: weights and thresholds fitted on five-fold out-of-fold predictions (thresholds only for the first submission of round 9 and for round 11). The last two submissions of round 9 and the submission of round 12 were each selected among five families; families with weight 0 are omitted. In round 6 the fold-0 SegFormer and ConvNeXt members still used the 30 + 10 schedule. Scores are given in \cref{tab:submissions}.}
   \label{fig:evolution}
 \end{figure*}
 

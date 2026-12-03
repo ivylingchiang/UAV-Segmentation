@@ -2,7 +2,7 @@
 
 > 本檔為繳交版報告 `report/report.pdf` 的中文對照翻譯，僅供作者校對內容使用，不納入繳交。
 > 章節、圖、表、式子編號與 PDF 一致；數字、模型名稱、實驗編號與路徑保留原文。
-> 完整版（43 頁，含所有開發輪次）的中文對照在 `report/archive/full_v1/report_zh.md`。
+> 完整版（50 頁，含全部十二輪開發）的中文對照在 `report/archive/full_v1/report_zh.md`。
 > 英文原標題：Robust Semantic Segmentation of Synthetic UAV Imagery under Unseen Weather Conditions
 > 作者：江佩霖 (Pei Lin, Chiang)，N26150728；Kaggle team：N26150728
 
@@ -61,7 +61,7 @@ $$
 **本報告範圍 (Scope of this report).**
 本報告描述最終提交的系統以及導向該系統的比較。
 本專案歷經九輪模型開發與 34 次 Kaggle 提交，之後另做了一項資料增強消融實驗（第 3 節），並多提交了三次；最後再於一張 32 GB GPU 上進行兩輪（四次提交），以更高的輸入解析度微調最終模型的兩個成員。
-前九輪的完整紀錄——包括每一個中間集成，以及經評估但未採用的方法（一致性訓練、集成蒸餾、輔助存在預測頭）——即為所提交程式碼中的完整報告 `code/docs/report_full.pdf`（附錄 B）；資料增強消融實驗與最後兩輪只在本報告中描述。
+全部十二輪的完整紀錄——包括每一個中間集成，以及經評估但未採用的方法（一致性訓練、集成蒸餾、輔助存在預測頭）——即為所提交程式碼中的完整報告 `code/docs/report_full.pdf`（附錄 B）。
 
 ## 2. 資料集探索 (Dataset Exploration)
 
@@ -723,7 +723,7 @@ ViT-L 模型的驗證損失在第 29 個 epoch 最低（0.298），之後上升�
 並將五個保留折（held-out）的分數取平均。
 我們將此平均稱為無洩漏五折估計；從 15 模型 CNN 集成起，它是每個已提交集成的主要本地評估準則。
 Kaggle 公開排行榜以約 800 張測試影像計算，其中約 20% 呈現未見過的 Fog 與 Dust（第 2.4 節），作為次要的檢核。
-完整報告（`code/docs/report_full.pdf`）記錄了全部九輪開發與 34 次提交；本節摘要決定最終模型的結果。
+完整報告（`code/docs/report_full.pdf`）記錄了全部十二輪開發與 41 次提交；本節摘要決定最終模型的結果。
 
 ### 7.2 從基準模型到最終模型 (From Baseline to Final Model)
 
@@ -1257,7 +1257,7 @@ Kaggle 提交紀錄見圖 17。
 
 本報告集中於最終模型。完整的開發紀錄包含在提交的 zip 中：
 
-- `code/docs/report_full.pdf`：完整的 43 頁報告，包含全部九輪實驗、34 次 Kaggle 提交、這九輪中的每一項消融實驗，以及蒸餾（distillation）與一致性訓練（consistency training）實驗。它早於本報告第 3 節的資料增強消融實驗與最後兩輪（$2\times$ 微調與微調後的 ConvNeXt 夥伴模型）；完整報告第 6.3 節中關於資料增強效果的敘述，以本報告第 3 節為準，而其最終模型即為表 19 中的 FT / D-CS 集成。
+- `code/docs/report_full.pdf`：完整的 50 頁報告，包含全部十二輪實驗、41 次 Kaggle 提交、這些輪次中的每一項消融實驗，以及蒸餾（distillation）與一致性訓練（consistency training）實驗；其最終模型與本報告相同。
 - `fig/`：每次執行的訓練與評估日誌、指標與學習曲線，以及 Kaggle 截圖。
 
 各輪的開發筆記（中文）保存在原始碼儲存庫中，不包含在繳交的 zip 內。

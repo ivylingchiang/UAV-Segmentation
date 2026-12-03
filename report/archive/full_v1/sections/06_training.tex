@@ -45,7 +45,7 @@ so 40 epochs amount to 16{,}000 iterations.
 The model is validated on the full-resolution validation images after every epoch.
 After the baseline run, the schedule was shortened to 30 epochs (12{,}000 iterations) for the ablations to fit two experiments into one Kaggle session; later experiments showed that longer training improves the score (\cref{sec:training-length});
 the training seed (42) and the fold assignment (split seed 42) are controlled separately, so that seed variance can be measured on identical validation images.
-All runs of rounds 1--8 were trained on a single NVIDIA Tesla T4 (16~GB); the DINOv3 models of round 9 were trained on an RTX A5000, except fold 0 of the reduced-rate DINOv3 ConvNeXt-Small (T4).
+All runs of rounds 1--8 were trained on a single NVIDIA Tesla T4 (16~GB) and the augmentation ablation of round 10 on Kaggle T4 GPUs; the DINOv3 models of round 9 were trained on an RTX A5000, except fold 0 of D-CS (T4), and the runs of rounds 11 and 12 on a workstation with one NVIDIA RTX 5090 (32~GB).
 Decoding PNG files on the four available CPU cores initially limited the GPU throughput;
 caching the decoded images as a uint8 memory map allowed two experiments to run concurrently on the two GPUs of a session at the per-epoch speed of a single run, doubling the experiment throughput.
 
@@ -74,6 +74,7 @@ caching the decoded images as a uint8 memory map allowed two experiments to run 
 Fine-tuning runs (the EfficientNet-B4 control and the three curriculum variants in round 4; SegFormer-B2 and ConvNeXt-Tiny in round 5) continue from the checkpoint of the respective model and fold, including its EMA weights, for 10 epochs (4000 iterations)
 with a base learning rate of $10^{-4}$, a linear warmup of half an epoch, and cosine decay; loss, batch size, crop size, and augmentation are unchanged.
 The initialization is checked to come from the same fold and split seed, so that the fold-0 validation images remain unseen.
+The fine-tuning stages of the DINOv3 models on upscaled inputs (FT, FT2, D-CS FT) follow the same procedure with the settings of \cref{tab:optim,tab:hparams-final}.
 
 \paragraph{Compute budget}
 Kaggle provides a weekly GPU quota, and a session that exceeds it is terminated, possibly before its outputs are saved.
@@ -95,15 +96,56 @@ The DINOv3 models of round 9 do not fit the Kaggle T4 comfortably (16~GB, 12-hou
 With bfloat16 and gradient checkpointing, the ViT-L model needs about 9.5~GB and 380~s per epoch (6.5~h for 60 epochs, including validation); the five folds were trained sequentially in about 32~h.
 The DINOv3 ConvNeXt-Large and ConvNeXt-Small runs took 3.3~h and 1.8~h; folds 1--4 of the reduced-rate DINOv3 ConvNeXt-Small took 1.8--2.0~h each (fp16).
 The fine-tuning on $1.5\times$ inputs uses a batch size of 4 (each crop has 2.25 times as many tokens), a learning rate of $5\times10^{-5}$ (half of the fine-tuning rate, in proportion to the batch size) with the encoder at $0.1\times$, and a warm-up of half an epoch; it needs about 13~GB and 15~min per epoch (2.6~h for 10 epochs per fold, 13~h for the five folds).
-Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h; 1.6~h for the fine-tuned model and 3.6~h for the selection among five families that gave the final ensemble).
+Out-of-fold statistics, threshold selection, and test predictions for the ViT-L model were also computed on this GPU (0.8~h; 1.6~h for the fine-tuned model and 3.6~h for the selection among five families that gave the round-9 ensemble).
+
+\paragraph{Training on the RTX 5090}
+Rounds 11 and 12 ran on a workstation with one NVIDIA RTX 5090 (32~GB), with the same code, data split, and seed.
+The second fine-tuning stage of the ViT-L model ($1024\times1024$ crops of $2\times$ images, 4096 tokens) keeps batch 4, halves the learning rate again, and needs about 17~GB, so it could not run on the 24~GB GPU.
+D-CS FT, D-CL, and the fold-0 ViT-H+/16 run were also trained on this GPU; the ViT-H+ run took about 4.4~h.
+\Cref{tab:hparams-final} lists the hyperparameters of the five training runs behind the final model, each repeated on all five folds.
+
+\begin{table}[t]
+  \centering
+  \caption{Hyperparameters of the five training runs of the final model (per fold; 3200 training / 800 validation images; seed 42). ViT-L: DPT with DINOv3 ViT-L/16; FT, FT2: its fine-tuning on $1.5\times$ and then $2\times$ inputs; D-CS: U-Net with DINOv3 ConvNeXt-Small (encoder LR $0.1\times$); D-CS FT: its fine-tuning on $1.5\times$ inputs. Enc.: encoder; A5000: NVIDIA RTX A5000 (24~GB); 5090: NVIDIA RTX 5090 (32~GB); T4: Tesla T4 (16~GB). Times include validation after every epoch.}
+  \label{tab:hparams-final}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & ViT-L & FT & FT2 & D-CS & D-CS FT \\
+    \midrule
+    Initialization      & DINOv3 enc. & ViT-L & FT & DINOv3 enc. & D-CS \\
+    Input scale         & $1\times$ & $1.5\times$ & $2\times$ & $1\times$ & $1.5\times$ \\
+    Train crop          & $512^2$ & $768^2$ & $1024^2$ & $512^2$ & $768^2$ \\
+    Batch size          & 8 & 4 & 4 & 8 & 8 \\
+    Epochs (iter.)      & 60 (24k) & 10 (8k) & 10 (8k) & 60 (24k) & 60 (24k) \\
+    LR (dec.)           & $3{\times}10^{-4}$ & $5{\times}10^{-5}$ & $2.5{\times}10^{-5}$ & $3{\times}10^{-4}$ & $10^{-4}$ \\
+    LR (enc.)           & \multicolumn{5}{c}{$0.1\times$ decoder LR} \\
+    Warmup              & 1 ep & 0.5 ep & 0.5 ep & 1 ep & 0.5 ep \\
+    Precision           & bf16 & bf16 & bf16 & fp16 & bf16 \\
+    GPU                 & A5000 & A5000 & 5090 & A5000; T4 (f0) & 5090 \\
+    GPU memory          & 9.5 GB & 13 GB & 17 GB & -- & -- \\
+    Time / epoch        & 380 s & 15 min & 10 min & 107 s & 79 s \\
+    Time / fold         & 6.5 h & 2.6 h & 1.7 h & 1.8--2.0 h & 1.3 h \\
+    Best epoch          & 58--60 & 7--10 & 5--10 & 58--60 & 49--60 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\Cref{tab:hparams-final} shows that the 60-epoch ViT-L run dominates the cost.
+The two fine-tuning stages add 40\% and, on the faster GPU, a further 26\% to it, and raise the score on every fold by 0.021--0.025 and 0.017--0.020 (\cref{sec:v9-results,sec:v11-results}).
+The D-CS runs are more than three times faster per fold on the same GPU, and their fine-tuning raises the score by 0.025--0.031 (\cref{sec:v12-results}).
+The best epoch is at or near the end of the schedule for both 60-epoch runs, so the selected checkpoint is essentially the last one.
+The two later fine-tuning runs sometimes peak a few epochs earlier (FT2 at epoch 5 on fold 1, D-CS FT at epoch 49 on fold 3); in those cases the official-score selection keeps the earlier checkpoint.
 
 \subsection{Overfitting Prevention}
 \begin{itemize}
-  \item \textbf{Transfer learning.} The encoder is initialized with pretrained weights, so only a small fraction of the parameters is learned from scratch on 3200 images: the 3.15M-parameter decoder of the baseline (ResNet-34, ImageNet), and the 39M-parameter DPT decoder of the final ViT-L model, whose 303M-parameter encoder is pretrained with DINOv3.
-  \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) prevent memorization of fixed views; the 512-pixel crops expose different parts of each frame in every epoch.
-  \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping; the EfficientNet-B4 encoder additionally uses stochastic depth (up to 0.2).
+  \item \textbf{Transfer learning.} The encoder is initialized with pretrained weights, so only a small fraction of the parameters is learned from scratch on 3200 images: the 3.15M-parameter decoder of the baseline (ResNet-34, ImageNet), and the 39M- and 4.1M-parameter decoders of the two final networks, whose DINOv3 encoders (303M and 49.5M parameters) are fine-tuned at $0.1\times$ the decoder learning rate and therefore stay close to their pretrained features.
+  \item \textbf{Data augmentation.} Random cropping, horizontal flipping, and photometric jitter (\cref{tab:aug}) vary the training views; the crops expose different parts of each frame in every epoch. On the 30-epoch ResNet-34 control, removing flip and jitter changes neither the clean validation score nor the public score beyond noise (\cref{tab:base-aug}); the augmentation is kept because its benefit is expected to grow with model capacity and training length~\cite{steiner2022augreg}.
+  \item \textbf{Weight regularization.} Decoupled weight decay ($10^{-4}$) and gradient clipping; the EfficientNet-B4 encoder additionally uses stochastic depth (up to 0.2), and the DPT head dropout (0.1) before the classifier.
   \item \textbf{Weight averaging and model selection.} Validation uses the EMA weights, and the checkpoint with the highest official validation score is retained, which acts as early stopping.
-  \item \textbf{Leakage-free validation.} Grouped splitting ensures that the validation score is not inflated by near-duplicate frames, and model selection relies on cross-validation rather than the public leaderboard.
+  \item \textbf{Leakage-free validation.} Grouped splitting ensures that the validation score is not inflated by near-duplicate frames, model selection relies on cross-validation rather than the public leaderboard, and ensemble weights and presence thresholds are fitted on out-of-fold predictions.
 \end{itemize}
 
 \subsection{Training Curves}
@@ -138,3 +180,15 @@ Nevertheless, the official score continues to increase until epoch 38,
 because cross-entropy and the per-image IoU measure different properties: the loss penalizes over-confident errors on individual pixels, whereas the score depends on region overlap and class presence.
 We therefore select checkpoints by the official score rather than by validation loss.
 The 30-epoch EfficientNet-B4 model behaves similarly but with a lower validation loss (0.383 vs.\ 0.416) and a score that is still rising at its last epoch (\cref{fig:ablation-curves}).
+
+\paragraph{Final models}
+\Cref{fig:curves-fold0} shows the fold-0 curves of the 60-epoch DINOv3 models; the fine-tuning curves are summarized below.
+The ViT-L model converges much faster than the convolutional models: it reaches 0.675 after 10 epochs and exceeds the final score of every convolutional model after 20 epochs; after epoch 40 it gains only 0.0035 (0.7188 to 0.7223).
+The fine-tuning on $1.5\times$ inputs reaches 0.7415 after its first epoch and 0.7471 at its last.
+The $2\times$ stage behaves alike: 0.7619 after its first epoch and 0.7663 at its last, so most of each gain appears as soon as the model sees the larger input.
+D-CS FT rises more slowly (0.7161 after one epoch, 0.7284 after 10, 0.7395 after 60), which is why it uses 60 epochs instead of 10.
+The validation loss of the ViT-L model is lowest at epoch 29 (0.298) and then rises to 0.329 at epoch 60, while the training loss keeps falling (0.287 at epoch 29, 0.258 at epoch 60).
+D-CS behaves the same way: its validation loss is lowest at epoch 17 (0.355) and ends at 0.374.
+So does its fine-tuning: the validation loss rises from 0.366 after the first epoch to 0.403 after the last, while the score rises from 0.7161 to 0.7395.
+As for the baseline, the official score nevertheless keeps rising to the end (0.7120 at epoch 30 and 0.7223 at epoch 60 for the ViT-L model), which supports selecting checkpoints by the official score.
+The gap between the training and validation losses of the ViT-L model stays small (0.071 at epoch 60), so overfitting to the training images is limited; the larger risk for the test set is the shift to unseen weather, which the validation folds do not contain (\cref{sec:robustness}).

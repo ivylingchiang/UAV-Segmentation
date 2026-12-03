@@ -7,17 +7,21 @@
 \Cref{tab:preprocess} lists the preprocessing steps.
 The guiding principle, derived from \cref{sec:metric-analysis}, is that label geometry should not be altered by resampling:
 the masks contain thousands of 1--4 pixel regions per image, and eroding every region by two pixels lowers the attainable score to 0.571.
-We therefore never resample the labels, and all models except one are trained and evaluated at the native resolution.
+We therefore never downsample the labels, and all models except the two members of the final model are trained and evaluated at the native resolution.
 Training uses random crops at the native resolution,
 and validation and test images are processed in full at $800\times600$.
 Because the convolutional encoders down-sample by a factor of 32 and $600$ is not a multiple of 32,
-the input is reflect-padded at the bottom to $800\times608$ and the output logits are cropped back to $800\times600$ before the $\arg\max$;
+the input is reflect-padded at the bottom to $800\times608$ (also a multiple of the ViT patch size 16) and the output logits are cropped back to $800\times600$ before the $\arg\max$;
 no interpolation is involved.
-The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-model}): it is fine-tuned and evaluated on images upscaled bilinearly by $1.5\times$ ($1200\times900$, reflect-padded to $1216\times928$ at inference, a multiple of 32), and its logits are resized bilinearly to $800\times600$ before the $\arg\max$. For this fine-tuning the training masks are upscaled with nearest neighbor; evaluation and submission always use the original $800\times600$ labels.
+The exceptions are the two members of the final model (\cref{sec:final-model}).
+Both start from a native-resolution model and are fine-tuned on images upscaled bilinearly (masks upscaled with nearest neighbor, which enlarges but does not remove small regions):
+the ViT-L first by $1.5\times$ ($1200\times900$) and then by $2\times$ ($1600\times1200$), the DINOv3 ConvNeXt-Small U-Net by $1.5\times$.
+At evaluation the upscaled image is reflect-padded to a multiple of 32 ($1600\times1216$ at $2\times$, $1216\times928$ at $1.5\times$),
+and the logits are resized bilinearly to $800\times600$ before the $\arg\max$, so evaluation and submission still use the original $800\times600$ labels.
 
 \begin{table}[t]
   \centering
-  \caption{Preprocessing pipeline.}
+  \caption{Preprocessing pipeline. Val/test: validation and test images; ViT-L, ConvNeXt-S: the DINOv3 ViT-L/16 and ConvNeXt-Small members of the final ensemble.}
   \label{tab:preprocess}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -27,9 +31,9 @@ The one exception is the fine-tuned ViT-L of the final model (\cref{sec:final-mo
     \midrule
     Loading       & Image decoded as RGB; mask read as 8-bit grayscale & mask values are used directly as class indices \\
     Label check   & Assert all mask values lie in $0$--$15$ & verified on all 4000 masks; no void label exists \\
-    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: fine-tuned ViT-L, image upscaled $1.5\times$, logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
+    Resizing      & None. Train: $512\times512$ random crop; val/test: full image, reflect padding to $800\times608$, logits cropped back. Exception: final members, image upscaled $2\times$ (ViT-L) or $1.5\times$ (ConvNeXt-S), logits resized back & avoid interpolated labels and boundary shifts (\cref{tab:metric-exp}) \\
     Normalization & Per-channel ImageNet mean and std & match the statistics of the pretrained encoder \\
-    Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree species \\
+    Grayscale     & Not applied & color separates vegetation, sky, and road and may help distinguish tree and house sub-classes \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -45,9 +49,12 @@ Photometric perturbations are kept mild; in particular, the hue shift is limited
 because hue may help separate the tree and house sub-classes (\cref{fig:class-gallery}); larger color perturbations were not evaluated.
 Geometric transformations that resample the mask (scaling, rotation) are disabled, because they interpolate the label map and would destroy the 1--4 pixel regions; we did not evaluate them.
 
+\textbf{All models of the final submission, including both DINOv3 families, are trained with the baseline augmentation of \cref{tab:aug} only} (for the fine-tuning stages, with $768\times768$ crops of the $1.5\times$ images and $1024\times1024$ crops of the $2\times$ images).
+The weather synthesis below was evaluated on an earlier CNN model and not adopted, and \cref{sec:base-aug} ablates the baseline augmentation itself.
+
 \begin{table}[t]
   \centering
-  \caption{Augmentation pipeline ($p$: probability). Baseline transforms are applied in the listed order to the training set only.}
+  \caption{Augmentation pipeline ($p$: probability). Baseline transforms are applied in the listed order to the training set only; they are the only augmentations of the final models.}
   \label{tab:aug}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -55,8 +62,8 @@ Geometric transformations that resample the mask (scaling, rotation) are disable
     \toprule
     Category & Transforms and purpose \\
     \midrule
-    \multicolumn{2}{@{}l}{\emph{Baseline}} \\
-    Geometric   & Random crop $512\times512$ at native resolution; horizontal flip ($p{=}0.5$). No vertical flip (sky-on-top prior). \\
+    \multicolumn{2}{@{}l}{\emph{Baseline (used by all final models)}} \\
+    Geometric   & Random crop $512\times512$ at native resolution ($768\times768$ at $1.5\times$, $1024\times1024$ at $2\times$); horizontal flip ($p{=}0.5$). No vertical flip (sky-on-top prior). \\
     Photometric & Brightness and contrast $\pm0.2$ ($p{=}0.5$); hue $\pm5$, saturation $\pm20$, value $\pm10$ ($p{=}0.3$). Mild lighting variation without altering class-specific color. \\
     \midrule
     \multicolumn{2}{@{}l}{\emph{Evaluated, not adopted (\cref{tab:aug-ablation})}} \\
@@ -174,6 +181,7 @@ The model trained on the leaking version but evaluated on the mask-free one gain
 All variants lower the clean score, which matters because seen weather makes up 80\% of the test set.
 The Alt variant degrades the model without weather augmentation by only 0.015--0.020 and does not separate the models, so it provides no independent check.
 Whether the gains on synthetic data transfer to the real Fog and Dust images is examined with the public leaderboard in \cref{sec:robustness}; in short, the public score showed no measurable improvement, and weather augmentation is not part of the final model.
+The photometric jitter of the baseline augmentation shows the same pattern on Adverse-Val and the public leaderboard (\cref{sec:base-aug}).
 
 \subsection{Using Unlabeled Degraded Test Images}
 \label{sec:degraded}
@@ -245,3 +253,50 @@ A control is fine-tuned identically without any degraded samples, so that the ef
   \caption{Curriculum over the 10 fine-tuning epochs: share of degraded samples (synthetic-weather and FDA variants), share of pseudo-labeled samples (pseudo-label variant), and fraction of the degraded image pool available.}
   \label{fig:curriculum}
 \end{figure}
+
+\subsection{Effect of the Baseline Augmentation}
+\label{sec:base-aug}
+To test whether flipping and jitter help, we retrained the 30-epoch U-Net ResNet-34 control of \cref{tab:main} without photometric jitter, and without both flip and jitter,
+and evaluated the models on the clean fold-0 validation set, on Adverse-Val, and on the public leaderboard (\cref{tab:base-aug}; round 10, \cref{tab:submissions}).
+The random crop is kept in every run, since full images at batch size 8 do not fit in the memory of a T4 GPU.
+A repeat of the control with training seed 7 measures the seed noise of this setting.
+
+\begin{table}[t]
+  \centering
+  \caption{Baseline augmentation ablation on the 30-epoch U-Net ResNet-34 control (CE, fold 0, raw score without post-processing or TTA; two T4 GPUs).
+  All: $512\times512$ random crop, flip, and jitter (\cref{tab:aug}); the crop is kept in every row.
+  Clean: fold-0 validation score. Adverse: mean of synthetic fog and dust at severity 3; Alt: mean of the alt variants (\cref{tab:aug-ablation}).
+  Public: Kaggle public score of the same model; --: not submitted.
+  $\Delta$ relative to the first row; the second row repeats the first with training seed 7 and shows the seed noise.}
+  \label{tab:base-aug}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Augmentation & Clean ($\Delta$) & Adverse ($\Delta$) & Alt & Public \\
+    \midrule
+    All (control)      & 0.5437            & 0.4236            & 0.5240 & 0.50335 \\
+    All (seed 7)       & 0.5486 ($+0.005$) & 0.4390 ($+0.015$) & 0.5280 & --      \\
+    No jitter          & 0.5440 ($+0.000$) & 0.3306 ($-0.093$) & 0.4834 & 0.50606 \\
+    No flip, no jitter & 0.5498 ($+0.006$) & 0.3174 ($-0.106$) & 0.4840 & 0.50490 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Results}
+On clean images the scores lie within 0.0061 of each other, below the 0.01 that we treat as indistinguishable from seed noise (\cref{sec:protocol}).
+On Adverse-Val, removing jitter lowers the score by 0.093, about six times the difference between the two seeds (0.015), and by 0.041 on the alt variants.
+\textbf{This gain did not transfer to the real test images}: the three public scores lie within 0.003, and the model with jitter scores lowest.
+Since the clean scores are equal, a gain of this size on the Fog and Dust images (20\% of the test set) would raise the public score by about 0.019; none is observed.
+As with the weather augmentation (\cref{tab:aug-ablation}), Adverse-Val overestimates robustness to the real unseen weather.
+Flipping has no measurable effect in any of the three evaluations.
+That horizontal flipping is label-preserving is nevertheless supported by horizontal-flip TTA, which adds $+0.003$ to $+0.004$ on clean as well as synthetic-weather images (\cref{sec:robustness}).
+
+\paragraph{Interpretation}
+In this small setting, the baseline augmentation therefore gives no measurable gain, and no measurable loss.
+The setting is also one in which little gain is expected: the validation score of the control still rises in the last epochs (best epochs 27--30), so the model has not yet started to overfit.
+For vision transformers, Steiner et al.~\cite{steiner2022augreg} report that the benefit of augmentation and regularization depends strongly on model capacity and training length,
+and that applying them to a model that is too small or trained too briefly can even lower its quality.
+The final models are much larger (343M parameters for ViT-L vs.\ 24.4M) and trained for 60 epochs,
+so we kept the baseline augmentation, which they used from the start.
+We did not repeat the ablation on them, so its effect on the final models is not measured.

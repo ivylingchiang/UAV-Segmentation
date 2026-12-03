@@ -17,7 +17,7 @@ Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentatio
 | S24            | Best without a foundation-model encoder: EfficientNet-B4, SegFormer-B2, ConvNeXt-T, ConvNeXt-S (x 5 folds each) | 0.7227                      | 0.6840     |
 | S1             | Baseline: U-Net + ResNet34, fold 0                                                                              | 0.5542 (fold 0)             | 0.5193     |
 
-Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes the final system S41. The complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
+Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes the final system S41. The complete 50-page report with all twelve rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
 
 ## Best model
 
@@ -152,7 +152,7 @@ scripts/package_moodle.py # builds the Moodle submission zip (report.pdf, code/,
 tests/                  # pytest suite (metric, RLE, split, losses, presence filter, weather, components of v4-v9)
 dev/                    # design documents, experiment logs, reports (Chinese) and figures
 report/                 # submitted LaTeX report (English, final system only)
-  archive/full_v1/      # complete report (43 pages, all nine rounds), Chinese translation, review checklist
+  archive/full_v1/      # complete report (50 pages, all twelve rounds), Chinese translation, review checklist
 moodle_submission/      # the submitted Moodle zip and its file manifest
 ```
 
@@ -195,7 +195,7 @@ E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path r
 | Item | Location | Content |
 | --- | --- | --- |
 | Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only (S41): dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
-| Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside, git tag `report-full-v1`) | The complete 43-page report: all nine rounds, 34 submissions, every ablation, including the approaches that were not adopted |
+| Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside; the version with nine rounds is git tag `report-full-v1`) | The complete 50-page report: all twelve rounds, 41 submissions, every ablation, including the approaches that were not adopted |
 | Chinese translations | [`report/report_zh.md`](report/report_zh.md) (submitted report), [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) (full report) | Traditional Chinese translations numbered like their PDFs, for proofreading; not part of the submission |
 | Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved (including corrections made after checking the code) |
 | Moodle submission | [`moodle_submission/`](moodle_submission/) | The submitted `N26150728_江佩霖_HW2.zip` and `MANIFEST.tsv` (path, size and SHA-256 of every file in it) |

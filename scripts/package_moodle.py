@@ -3,7 +3,7 @@
 Layout required by the assignment (a different layout costs 10 points):
     report.pdf
     code/   Python code, configs, tests, scripts, README
-            code/docs/report_full.pdf  complete 43-page report (all nine rounds)
+            code/docs/report_full.pdf  complete 50-page report (all twelve rounds)
     fig/    execution logs, metrics, and learning curves of the training / evaluation runs
 
 Only git-tracked files are packed, so checkpoints, OOF arrays, datasets and the
@@ -148,7 +148,7 @@ HOME_DIR = re.compile(rb"(?:/Users|/home)/[^/\s\"']+/")
 
 README_NOTE = ("> This README is the copy packed in the Moodle submission. The development notes (`dev/`) and the "
                "README figures are not included; the report is `report.pdf` at the top of the zip, and "
-               "`docs/report_full.pdf` is the complete 43-page report.")
+               "`docs/report_full.pdf` is the complete 50-page report.")
 
 
 def readme_for_zip(text: str, packed: set) -> str:
