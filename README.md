@@ -17,7 +17,7 @@ Course project for NCKU EE Machine Learning (HW2): 16-class semantic segmentatio
 | S24            | Best without a foundation-model encoder: EfficientNet-B4, SegFormer-B2, ConvNeXt-T, ConvNeXt-S (x 5 folds each) | 0.7227                      | 0.6840     |
 | S1             | Baseline: U-Net + ResNet34, fold 0                                                                              | 0.5542 (fold 0)             | 0.5193     |
 
-Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes S32, the final system at the time of submission; it has not yet been updated for versions 11-12. The complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
+Detailed design notes, experiment logs and reports are in [`dev/`](dev/) (Chinese, figures in English). The submitted report ([`report/report.pdf`](report/report.pdf), LaTeX, English) describes the final system S41. The complete 43-page report with all nine rounds is kept in [`report/archive/full_v1/`](report/archive/full_v1/). See [Report and submission](#report-and-submission).
 
 ## Best model
 
@@ -194,13 +194,13 @@ E54 starts from the E50 checkpoint of the same fold (`train.init_from`, a path r
 
 | Item | Location | Content |
 | --- | --- | --- |
-| Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only (S32; not yet updated for S41): dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
+| Submitted report | [`report/report.pdf`](report/report.pdf) (sources in `report/sections/`) | Final system only (S41): dataset, preprocessing, the final DINOv3 ensemble, loss, training, comparison of approaches, error analysis |
 | Full report | [`report/archive/full_v1/report_full.pdf`](report/archive/full_v1/report_full.pdf) (sources alongside, git tag `report-full-v1`) | The complete 43-page report: all nine rounds, 34 submissions, every ablation, including the approaches that were not adopted |
 | Chinese translations | [`report/report_zh.md`](report/report_zh.md) (submitted report), [`report/archive/full_v1/report_zh.md`](report/archive/full_v1/report_zh.md) (full report) | Traditional Chinese translations numbered like their PDFs, for proofreading; not part of the submission |
 | Review checklist | [`report/archive/full_v1/review_notes_zh.md`](report/archive/full_v1/review_notes_zh.md) | Issues found in the full report before finalization and how they were resolved (including corrections made after checking the code) |
 | Moodle submission | [`moodle_submission/`](moodle_submission/) | The submitted `N26150728_江佩霖_HW2.zip` and `MANIFEST.tsv` (path, size and SHA-256 of every file in it) |
 
-The submission zip is built with `python scripts/package_moodle.py --record` after `make -C report`; the script aborts if a packed text file contains a string from the local, git-ignored `.package_blocklist` (private host and account names). It contains `report.pdf`, `code/` (the code, configs, tests and scripts, and the full report `code/docs/report_full.pdf`; the development notes in `dev/` are not packed) and `fig/` (logs, metrics and figures of every run, `submissions/log.csv`, and the Kaggle screenshots). Checkpoints, OOF arrays and the per-fold prediction grids are left out (`--with-predictions` adds the grids). If an upload fails because of the file size, `--compact` (needs `pillow` and `pikepdf`) builds a ~21 MB zip: photo-like images in the two PDFs are re-encoded as JPEG at the same resolution and the PNG figures of `fig/outputs/` are reduced to 256 colours; text, plots, logs and code are unchanged.
+The submission zip is built with `python scripts/package_moodle.py --record` after `make -C report`; the script aborts if a packed text file contains a string from the local, git-ignored `.package_blocklist` (private host and account names). It contains `report.pdf`, `code/` (the code, configs, tests and scripts, and the full report `code/docs/report_full.pdf`; the development notes in `dev/` are not packed, and the packed README drops its links and images into them) and `fig/` (logs, metrics and the score and loss curves of every run, the confusion matrix and per-class IoU images of the final model's runs, `submissions/log.csv`, and the Kaggle screenshots). Checkpoints, OOF arrays, LR curves and the per-fold prediction grids are left out (`--with-predictions` adds the grids). If an upload fails because of the file size, `--compact` (needs `pillow` and `pikepdf`) builds a ~21 MB zip: photo-like images in the two PDFs are re-encoded as JPEG at the same resolution and the PNG figures of `fig/outputs/` are reduced to 256 colours; text, plots, logs and code are unchanged.
 
 ## Notes
 
