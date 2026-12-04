@@ -75,6 +75,16 @@ def tracked(paths):
     return [p for p in out.split("\0") if p and "__pycache__" not in p]
 
 
+def lf_in_git():
+    """Return the tracked files that git stores with LF line endings.
+
+    A Windows checkout with core.autocrlf writes them with CRLF; the zip gets the LF version.
+    """
+    out = subprocess.run(["git", "ls-files", "--eol", "-z"], cwd=ROOT,
+                         check=True, capture_output=True, text=True).stdout
+    return {e.split("\t", 1)[1] for e in out.split("\0") if e.startswith("i/lf ") and "\t" in e}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out-dir", default="build")
@@ -115,6 +125,7 @@ def main():
     # member contents: the file itself, or its recompressed version with --compact
     payloads = {}
     packed_code = {arc[len("code/"):] for _, arc in entries if arc.startswith("code/")}
+    lf_paths = lf_in_git()
     for src, arc in entries:
         if not src.is_file():  # tracked but deleted in the working tree
             print(f"skip (not on disk): {arc}")
@@ -123,6 +134,8 @@ def main():
             payloads[arc] = readme_for_zip(src.read_text(encoding="utf-8"), packed_code).encode("utf-8")
             continue
         payloads[arc] = compact_payload(src, arc) if args.compact else src.read_bytes()
+        if src.relative_to(ROOT).as_posix() in lf_paths:
+            payloads[arc] = payloads[arc].replace(b"\r\n", b"\n")
         if src.suffix in TEXT_SUFFIXES:
             payloads[arc] = HOME_DIR.sub(b"~/", payloads[arc])
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
