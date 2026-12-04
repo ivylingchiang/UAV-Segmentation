@@ -11,7 +11,7 @@
 | `e53_dpt_vithp_dinov3/` | E53：DPT + DINOv3 ViT-H+/16（885.6M 參數），原始解析度 60 epochs，只跑 fold0：0.7291（E50 ViT-L fold0 0.7223），每折約 4.4 小時 |
 | `ensemble_v12e55/` | E55 ×5 的門檻擬合與留一折評估（S39 用擬合的門檻，S40 用 `v4_f0_tta`） |
 | `ensemble_v12all/` | E55、E55（x1.5 推論）、E52b、E56L、E57 各 5 fold 的權重（0.2 格點）與門檻擬合、留一折評估（S41：E55 0.6 + E56L 0.4）；`pair_analysis.json` 是 `src/analysis/ensemble_pairs.py` 的輸出（兩兩混合的分數、各類別與各天氣的增益） |
-| `final_oof/` | `src/analysis/final_oof.py` 的輸出：S41（E55 0.6 + E56L 0.4）與 S39（E55 單獨）在全部 4000 張 OOF 驗證影像上的分數、各類別 IoU、天氣、FP/FN 與 confusion counts（`summary.json`），以及每張影像的分數（`image_scores.csv`）；報告 §8 的圖由 `src/analysis/final_oof_figures.py` 在本機產生。預測遮罩 `masks/` 只留在 5090 |
+| `final_oof/` | `src/analysis/final_oof.py` 的輸出：S41（E55 0.6 + E56L 0.4）與 S39（E55 單獨）在全部 4000 張 OOF 驗證影像上的分數、各類別 IoU、天氣、FP/FN 與 confusion counts（`summary.json`），以及每張影像的分數（`image_scores.csv`）；報告 §8 的圖由 `src/analysis/final_oof_figures.py` 在本機產生。預測遮罩 `masks/` 沒有保留 |
 | `e55c_e54_hr15_ft10more/` | E55c：E54 以 1.5 倍輸入再訓練 10 epochs（E55 的 lr 與 batch），只跑 fold0，是 E55（2 倍輸入）的對照組：0.7483（第 8 epoch；E54 0.7471、E55 0.7663），所以 E55 的增益來自 2 倍輸入，不是多訓練的 10 epochs |
 | `logs/` | 5090 上的 stdout log 與排程 log；`failed_20261201/` 是中斷或被取代的排程 |
 
@@ -27,7 +27,15 @@
 
 ## 不在 git 裡的檔案
 
-以下檔案目前只在 5090 主機的 `~/uav-seg/outputs/`，還沒上傳到 Hugging Face：
+最終模型 S41 的檔案放在 Hugging Face 私人 repo `Ivyling000/uav-seg-checkpoints`，路徑與本資料夾相同（例如 `e55_e54_hr20_ft10/fold0/best.pt`），2026-12-05 上傳，sha256 與 5090 上的原檔一致：
 
-- 各 fold 的 `best.pt` 與 `last.pt`（E55 的 `best.pt` 每個約 1.37 GB）。
+- E55 的 `e55_e54_hr20_ft10/fold*/best.pt`（每個約 1.37 GB）與 E56L 的 `e56l_e52b_hr15_ft60/fold*/best.pt`（每個約 214 MB）。
 - `ensemble_v12e55/oof/fold*.npz` 與 `ensemble_v12all/oof/fold*.npz`（後者每個約 16 MB）。
+
+兩者的訓練起點 E54 與 E52b 的 checkpoint 見 [outputs/lab/README.md](../lab/README.md)。
+
+5090 上的工作目錄 `~/uav-seg` 在 2026-12-05 收尾時刪除，以下檔案沒有保留：
+
+- 所有 `last.pt`（含 optimizer 狀態）。
+- E57、E53、E55c、E56 的 `best.pt`。這些實驗都沒有進入最終模型，設定、分數與 log 留在各自的資料夾。
+- `final_oof/masks/`（4000 張 OOF 預測遮罩）。報告 §8 的圖與 `image_scores.csv` 已經在 git 裡。

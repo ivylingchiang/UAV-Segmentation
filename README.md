@@ -156,7 +156,7 @@ report/                 # submitted LaTeX report (English, final system only)
 moodle_submission/      # the submitted Moodle zip and its file manifest
 ```
 
-Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9), `outputs/lab/` (lab A5000, v9) and `outputs/gpu5090/` (RTX 5090, v11-v12) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` of v2-v9 are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` files sit at the repo root (see `outputs/lab/README.md`); the v11-v12 checkpoints are so far kept on the RTX 5090 only (see `outputs/gpu5090/README.md`). `datasets/` and `build/` are local only.
+Run results are tracked without the large files: `outputs/kaggle/` (Kaggle kernels, v2-v9), `outputs/lab/` (lab A5000, v9) and `outputs/gpu5090/` (RTX 5090, v11-v12) keep each fold's config, metrics, logs and figures; `submissions/log.csv` lists every submission. Checkpoints (`*.pt`), OOF arrays, submission zips and `assets/` of v2-v9 are in the private Hugging Face repo `Ivyling000/uav-seg-checkpoints` at the same paths, except that `outputs/lab/` and `outputs/gpu5090/` files sit at the repo root (see `outputs/lab/README.md` and `outputs/gpu5090/README.md`). Of the v11-v12 runs, only the checkpoints of the final model (E55 and E56L, five folds each) and the v12 OOF arrays were kept. `datasets/` and `build/` are local only.
 
 ## Usage
 
