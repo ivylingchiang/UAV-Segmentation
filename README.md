@@ -1,11 +1,8 @@
-# NCKU Machine Learning HW2: UAV Semantic Segmentation
+# UAV Semantic Segmentation
 
-Homework 2 of NCKU EE Machine Learning (115-1, Fall 2026): 16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation). Final standing: **5th on the private (final) leaderboard** and 7th on the public leaderboard (top scores: private 0.8009, public 0.8121). The submission was 1st on the public leaderboard on 2026-12-04, before other teams' later submissions.
+16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation). The test set includes fog and dust weather that never appears in training. Final standing: **5th on the private (final) leaderboard** and 7th on the public leaderboard (top scores: private 0.8009, public 0.8121). The submission was 1st on the public leaderboard on 2026-12-04, before other teams' later submissions.
 
-| Assignment | Topic | Result |
-| --- | --- | --- |
-| [HW1](hw1/) | Perceptron learning rule and backpropagation, worked by hand | 100 / 100 |
-| **HW2** (this README) | UAV semantic segmentation (Kaggle) | public 0.7517 (7th), private 0.7192 (5th, final) |
+This was Homework 2 of NCKU EE Machine Learning (Fall 2026). The assignment, the submitted report and the Moodle zip are in the course repository [ncku-machine-learning](https://github.com/ivylingchiang/ncku-machine-learning/tree/main/hw2).
 
 **Final submission: S41, Kaggle public 0.7517 (7th), private 0.7192 (5th, final ranking)** (5-fold leakage-free estimate 0.7875), up from 0.5193 for the first baseline. It averages ten models of two architectures, each trained on all five folds: a DPT decoder on a DINOv3 ViT-L/16 encoder fine-tuned on inputs upscaled x2 (weight 0.6) and a U-Net on a DINOv3 ConvNeXt-S encoder fine-tuned on inputs upscaled x1.5 (weight 0.4). A class-presence filter follows. Versions 1-9 ran until 2026-11-18; versions 10-12 (an augmentation ablation and further fine-tuning on an RTX 5090) followed until December. A ViT-H+ encoder (E53) was trained on fold 0 only (0.7291, against 0.7223 for E50) and is not part of the final model.
 
