@@ -220,6 +220,8 @@ E55 的 +0.019 中，約 +0.005 可歸給多訓練 10 epochs（第 4 版的經�
 
 Public 只包含約 80% 的 test。public 差距在 0.002 以內的候選，用 public 來選與隨機差不多；private 與 public 的差異估計約 ±0.005。最終兩個提交以五折無洩漏分數為主（e12_plan.md §5），不追 public 的小差距。
 
+> 結果（2026-12-14 private 公布）：最終提交 S41 的 public 0.75173、private **0.71915**，private 低 0.0326，遠大於上面估計的 ±0.005。private 只有約 200 張影像，Fog / Dust 的比例與 public 不同就會造成這種落差；其他提交的 private 分數沒有記錄，所以無法判斷換一個提交是否會更好。
+
 #### 5.1.6 各因素的影響
 
 | 因素 | 對分數的影響 |
@@ -241,7 +243,7 @@ Public 只包含約 80% 的 test。public 差距在 0.002 以內的候選，用 
 - 門檻與權重在每折 3 個模型的 ensemble 上調整，用於 15 個模型時沒有無洩漏的驗證（S19、S20 都是如此）。
 - 第 7 版的 E12b、E12a-60ep 與四架構 ensemble 只在 fold 0 上比較，需要第二階段的五折確認。
 - 只有一個訓練 seed；ensemble 的 seed 雜訊沒有量測。
-- Public 只包含約 80% 的 test；private 分數未知。依 public 做的選擇會稍微偏向 public 的影像。
+- Public 只包含約 80% 的 test；private 分數在截止後才公布（S41：0.71915，比 public 低 0.0326）。依 public 做的選擇會稍微偏向 public 的影像。
 - 本地驗證不含 Fog / Dust；這 20% 的 test 只能由 public 分數間接觀察。
 
 ---
