@@ -1,6 +1,6 @@
 # NCKU Machine Learning HW2: UAV Semantic Segmentation
 
-Homework 2 of NCKU EE Machine Learning (115-1, Fall 2026): 16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation). Final standing: **5th on the private (final) leaderboard** and 7th on the public leaderboard. The submission was 1st on the public leaderboard on 2026-12-04, before other teams' later submissions.
+Homework 2 of NCKU EE Machine Learning (115-1, Fall 2026): 16-class semantic segmentation of synthetic UAV images, evaluated on the Kaggle competition [2026-ncku-ee-ml-uav-segmentation](https://www.kaggle.com/competitions/2026-ncku-ee-ml-uav-segmentation). Final standing: **5th on the private (final) leaderboard** and 7th on the public leaderboard (top scores: private 0.8009, public 0.8121). The submission was 1st on the public leaderboard on 2026-12-04, before other teams' later submissions.
 
 | Assignment | Topic | Result |
 | --- | --- | --- |
